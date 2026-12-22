@@ -18,6 +18,7 @@ nhóm của cặp nào và không thêm quy tắc vào lệnh nào.
     python scan_fx.py --out-dir quet-forex/x --no-fetch                         # dùng lại nến đã tải trong thư mục đó
     python scan_fx.py --out-dir quet-forex/x --render                           # vẽ hình kế hoạch và ba hình khung (cần matplotlib)
     python scan_fx.py --out-dir quet-forex/x --plan-only                        # chỉ vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên)
+    python scan_fx.py --out-dir quet-forex/x --render --keep 3                  # giữ 3 bộ hình mới nhất mỗi cặp ở nhận định/<MÃ>/ (mặc định 1, 0 là không dọn)
     python scan_fx.py --out-dir quet-forex/x --spread-pips 1.5 --spread-map GBPNZD=4,EURNZD=4
     python scan_fx.py list                                                      # in danh sách cặp mặc định
     python scan_fx.py selftest                                                  # kiểm tra, không cần mạng
@@ -53,7 +54,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.9.1"
+VERSION = "1.9.2"
 
 # Danh sách của người dùng (24 cặp), đúng thứ tự họ đưa. Sửa danh sách thì sửa cả chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
 WATCHLIST = (
@@ -771,7 +772,7 @@ def build_report(rows, meta) -> str:
 # ---------------------------------------------------------------- chạy cả lượt quét
 
 def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, now=None, log=print,
-             plan_only=False):
+             plan_only=False, keep=None):
     os.makedirs(out_dir, exist_ok=True)
     spread_map = spread_map or {}
     now = now or datetime.now(timezone.utc)
@@ -822,7 +823,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
             "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M")}
     rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"])))
     if render:
-        render_candidates(rows, out_dir, log, plan_only)
+        render_candidates(rows, out_dir, log, plan_only, keep)
     report = build_report(rows, meta)
     with open(os.path.join(out_dir, "quet.md"), "w", encoding="utf-8") as fh:
         fh.write(report + "\n")
@@ -831,7 +832,12 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     return rows, meta, report
 
 
-def render_candidates(rows, out_dir, log=print, plan_only=False):
+def keep_args(keep):
+    """Đối số --keep chuyển cho render_chart.py (None: để render_chart.py dùng mặc định, giữ 1 bộ hình mới nhất của mỗi cặp)."""
+    return [] if keep is None else ["--keep", str(int(keep))]
+
+
+def render_candidates(rows, out_dir, log=print, plan_only=False, keep=None):
     """Vẽ bằng render_chart.py (cần matplotlib): hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên) cho cặp CÓ KẾ HOẠCH, SẮP KÍCH HOẠT và THEO DÕI có kế
     hoạch để vẽ; rồi ba hình khung chính, vào lệnh và bối cảnh cho cặp CÓ KẾ HOẠCH và SẮP KÍCH HOẠT (bỏ qua khi plan_only)."""
     for r in rows:
@@ -839,7 +845,7 @@ def render_candidates(rows, out_dir, log=print, plan_only=False):
             continue
         if r.get("chart_plan") and r["files"].get("plan"):
             cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "render_chart.py"), "plan", "--spec", r["files"]["plan"],
-                   "--analysis", r["files"]["analysis"], "--dir", r["files"]["dir"]]
+                   "--analysis", r["files"]["analysis"], "--dir", r["files"]["dir"], *keep_args(keep)]
             p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
             if p.returncode == 3:
                 log("Không vẽ được hình: Python đang dùng không có matplotlib (python -m pip install matplotlib, nên dùng môi trường ảo).")
@@ -850,7 +856,7 @@ def render_candidates(rows, out_dir, log=print, plan_only=False):
         if plan_only or r["stage"] == "WATCH":
             continue
         cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "render_chart.py"), "auto", "--analysis", r["files"]["analysis"],
-               "--dir", r["files"]["dir"], "--headline", r["headline"]]
+               "--dir", r["files"]["dir"], "--headline", r["headline"], *keep_args(keep)]
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
         if p.returncode == 3:
             log("Không vẽ được hình: Python đang dùng không có matplotlib (python -m pip install matplotlib, nên dùng môi trường ảo).")
@@ -1251,6 +1257,24 @@ def selftest() -> int:
                       and len(os.listdir(os.path.join(tmp, "nhận định", "USDJPY"))) == 1, str(img))
             else:
                 print("BỎ QUA: không có matplotlib, chưa kiểm việc vẽ hình kế hoạch từ scan_fx.")
+            # --keep chuyển nguyên cho render_chart.py (1.9.2): thay subprocess.run bằng bản giả để xem lệnh được dựng, không vẽ gì
+            sent = []
+
+            class _Done:
+                returncode, stdout, stderr = 0, "nhận định/X/X_20261217-1000_1h_ke-hoach.png\n", ""
+            real_run = subprocess.run
+            subprocess.run = lambda cmd_, **kw_: (sent.append(list(cmd_)), _Done())[1]
+            try:
+                fake_row = {"stage": "NEAR", "name": "USD/JPY", "headline": "KẾT LUẬN: x", "chart_plan": {"side": "SHORT"},
+                            "files": {"plan": "ke-hoach.json", "analysis": "a.json", "dir": "d"}}
+                render_candidates([dict(fake_row)], tmp, log=lambda *_: None, keep=3)
+                render_candidates([dict(fake_row)], tmp, log=lambda *_: None)
+            finally:
+                subprocess.run = real_run
+            with_keep = [x_ for x_ in sent if "--keep" in x_]
+            check("--keep N được chuyển cho cả hình kế hoạch lẫn ba hình khung; không truyền thì render_chart.py tự dùng mặc định (giữ 1 bộ)",
+                  len(sent) == 4 and len(with_keep) == 2 and all(x_[x_.index("--keep") + 1] == "3" for x_ in with_keep)
+                  and keep_args(None) == [] and keep_args(0) == ["--keep", "0"], str(sent))
             rows_old, meta_old, _ = run_scan(["USDJPY"], tmp, fetch=False, market="margin", tz=7.0, now=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
                                              log=lambda *_: None)
             check("dữ liệu cách 50 giờ (cuối tuần) bị gắn cờ cũ", rows_old[0]["age_hours"] > STALE_HOURS and meta_old["stale"] == 1, str(rows_old[0]["age_hours"]))
@@ -1374,6 +1398,8 @@ def main(argv=None) -> int:
     ap.add_argument("--render", action="store_true", help="vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên) và ba hình khung chính, vào lệnh, "
                                                           "bối cảnh cho cặp CÓ KẾ HOẠCH và SẮP KÍCH HOẠT (cần matplotlib), lưu vào nhận định/<MÃ>/")
     ap.add_argument("--plan-only", action="store_true", help="chỉ vẽ hình kế hoạch, bỏ ba hình còn lại (tự bật --render)")
+    ap.add_argument("--keep", type=int, default=None, help="số bộ hình mới nhất giữ lại cho mỗi cặp ở nhận định/<MÃ>/ khi vẽ (mặc định 1: hình lần "
+                                                           "quét trước của cặp được thay; 0 là không dọn)")
     ap.add_argument("--json", action="store_true", help="in kết quả JSON thay vì báo cáo văn bản")
     a = ap.parse_args(argv)
     try:
@@ -1381,11 +1407,13 @@ def main(argv=None) -> int:
         spread_map = parse_spread_map(a.spread_map)
         if a.spread_pips is not None and a.spread_pips < 0:
             raise ValueError("--spread-pips không được âm")
+        if a.keep is not None and a.keep < 0:
+            raise ValueError("--keep không được âm")
     except ValueError as exc:
         print("Lỗi:", exc)
         return 2
     rows, meta, report = run_scan(pairs, a.out_dir, fetch=not a.no_fetch, market=a.market, tz=a.tz, spread=a.spread_pips,
-                                  spread_map=spread_map, workers=a.workers, render=a.render or a.plan_only, plan_only=a.plan_only,
+                                  spread_map=spread_map, workers=a.workers, render=a.render or a.plan_only, plan_only=a.plan_only, keep=a.keep,
                                   log=lambda *x: print(*x, file=sys.stderr))
     print(json.dumps({"version": VERSION, "meta": meta, "rows": rows}, ensure_ascii=False, indent=1, default=str) if a.json else report)
     print(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: quet.md, quet.json và thư mục từng cặp (a.json, bao-cao.txt, CSV).", file=sys.stderr)

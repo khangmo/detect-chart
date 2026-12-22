@@ -79,3 +79,4 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | Hình kế hoạch (v1.9) | Plan chart: hình vẽ điểm vào, dừng lỗ và mục tiêu của một kế hoạch đã tính bằng đường thẳng có mũi tên (số 1 điểm vào, 2 mục tiêu, 3 dừng lỗ); tên tệp có đuôi `_ke-hoach` |
 | Mốc kích hoạt tham khảo (v1.9) | Reference trigger level: điểm vào tốt nhất có thể của cặp SẮP KÍCH HOẠT (A: EMA xa giá hơn trong hai EMA khung vào; B: P1); nến kích hoạt đóng cửa càng xa mốc thì RR càng kém |
 | Kế hoạch chưa có mục tiêu (v1.9.1) | No-target plan: hình kế hoạch của cặp THEO DÕI chưa phá P1: có dừng lỗ và mũi tên chỉ hướng, không có mục tiêu hay RR vì Fibo extension chỉ có sau khi giá phá đỉnh hoặc đáy C1 |
+| Bộ hình (v1.9.2) | Image set: mọi hình cùng mã và cùng mốc nến của một lần nhận định (ba hình khung, hình kế hoạch); thư mục `nhận định/<MÃ>/` mặc định chỉ giữ bộ mới nhất của mã, `--keep N` đổi số bộ giữ lại |

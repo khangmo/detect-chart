@@ -15,13 +15,19 @@ Cách dùng:
   python render_chart.py auto --analysis a.json --primary h4.csv [--entry-frame h1.csv] [--context d1.csv]
                               [--out THU_MUC] [--exchange NGUỒN] [--headline "dòng KẾT LUẬN"] [--only primary,entry,context]
   python render_chart.py plan --spec ke-hoach.json --analysis a.json --dir THU_MUC_CSV [--out THU_MUC]     (hình kế hoạch, v1.9)
+  (auto và plan nhận thêm --keep N: số bộ hình mới nhất giữ lại cho mỗi mã ở thư mục mặc định, mặc định 1, 0 là không dọn; v1.9.2)
+  python render_chart.py prune [--root "nhận định"] [--symbol MÃ] [--keep N] [--apply]                     (dọn bộ hình cũ, v1.9.2)
   python render_chart.py selftest
 Hình kế hoạch (plan): một hình cho một cặp CÓ KẾ HOẠCH hoặc SẮP KÍCH HOẠT, vẽ điểm vào, dừng lỗ, mục tiêu và đường đi bằng đường thẳng có
 mũi tên; tên tệp có đuôi _ke-hoach. Chỉ vẽ kế hoạch đã tính sẵn (scan_fx.py ghi ke-hoach.json), không tự tính số.
+Dọn hình cũ (v1.9.2, [ADD]): khi lưu vào thư mục mặc định (không truyền --out), auto và plan chỉ giữ --keep bộ hình mới nhất của mã (mặc định 1;
+một bộ là mọi hình cùng mã và cùng mốc nến) và xóa các bộ cũ hơn, để thư mục không tăng mãi. Chỉ xóa tệp có đúng mẫu tên do chính script đặt:
+tệp tự đặt tên, tệp của mã khác và thư mục --out không bị đụng; bộ vừa vẽ không bao giờ bị xóa. `prune` dọn các bộ cũ đã có (không có --apply
+thì chỉ liệt kê). Mốc được so theo chuỗi nên giả định các lần chạy dùng cùng múi giờ.
 Nguồn ghi trên hình (--exchange) mặc định là Binance với crypto và Yahoo Finance với FX (theo hồ sơ trong kết quả phân tích);
 dữ liệu lấy từ nơi khác (broker, TradingView) thì nêu rõ để hình không ghi sai nguồn. Dữ liệu không có khối lượng (FX) thì ô
 khối lượng ghi chú thay vì vẽ cột; hồ sơ FX hoặc tham số bị ghi đè được nêu ở chân hình.
-Mã thoát: 0 xong · 1 selftest lỗi · 2 lỗi dữ liệu hoặc đối số · 3 thiếu matplotlib.
+Mã thoát: 0 xong · 1 selftest lỗi (prune: có tệp không xóa được) · 2 lỗi dữ liệu hoặc đối số · 3 thiếu matplotlib (prune không cần matplotlib).
 """
 from __future__ import annotations
 
@@ -696,6 +702,10 @@ def stamp(ctx):
 
 
 OUTPUT_ROOT = "nhận định"   # thư mục chung cho mọi nhận định, mỗi mã một thư mục con
+DEFAULT_KEEP = 1            # [ADD] v1.9.2: số bộ hình mới nhất giữ lại cho mỗi mã khi lưu vào thư mục mặc định; --keep 0 là không dọn
+# Tên tệp do chính render_chart.py đặt: MÃ_YYYYMMDD-HHMM_KHUNG[_vao-lenh|_ke-hoach].png. Mẫu cố ý chặt: tệp tự đặt tên (ví dụ ..._4h_v1.5.png),
+# tệp của mã khác và tệp không phải PNG không khớp nên không bao giờ bị dọn.
+IMG_RE = re.compile(r"^(?P<sym>[A-Za-z0-9_-]+?)_(?P<stamp>\d{8}-\d{4})_(?P<tf>\d+[mhdw])(?:_vao-lenh|_ke-hoach)?\.png$")
 
 
 def safe_symbol(symbol):
@@ -706,6 +716,62 @@ def safe_symbol(symbol):
 def default_out_dir(symbol):
     """Nơi lưu hình khi không truyền --out: nhận định/<MÃ>/ trong thư mục làm việc."""
     return os.path.join(OUTPUT_ROOT, safe_symbol(symbol).upper())
+
+
+def list_sets(folder, symbol):
+    """{mốc: [đường dẫn]}: các hình do render_chart.py đặt tên trong `folder` cho đúng mã `symbol` (không phân biệt hoa thường). Một "bộ" là
+    mọi hình cùng mã và cùng mốc (ba hình khung và hình kế hoạch của một lần nhận định). Bỏ qua tệp tự đặt tên, tệp của mã khác, không phải PNG, liên kết."""
+    want = safe_symbol(symbol).upper()
+    sets = {}
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return sets
+    for name in names:
+        m = IMG_RE.match(name)
+        path = os.path.join(folder, name)
+        if m and m.group("sym").upper() == want and os.path.isfile(path) and not os.path.islink(path):
+            sets.setdefault(m.group("stamp"), []).append(path)
+    return sets
+
+
+def prune_old_sets(folder, symbol, keep, protect=None, dry_run=False):
+    """Giữ `keep` bộ hình mới nhất của `symbol` trong `folder` (cộng bộ có mốc `protect`, thường là bộ vừa vẽ), xóa các bộ cũ hơn.
+    Trả về (đã xóa, không xóa được); dry_run chỉ liệt kê tệp sẽ bị xóa. keep < 1 thì không làm gì. Mốc so theo chuỗi YYYYMMDD-HHMM."""
+    if keep < 1:
+        return [], []
+    sets = list_sets(folder, symbol)
+    keepers = set(sorted(sets, reverse=True)[:keep])
+    if protect:
+        keepers.add(protect)
+    gone, failed = [], []
+    for st in sorted(sets):
+        if st in keepers:
+            continue
+        for p in sorted(sets[st]):
+            if dry_run:
+                gone.append(p)
+                continue
+            try:
+                os.remove(p)
+                gone.append(p)
+            except OSError:
+                failed.append(p)
+    return gone, failed
+
+
+def tidy_default_dir(args, ctx, outdir):
+    """Sau khi vẽ: chỉ ở thư mục mặc định (không truyền --out) giữ --keep bộ hình mới nhất của mã và xóa bộ cũ hơn. Thông báo ra stderr
+    (stdout chỉ in đường dẫn hình vì scan_fx.py đọc các dòng đó)."""
+    keep = getattr(args, "keep", DEFAULT_KEEP)
+    if getattr(args, "out", None) or keep < 1:
+        return
+    gone, failed = prune_old_sets(outdir, ctx.symbol, keep, protect=stamp(ctx))
+    if gone:
+        sys.stderr.write(f"Đã dọn {len(gone)} hình cũ của {safe_symbol(ctx.symbol).upper()} trong {outdir} "
+                         f"(giữ {keep} bộ mới nhất; --keep 0 để không dọn).\n")
+    if failed:
+        sys.stderr.write(f"Không xóa được {len(failed)} hình cũ (có thể đang mở): " + ", ".join(os.path.basename(p) for p in failed) + "\n")
 
 
 def out_path(ctx, outdir, role):
@@ -1752,6 +1818,7 @@ def cmd_plan(args):
     outdir = args.out or default_out_dir(ctx.symbol)
     os.makedirs(outdir, exist_ok=True)
     print(draw_plan(ctx, spec, outdir))
+    tidy_default_dir(args, ctx, outdir)
     return 0
 
 
@@ -1786,7 +1853,117 @@ def cmd_auto(args):
         outs.append(draw_context(ctx, outdir))
     for p in outs:
         print(p)
+    tidy_default_dir(args, ctx, outdir)
     return 0
+
+
+def cmd_prune(args):
+    """Dọn các bộ hình cũ trong nhận định/: giữ --keep bộ mới nhất của mỗi mã (mỗi mã một thư mục con của --root). Không có --apply thì chỉ
+    liệt kê. Không cần matplotlib."""
+    root = args.root
+    if not os.path.isdir(root):
+        sys.stderr.write(f"Không thấy thư mục {root}.\n")
+        return 2
+    subs = sorted(d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d)))
+    if args.symbol:
+        want = safe_symbol(args.symbol).upper()
+        subs = [d for d in subs if d.upper() == want]
+    n_files = n_bytes = n_symbols = n_failed = 0
+    for d in subs:
+        folder = os.path.join(root, d)
+        would, _ = prune_old_sets(folder, d, args.keep, dry_run=True)
+        if not would:
+            continue
+        sizes = {p: os.path.getsize(p) for p in would}
+        gone, failed = prune_old_sets(folder, d, args.keep) if args.apply else (would, [])
+        for p in gone:
+            print(f"  {'đã xóa' if args.apply else 'sẽ xóa'}: {p}")
+        for p in failed:
+            print(f"  KHÔNG xóa được: {p}")
+        n_symbols += 1
+        n_files += len(gone)
+        n_bytes += sum(sizes[p] for p in gone)
+        n_failed += len(failed)
+    mb = n_bytes / 1048576
+    if not n_files and not n_failed:
+        print(f"Không có bộ hình cũ nào cần dọn (giữ {args.keep} bộ mới nhất mỗi mã).")
+    elif args.apply:
+        print(f"Đã xóa {n_files} hình cũ ({mb:.1f} MB) của {n_symbols} mã, giữ {args.keep} bộ mới nhất mỗi mã."
+              + (f" Không xóa được {n_failed} hình (có thể đang mở)." if n_failed else ""))
+    else:
+        print(f"Sẽ xóa {n_files} hình cũ ({mb:.1f} MB) của {n_symbols} mã, giữ {args.keep} bộ mới nhất mỗi mã. Thêm --apply để xóa thật.")
+    return 1 if n_failed else 0
+
+
+def _selftest_prune(bad):
+    """Kiểm tra dọn hình cũ (v1.9.2) trên tệp rỗng trong thư mục tạm: chỉ xóa đúng tệp có mẫu tên của script, đúng mã, thuộc bộ cũ hơn."""
+    def touch(folder, *names):
+        os.makedirs(folder, exist_ok=True)
+        for n_ in names:
+            open(os.path.join(folder, n_), "wb").close()
+
+    def left(folder):
+        return sorted(os.listdir(folder))
+
+    with tempfile.TemporaryDirectory() as t:
+        d = os.path.join(t, "TEST")
+        old = ["TEST_20261201-1000_4h.png", "TEST_20261201-1000_1h.png", "TEST_20261201-1000_15m.png"]
+        mid = ["TEST_20261202-1000_4h.png", "TEST_20261202-1000_1h_ke-hoach.png"]
+        new = ["TEST_20261203-1000_4h_vao-lenh.png"]
+        untouched = ["TEST_20261201-1000_4h_v1.5.png", "OTHER_20261201-1000_4h.png", "TEST_20261201-1000_4h.jpg", "ghi-chu.txt"]
+        touch(d, *old, *mid, *new, *untouched)
+        names = lambda paths: sorted(os.path.basename(p) for p in paths)          # noqa: E731
+        checks = [("dọn hình: IMG_RE nhận ba đuôi (không đuôi, _vao-lenh, _ke-hoach) và từ chối tên tự đặt, đuôi lạ, tệp không phải PNG",
+                   all(IMG_RE.match(n_) for n_ in old + mid + new) and not any(IMG_RE.match(n_) for n_ in
+                                                                              ("TEST_20261201-1000_4h_v1.5.png", "TEST_20261201-1000_4h.jpg", "ghi-chu.txt"))),
+                  ("dọn hình: list_sets ra ba mốc, không phân biệt hoa thường, bỏ tệp tự đặt tên và mã khác",
+                   {k: len(v) for k, v in list_sets(d, "test").items()} == {"20261201-1000": 3, "20261202-1000": 2, "20261203-1000": 1})]
+        gone, failed = prune_old_sets(d, "TEST", 1, dry_run=True)
+        checks.append(("dọn hình: dry-run liệt kê 5 hình của hai bộ cũ và không xóa gì", len(gone) == 5 and not failed and len(left(d)) == 10))
+        checks.append(("dọn hình: keep 0 là không dọn", prune_old_sets(d, "TEST", 0) == ([], []) and len(left(d)) == 10))
+        gone, _ = prune_old_sets(d, "TEST", 2)
+        checks.append(("dọn hình: keep 2 chỉ xóa bộ cũ nhất", names(gone) == sorted(old) and len(left(d)) == 7))
+        gone, _ = prune_old_sets(d, "TEST", 1)
+        checks.append(("dọn hình: keep 1 xóa tiếp bộ giữa, còn bộ mới nhất và bốn tệp không đụng tới",
+                       names(gone) == sorted(mid) and left(d) == sorted(new + untouched)))
+        touch(d, *old)
+        gone, _ = prune_old_sets(d, "TEST", 1, protect="20261201-1000")
+        checks.append(("dọn hình: bộ vừa vẽ (protect) không bao giờ bị xóa dù cũ hơn các bộ khác", gone == [] and all(os.path.isfile(os.path.join(d, n_)) for n_ in old)))
+        checks.append(("dọn hình: thư mục không tồn tại thì không lỗi", prune_old_sets(os.path.join(t, "khong-co"), "TEST", 1) == ([], [])))
+        root = os.path.join(t, OUTPUT_ROOT)
+        touch(os.path.join(root, "AAA"), "AAA_20261201-1000_4h.png", "AAA_20261202-1000_4h.png")
+        touch(os.path.join(root, "BBB"), "BBB_20261201-1000_1h.png")
+        touch(root, "ghi-chu.txt")
+
+        def run_prune(**kw):
+            ns = dict(root=root, symbol=None, keep=1, apply=False)
+            ns.update(kw)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                code_ = cmd_prune(argparse.Namespace(**ns))
+            return code_, buf.getvalue()
+
+        code, out = run_prune()
+        checks.append(("prune: không có --apply thì chỉ liệt kê", code == 0 and "sẽ xóa" in out and len(left(os.path.join(root, "AAA"))) == 2))
+        code, out = run_prune(symbol="BBB", apply=True)
+        checks.append(("prune --symbol chỉ đụng mã đó (BBB chỉ có một bộ nên không xóa gì, AAA còn nguyên)",
+                       code == 0 and len(left(os.path.join(root, "AAA"))) == 2 and len(left(os.path.join(root, "BBB"))) == 1))
+        code, out = run_prune(apply=True)
+        checks.append(("prune --apply xóa bộ cũ của AAA, giữ BBB và tệp lạ ở gốc",
+                       code == 0 and "Đã xóa 1 hình" in out and left(os.path.join(root, "AAA")) == ["AAA_20261202-1000_4h.png"]
+                       and left(os.path.join(root, "BBB")) == ["BBB_20261201-1000_1h.png"] and os.path.isfile(os.path.join(root, "ghi-chu.txt"))))
+        code, _ = run_prune(root=os.path.join(t, "khong-co"))
+        checks.append(("prune: thư mục gốc không tồn tại thì mã 2", code == 2))
+        with contextlib.redirect_stderr(io.StringIO()):
+            try:
+                main(["prune", "--root", root, "--keep", "0"])
+                code = 0
+            except SystemExit as exc:
+                code = exc.code
+        checks.append(("prune --keep 0 bị từ chối ở dòng lệnh (mã 2)", code == 2))
+    for name, ok in checks:
+        if not ok:
+            bad.append(name)
 
 
 def cmd_selftest(_args):
@@ -1969,20 +2146,39 @@ def cmd_selftest(_args):
             only_watch = spec_("LONG", "NEAR", "B", "primary", no_t="x")
             if not validate_plan(no_reason) or not validate_plan(only_watch) or validate_plan(spec_("LONG", "WATCH", "B", "primary", no_t="x")):
                 bad.append("validate_plan: kế hoạch không mục tiêu chỉ hợp lệ với THEO DÕI có no_target")
-        # không truyền --out: hình vào "nhận định/<MÃ>/" trong thư mục làm việc
+        # không truyền --out: hình vào "nhận định/<MÃ>/" trong thư mục làm việc; các bộ hình cũ hơn của mã được dọn (--keep, mặc định 1)
         ja = os.path.join(tmp, "a_BTCUSDT_margin.json")
         if os.path.isfile(ja):
-            cwd = os.getcwd()
-            os.chdir(tmp)
-            try:
-                code = cmd_auto(argparse.Namespace(analysis=ja, primary=btc["primary"], entry_frame=btc["entry"], context=btc["context"],
-                                                   dir=None, out=None, exchange=None, headline=None, only="primary"))
-            finally:
-                os.chdir(cwd)
             dflt = os.path.join(tmp, OUTPUT_ROOT, "BTCUSDT")
-            got = sorted(os.listdir(dflt)) if os.path.isdir(dflt) else []
-            if code != 0 or len(got) != 1 or not got[0].endswith("_4h.png"):
-                bad.append(f"thư mục mặc định: mã thoát {code}, hình trong nhận định/BTCUSDT: {got}")
+            os.makedirs(dflt, exist_ok=True)
+
+            def draw_default(**kw):
+                cwd_ = os.getcwd()
+                os.chdir(tmp)
+                try:
+                    return cmd_auto(argparse.Namespace(analysis=ja, primary=btc["primary"], entry_frame=btc["entry"], context=btc["context"],
+                                                       dir=None, out=kw.pop("out", None), exchange=None, headline=None, only="primary", **kw))
+                finally:
+                    os.chdir(cwd_)
+
+            for old_name in ("BTCUSDT_20200101-0000_4h.png", "BTCUSDT_20200101-0000_1h_ke-hoach.png",        # bộ cũ do script đặt tên: bị dọn
+                             "BTCUSDT_20200101-0000_4h_v1.png", "ETHUSDT_20200101-0000_4h.png", "ghi-chu.txt"):   # tên tự đặt, mã khác, không phải hình: giữ
+                open(os.path.join(dflt, old_name), "wb").close()
+            code = draw_default()                                                     # không truyền keep: mặc định giữ 1 bộ
+            got = sorted(os.listdir(dflt))
+            fresh = [g for g in got if IMG_RE.match(g) and not g.startswith("BTCUSDT_20200101") and not g.startswith("ETHUSDT")]
+            if code != 0 or len(fresh) != 1 or not fresh[0].endswith("_4h.png"):
+                bad.append(f"thư mục mặc định: mã thoát {code}, hình mới trong nhận định/BTCUSDT: {fresh}")
+            if sorted(set(got) - set(fresh)) != ["BTCUSDT_20200101-0000_4h_v1.png", "ETHUSDT_20200101-0000_4h.png", "ghi-chu.txt"]:
+                bad.append(f"thư mục mặc định: bộ cũ phải bị dọn, còn tệp tự đặt tên, mã khác, không phải hình phải còn nguyên: {got}")
+            # --keep 0 không dọn; --out không dọn dù --keep 1
+            for label, kw in (("--keep 0", {"keep": 0}), ("--out", {"keep": 1, "out": os.path.join(tmp, "tuy-chon")})):
+                folder = kw.get("out") or dflt
+                os.makedirs(folder, exist_ok=True)
+                open(os.path.join(folder, "BTCUSDT_20200101-0000_1h.png"), "wb").close()
+                code = draw_default(**dict(kw))
+                if code != 0 or not os.path.isfile(os.path.join(folder, "BTCUSDT_20200101-0000_1h.png")):
+                    bad.append(f"{label}: không được dọn hình cũ (mã thoát {code})")
     note_fx = param_note({"asset_class": {"profile": "fx", "overrides": {}}, "params": {"flat_atr": 0.65}})
     note_ov = param_note({"asset_class": {"profile": "fx", "overrides": {"flat_atr": 3.0}}, "params": {"flat_atr": 3.0}})
     for name, ok in (("param_note fx", bool(note_fx) and "0.65 ATR" in note_fx[0]),
@@ -2115,11 +2311,29 @@ def cmd_selftest(_args):
                      ("decimals_of", decimals_of("6.99100000") == 3)):
         if not ok:
             bad.append(name)
+    _selftest_prune(bad)
     if bad:
         print("LỖI:\n- " + "\n- ".join(bad))
         return 1
     print(f"Result: ALL PASSED ({3 * len(runs)} hình: " + ", ".join(r[0] for r in runs) + ")")
     return 0
+
+
+def _nonneg_int(text):
+    try:
+        v = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} không phải số nguyên") from None
+    if v < 0:
+        raise argparse.ArgumentTypeError("phải là số nguyên không âm")
+    return v
+
+
+def _positive_int(text):
+    v = _nonneg_int(text)
+    if v < 1:
+        raise argparse.ArgumentTypeError("phải từ 1 trở lên")
+    return v
 
 
 def main(argv=None):
@@ -2142,6 +2356,9 @@ def main(argv=None):
                     help="nguồn dữ liệu ghi trên hình; mặc định Binance (crypto) hoặc Yahoo Finance (FX); nguồn khác thì nêu rõ")
     au.add_argument("--headline", help="dòng KẾT LUẬN của báo cáo, để hình khung chính ghi đúng như văn bản")
     au.add_argument("--only", default="primary,entry,context")
+    au.add_argument("--keep", type=_nonneg_int, default=DEFAULT_KEEP,
+                    help="khi lưu vào thư mục mặc định (không truyền --out): giữ bấy nhiêu bộ hình mới nhất của mã, xóa bộ cũ hơn "
+                         "(mặc định 1; 0 là không dọn)")
     pn = sub.add_parser("plan", help="vẽ hình kế hoạch (điểm vào, dừng lỗ, mũi tên tới mục tiêu) từ tệp ke-hoach.json do scan_fx.py ghi")
     pn.add_argument("--spec", required=True, help="tệp ke-hoach.json (xem validate_plan trong render_chart.py về các trường)")
     pn.add_argument("--analysis", required=True, help="tệp JSON do `chart_calc.py analyze --json` tạo ra, cùng lượt phân tích với kế hoạch")
@@ -2152,12 +2369,22 @@ def main(argv=None):
     pn.add_argument("--out", help='thư mục lưu PNG; bỏ trống thì lưu vào "nhận định/<MÃ>/" trong thư mục làm việc')
     pn.add_argument("--exchange", default=None, help="nguồn dữ liệu ghi trên hình (mặc định Yahoo Finance với FX)")
     pn.add_argument("--headline", default=None)
+    pn.add_argument("--keep", type=_nonneg_int, default=DEFAULT_KEEP,
+                    help="khi lưu vào thư mục mặc định (không truyền --out): giữ bấy nhiêu bộ hình mới nhất của mã, xóa bộ cũ hơn "
+                         "(mặc định 1; 0 là không dọn)")
+    pr = sub.add_parser("prune", help="dọn các bộ hình cũ trong nhận định/ (mặc định chỉ liệt kê; thêm --apply mới xóa; không cần matplotlib)")
+    pr.add_argument("--root", default=OUTPUT_ROOT, help='thư mục gốc có một thư mục con cho mỗi mã (mặc định "nhận định" trong thư mục làm việc)')
+    pr.add_argument("--symbol", help="chỉ dọn một mã")
+    pr.add_argument("--keep", type=_positive_int, default=DEFAULT_KEEP, help="số bộ mới nhất giữ lại cho mỗi mã (mặc định 1)")
+    pr.add_argument("--apply", action="store_true", help="xóa thật; không có cờ này chỉ liệt kê các tệp sẽ bị xóa")
     sub.add_parser("selftest", help="vẽ thử từ dữ liệu mẫu BTCUSDT (cần matplotlib)")
     args = ap.parse_args(argv)
     if args.cmd == "auto":
         return cmd_auto(args)
     if args.cmd == "plan":
         return cmd_plan(args)
+    if args.cmd == "prune":
+        return cmd_prune(args)
     if args.cmd == "selftest":
         return cmd_selftest(args)
     ap.print_help()

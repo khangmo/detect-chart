@@ -3,8 +3,9 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.9.1"
+version: "1.9.2"
 language: "vi"
+changes_in_1_9_2: "thư mục nhận định/<MÃ>/ không còn tăng mãi: render_chart.py auto và plan chỉ giữ --keep bộ hình mới nhất của mã (mặc định 1) khi lưu vào thư mục mặc định, chỉ xóa tệp đúng mẫu tên do script đặt và không bao giờ xóa bộ vừa vẽ; thêm lệnh prune (mặc định chỉ liệt kê) và scan_fx.py --keep; không đổi quy tắc hay tham số phân tích"
 changes_in_1_9_1: "hình kế hoạch của chart-fx-scan có thêm nhóm THEO DÕI (chờ nhịp hồi, chờ nến phá P1, đã phá chờ test lại): chưa phá P1 thì chưa có mục tiêu hay RR, chỉ có dừng lỗ và mũi tên chỉ hướng; chờ nhịp hồi thì chỉ có dừng lỗ rộng; vẫn chỉ trình bày kế hoạch đã tính, không thêm quy tắc vào lệnh hay tham số nào"
 changes_in_1_9: "thêm hình kế hoạch cho chart-fx-scan (render_chart.py plan, scan_fx.py ghi ke-hoach.json, --plan-only): vẽ điểm vào, dừng lỗ, mục tiêu và đường đi bằng đường thẳng có mũi tên cho cặp CÓ KẾ HOẠCH và SẮP KÍCH HOẠT không bị chặn; chỉ trình bày kế hoạch đã tính cho bảng quét, không thêm quy tắc vào lệnh hay tham số nào"
 changes_in_1_8: "thêm skill chart-fx-scan và scripts/scan_fx.py: quét danh sách 24 cặp FOREX của người dùng rồi xếp loại theo đúng trạng thái setup A và B và các điều kiện không vào có sẵn; không thêm quy tắc vào lệnh hay tham số nào của bộ quy tắc"
@@ -294,6 +295,7 @@ illustration:
   intraday_ticks: {value: "khung nhỏ hơn 1 giờ (M15, M30) đánh dấu trục thời gian theo giờ (HH:MM, kèm ngày ở mốc 00:00); khung nhỏ hơn 1 ngày ghi ngày kèm giờ trong thẻ chú thích", src: "ADD"}
   entry_on_primary_filename: {value: "hình vào lệnh ngay trên khung chính đặt tên MÃ_THỜIĐIỂM_KHUNG_vao-lenh.png để không đè lên hình khung chính", src: "ADD"}
   output_folder: {value: "nhận định/<MÃ>/ trong thư mục làm việc khi không truyền --out", src: "ADD; người dùng yêu cầu 18/12/2026"}
+  output_keep_sets: {value: 1, src: "ADD; người dùng chốt 'Giữ 1 bộ' ngày 22/12/2026; khi lưu vào thư mục mặc định (không truyền --out) mỗi mã chỉ giữ bộ hình mới nhất (một bộ là mọi hình cùng mã và cùng mốc nến), --keep N đổi số, 0 là không dọn; chỉ xóa tệp có đúng mẫu tên do render_chart.py đặt và không bao giờ xóa bộ vừa vẽ"}
   no_volume_note: {value: "dữ liệu không có khối lượng (ví dụ FX) thì ô khối lượng ghi chú thay vì vẽ cột", src: "ADD"}
   non_default_param_note: {value: "chân hình ghi hồ sơ fx (màu xám) khi asset_class.profile là fx, và dòng 'Tham số ghi đè' (màu cảnh báo) khi người chạy ghi đè tham số bằng --flat-atr, --flat-pct hoặc --cap-pct; kết quả analyze cũ chưa có asset_class thì vẫn ghi khi params.flat_pct khác 1", src: "ADD"}
   default_source_label: {value: "Binance với hồ sơ crypto, Yahoo Finance với hồ sơ fx; dữ liệu nơi khác thì truyền --exchange", src: "ADD"}
