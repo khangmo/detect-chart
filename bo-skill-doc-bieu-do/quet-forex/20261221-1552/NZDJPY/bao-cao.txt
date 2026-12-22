@@ -1,0 +1,69 @@
+# NZDJPY · nến ĐÃ ĐÓNG đến 2026-12-21 16:00 (UTC+7) · H4 bối cảnh · H1 chính · M15 vào lệnh · thị trường: margin
+hồ sơ tham số: fx (mã NZDJPY là cặp tiền NZD/JPY) · EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến · không đặt trần % vốn/lệnh
+phí: RR và khối lượng đã trừ spread 2 pip (giả định) (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)
+BIAS = STAND_ASIDE  (EMA khung chính: UNCLEAR; EMA so với chuỗi đỉnh-đáy: PARTIAL; khung vào: NO_DATA; bối cảnh: chưa xét vì khung chính chưa rõ hướng)
+xu hướng chính (bối cảnh + chính): CHƯA RÕ (H4 UNCLEAR + H1 UNCLEAR)
+  - Khung chính UNCLEAR (giá giữa hai EMA hoặc EMA 89 đi ngang): đứng ngoài.
+
+== H1 (khung chính) · 599 nến · nến cuối đóng 2026-12-21 16:00 ==
+giá 86.5190 · EMA34 86.5406 · EMA89 86.4906 (0.096%/20 nến = +0.65 ATR) · ATR14 0.12796865 (0.15%) · vị trí: BETWEEN · EMA: UNCLEAR
+khoảng cách: EMA34 -0.2 ATR · EMA89 +0.2 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist -0.020296866 · line 0.068470614 · signal 0.088767479
+-- thang chính (5×ATR · 14 điểm xoay, 2.4/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 87.7490 → 87.7110 → 87.0210 · đáy: 86.0480 → 86.2240 → 85.6260 · đang chạy: đỉnh tạm 86.7940
+  C1 (giảm 1.6%): 2026-12-14 17:00 87.0210 → 2026-12-17 05:00 85.6260
+  C2: cực trị 2026-12-21 13:00 86.7940 (C2 còn đang chạy); độ hồi tối đa 83.7% → REVERSAL_RISK; hiện tại 64.0%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 85.6260)
+-- thang chi tiết (3×ATR · 36 điểm xoay, 6.2/100 nến) --
+  cấu trúc Dow: UPTREND (tạm thời; chỉ tính điểm đã xác nhận là RANGE) · hướng dùng: UP (nguồn DOW)
+  đỉnh: 86.9480 → 86.3340 → 86.7940 · đáy: 86.2080 → 85.6260 → 85.8000 · đang chạy: đỉnh tạm 86.7940
+  C1 (tăng 1.2%): 2026-12-17 21:00 85.8000 → 2026-12-21 13:00 86.7940 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-21 15:00 86.4310 (C2 còn đang chạy); độ hồi tối đa 36.5% → SHALLOW; hiện tại 27.7%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 86.7940)
+độ hồi hai thang: chính REVERSAL_RISK, chi tiết SHALLOW → KHÁC NHAU, dùng nhãn thận trọng REVERSAL_RISK
+phân kỳ/hội tụ MACD (thang chi tiết): bullish_convergence 2026-12-15 05:00 86.2080 → 2026-12-17 05:00 85.6260 [STANDING]
+
+== M15 (khung vào lệnh) · 599 nến · nến cuối đóng 2026-12-21 16:45 ==
+giá 86.5410 · EMA34 86.6356 · EMA89 86.5880 (0.032%/20 nến = +0.41 ATR) · ATR14 0.068156456 (0.08%) · vị trí: BELOW_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 -1.4 ATR · EMA89 -0.7 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+giá đổi phía so với hai EMA 4 lần trong 13 nến đóng cửa cuối → dấu hiệu đi ngang quanh EMA [DOC tr.23, 25]: chưa phải lúc vào lệnh theo EMA, cân nhắc đứng ngoài (cờ này chỉ để biết, không đổi BIAS)
+MACD hist -0.017477676 · line -0.041009948 · signal -0.023532273
+
+== H4 (bối cảnh, cùng khung chính đọc xu hướng chính) · 3096 nến · nến cuối đóng 2026-12-21 13:00 ==
+giá 86.7130 · EMA34 86.5423 · EMA89 86.7677 (-0.236%/20 nến = -0.75 ATR) · ATR14 0.27438939 (0.32%) · vị trí: BETWEEN · EMA: UNCLEAR
+khoảng cách: EMA34 +0.6 ATR · EMA89 -0.2 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 0.071824004 · line 0.02082713 · signal -0.050996873
+-- thang chính (5×ATR · 55 điểm xoay, 1.8/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 89.2200 → 87.7490 → 87.7110 · đáy: 86.0520 → 86.0480 → 85.6260 · đang chạy: đáy tạm 85.6260
+  C1 (giảm 2.4%): 2026-12-09 21:00 87.7110 → 2026-12-17 05:00 85.6260 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-21 09:00 86.7830 (C2 còn đang chạy); độ hồi tối đa 55.5% → DEEP; hiện tại 52.1%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 85.6260)
+-- thang chi tiết (3×ATR · 151 điểm xoay, 4.9/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 87.6350 → 87.7490 → 87.7110 · đáy: 86.3440 → 86.0480 → 85.6260 · đang chạy: đỉnh tạm 86.7830
+  C1 (giảm 2.4%): 2026-12-09 21:00 87.7110 → 2026-12-17 05:00 85.6260
+  C2: cực trị 2026-12-21 09:00 86.7830 (C2 còn đang chạy); độ hồi tối đa 55.5% → DEEP; hiện tại 52.1%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 85.6260)
+độ hồi hai thang: chính DEEP, chi tiết DEEP → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết, 4 điểm xoay gần nhất): không có
+
+== Setup == (BIAS = STAND_ASIDE: chỉ để theo dõi, không phải kế hoạch vào lệnh)
+A: không đánh giá (thiếu khung vào hoặc BIAS không có hướng)
+B thang chi tiết: WAIT_BREAK
+  neo P0 85.8000 · P1 86.7940 · P2 86.4310 · vô hiệu nếu đóng cửa vượt 86.4310
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 86.7940 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+B thang chính: WAIT_BREAK
+  neo P0 87.0210 · P1 85.6260 · P2 86.7940 · vô hiệu nếu đóng cửa vượt 86.7940
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 85.6260 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+
+== Cờ và giả định ==
+- Khung chính: đã bỏ 1 nến chưa đóng.
+- Khung vào lệnh: đã bỏ 1 nến chưa đóng.
+- Khung bối cảnh: đã bỏ 1 nến chưa đóng.
+- Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.
+- Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.
+- Độ hồi hai thang cho nhãn khác nhau: chính=REVERSAL_RISK, chi tiết=SHALLOW → dùng nhãn thận trọng REVERSAL_RISK.
+
+Tham số [ADD] đã dùng (hồ sơ fx): thang chi tiết 3×ATR, thang chính 5×ATR, EMA phẳng <0.65 ATR/20 nến, quá xa EMA > 6 ATR (EMA89) hoặc > 4 ATR (EMA34), dung sai test lại 0.5 ATR, đệm dừng lỗ 0.25 ATR, không đặt trần % vốn/lệnh, RR đã trừ spread 2 pip (giả định). Kế hoạch minh họa, không phải lời khuyên đầu tư.

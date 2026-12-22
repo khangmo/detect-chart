@@ -1,0 +1,123 @@
+== Luật gốc, theo setup và thị trường ==
+A crypto n= 129 thắng= 47% TB=+0.441R [-0.03; +0.98] trung vị=-1.00 tổng=+56.9 bỏ 5% lãi lớn nhất=+6.4 PF=1.82 sụt tối đa=15R trước phí TB=+0.579
+A fx     n= 351 thắng= 32% TB=-0.243R [-0.40; -0.06] trung vị=-1.00 tổng=-85.1 bỏ 5% lãi lớn nhất=-170.4 PF=0.65 sụt tối đa=110R trước phí TB=-0.148
+A fx15   n=  44 thắng= 52% TB=+0.674R [-0.22; +2.05] trung vị=+0.45 tổng=+29.7 bỏ 5% lãi lớn nhất=+5.5 PF=2.47 sụt tối đa=10R trước phí TB=+0.907
+B crypto n=  14 thắng= 43% TB=+1.284R [-0.78; +3.46] trung vị=-1.00 tổng=+18.0 bỏ 5% lãi lớn nhất=+9.5 PF=3.25 sụt tối đa=5R trước phí TB=+1.414
+B fx     n= 101 thắng= 22% TB=-0.151R [-0.58; +0.44] trung vị=-1.00 tổng=-15.2 bỏ 5% lãi lớn nhất=-55.8 PF=0.81 sụt tối đa=47R trước phí TB=-0.053
+B fx15   n=   8 thắng= 38% TB=+3.355R [ít quá] trung vị=-0.51 tổng=+26.8 bỏ 5% lãi lớn nhất=+8.9 PF=7.67 sụt tối đa=3R trước phí TB=+3.957
+Gộp A+B crypto+fx  n= 595 thắng= 34% TB=-0.043R [-0.24; +0.20] trung vị=-1.00 tổng=-25.5 bỏ 5% lãi lớn nhất=-233.6 PF=0.94 sụt tối đa=111R trước phí TB=+0.062
+== Theo chiều ==
+crypto mua n=  55 thắng= 33% TB=-0.337R [-0.62; +0.05] trung vị=-1.00 tổng=-18.5 bỏ 5% lãi lớn nhất=-28.1 PF=0.50 sụt tối đa=22R trước phí TB=-0.277
+crypto bán n=  88 thắng= 55% TB=+1.061R [+0.30; +1.87] trung vị=+0.49 tổng=+93.4 bỏ 5% lãi lớn nhất=+55.2 PF=3.33 sụt tối đa=11R trước phí TB=+1.247
+fx     mua n= 229 thắng= 31% TB=-0.311R [-0.49; -0.11] trung vị=-1.00 tổng=-71.3 bỏ 5% lãi lớn nhất=-113.0 PF=0.55 sụt tối đa=77R trước phí TB=-0.232
+fx     bán n= 223 thắng= 28% TB=-0.130R [-0.41; +0.23] trung vị=-1.00 tổng=-29.1 bỏ 5% lãi lớn nhất=-109.0 PF=0.82 sụt tối đa=89R trước phí TB=-0.019
+== Theo nửa năm (ngày vào) ==
+2025 H1 fx     n=  71 thắng= 27% TB=-0.489R [-0.69; -0.27] trung vị=-1.00 tổng=-34.7 bỏ 5% lãi lớn nhất=-41.1 PF=0.33 sụt tối đa=37R trước phí TB=-0.446
+2025 H2 crypto n=  26 thắng= 54% TB=+0.532R [-0.27; +1.72] trung vị=+0.44 tổng=+13.8 bỏ 5% lãi lớn nhất=+4.6 PF=2.15 sụt tối đa=10R trước phí TB=+0.671
+2025 H2 fx     n= 141 thắng= 24% TB=-0.381R [-0.59; -0.15] trung vị=-1.00 tổng=-53.8 bỏ 5% lãi lớn nhất=-89.0 PF=0.50 sụt tối đa=71R trước phí TB=-0.293
+2026 H1 crypto n=  56 thắng= 48% TB=+0.797R [-0.21; +1.86] trung vị=-1.00 tổng=+44.6 bỏ 5% lãi lớn nhất=+19.8 PF=2.54 sụt tối đa=12R trước phí TB=+0.960
+2026 H1 fx     n= 117 thắng= 35% TB=-0.260R [-0.48; -0.01] trung vị=-1.00 tổng=-30.4 bỏ 5% lãi lớn nhất=-50.8 PF=0.61 sụt tối đa=46R trước phí TB=-0.173
+2026 H2 crypto n=  61 thắng= 41% TB=+0.268R [-0.36; +1.06] trung vị=-1.00 tổng=+16.4 bỏ 5% lãi lớn nhất=-9.4 PF=1.45 sụt tối đa=17R trước phí TB=+0.381
+2026 H2 fx     n= 123 thắng= 33% TB=+0.151R [-0.34; +0.79] trung vị=-1.00 tổng=+18.6 bỏ 5% lãi lớn nhất=-38.4 PF=1.23 sụt tối đa=37R trước phí TB=+0.292
+== Theo mã (luật gốc, A+B) ==
+BNBUSDT   n= 24 tổng=   +4.6R thắng= 46%
+BTCUSDT   n= 23 tổng=  +21.2R thắng= 52%
+ETHUSDT   n= 26 tổng=  +25.4R thắng= 46%
+LINKUSDT  n= 19 tổng=   +8.0R thắng= 47%
+SOLUSDT   n= 19 tổng=  +21.9R thắng= 68%
+XRPUSDT   n= 32 tổng=   -6.2R thắng= 28%
+AUDUSD    n= 47 tổng=  +10.1R thắng= 32%
+EURJPY    n= 45 tổng=  -14.4R thắng= 29%
+EURUSD    n= 47 tổng=  -17.8R thắng= 30%
+GBPJPY    n= 46 tổng=  -18.2R thắng= 28%
+GBPUSD    n= 36 tổng=   +4.7R thắng= 28%
+NZDUSD    n= 65 tổng=   -2.3R thắng= 32%
+USDCAD    n= 50 tổng=   -8.1R thắng= 34%
+USDCHF    n= 65 tổng=  -38.2R thắng= 23%
+USDJPY    n= 51 tổng=  -16.2R thắng= 33%
+== Lý do thoát, loại mục tiêu, loại dừng lỗ, độ hồi ==
+reason    crypto con_mo         n=   7 TB=+1.54R tổng=+10.8
+reason    crypto dung_lo        n=  77 TB=-1.00R tổng=-77.0
+reason    crypto het_han        n=  24 TB=+4.97R tổng=+119.4
+reason    crypto hoa_von        n=  35 TB=+0.62R tổng=+21.7
+reason    fx     con_mo         n=   9 TB=+2.75R tổng=+24.8
+reason    fx     dung_lo        n= 317 TB=-1.01R tổng=-321.1
+reason    fx     het_han        n=  19 TB=+5.50R tổng=+104.6
+reason    fx     hoa_von        n= 106 TB=+0.84R tổng=+88.8
+reason    fx     tp2            n=   1 TB=+2.61R tổng=+2.6
+basis     crypto c1             n= 124 TB=+0.42R tổng=+52.3
+basis     crypto can            n=   6 TB=-1.00R tổng=-6.0
+basis     crypto chu_ky         n=  13 TB=+2.20R tổng=+28.6
+basis     fx     c1             n= 348 TB=-0.26R tổng=-90.9
+basis     fx     can            n=  25 TB=-0.46R tổng=-11.4
+basis     fx     chu_ky         n=  79 TB=+0.02R tổng=+1.9
+stop_type crypto rong           n=  76 TB=+0.87R tổng=+66.0
+stop_type crypto sat            n=  67 TB=+0.13R tổng=+8.9
+stop_type fx     rong           n=  63 TB=-0.19R tổng=-11.9
+stop_type fx     sat            n= 389 TB=-0.23R tổng=-88.5
+depth     crypto DEEP           n=  58 TB=+0.14R tổng=+8.2
+depth     crypto SHALLOW        n=  85 TB=+0.78R tổng=+66.6
+depth     fx     DEEP           n= 241 TB=-0.28R tổng=-67.5
+depth     fx     SHALLOW        n= 211 TB=-0.16R tổng=-32.8
+== Tín hiệu bị bỏ (luật gốc) ==
+  crypto|dang_co_lenh: 699
+  crypto|hoi_qua_76: 307
+  crypto|khong_dat_chuan: 230
+  crypto|khung_vao_nguoc: 1
+  crypto|nghi_sau_3_lan: 17
+  crypto|phan_ky_nguoc: 168
+  crypto|qua_xa_ema: 28
+  fx15|dang_co_lenh: 422
+  fx15|hoi_qua_76: 223
+  fx15|khong_dat_chuan: 161
+  fx15|khung_vao_nguoc: 7
+  fx15|phan_ky_nguoc: 68
+  fx15|qua_xa_ema: 103
+  fx|dang_co_lenh: 617
+  fx|hoi_qua_76: 1163
+  fx|khong_dat_chuan: 431
+  fx|nghi_sau_3_lan: 5
+  fx|phan_ky_nguoc: 605
+  fx|qua_xa_ema: 141
+== Biến thể (A+B, crypto và fx; không tính mẫu fx15) ==
+goc                crypto n= 143 thắng= 46% TB=+0.523R [-0.01; +1.11] trung vị=-1.00 tổng=+74.8 bỏ 5% lãi lớn nhất=+13.0 PF=1.97 sụt tối đa=17R trước phí TB=+0.661
+goc                fx     n= 452 thắng= 30% TB=-0.222R [-0.39; -0.03] trung vị=-1.00 tổng=-100.4 bỏ 5% lãi lớn nhất=-229.3 PF=0.69 sụt tối đa=156R trước phí TB=-0.127
+chot_het_tp1       crypto n= 215 thắng= 40% TB=+0.087R [-0.19; +0.40] trung vị=-1.00 tổng=+18.8 bỏ 5% lãi lớn nhất=-28.6 PF=1.15 sụt tối đa=24R trước phí TB=+0.176
+chot_het_tp1       fx     n= 516 thắng= 32% TB=-0.108R [-0.25; +0.05] trung vị=-1.00 tổng=-55.6 bỏ 5% lãi lớn nhất=-155.3 PF=0.84 sụt tối đa=83R trước phí TB=-0.002
+khong_loc_phan_ky  crypto n= 153 thắng= 46% TB=+0.504R [+0.02; +1.05] trung vị=-1.00 tổng=+77.2 bỏ 5% lãi lớn nhất=+9.3 PF=1.94 sụt tối đa=17R trước phí TB=+0.636
+khong_loc_phan_ky  fx     n= 581 thắng= 32% TB=-0.170R [-0.33; +0.01] trung vị=-1.00 tổng=-98.9 bỏ 5% lãi lớn nhất=-272.7 PF=0.75 sụt tối đa=175R trước phí TB=-0.069
+khong_nghi_3_lan   crypto n= 145 thắng= 46% TB=+0.513R [-0.01; +1.09] trung vị=-1.00 tổng=+74.3 bỏ 5% lãi lớn nhất=+12.5 PF=1.95 sụt tối đa=18R trước phí TB=+0.649
+khong_nghi_3_lan   fx     n= 455 thắng= 30% TB=-0.218R [-0.39; -0.02] trung vị=-1.00 tổng=-99.1 bỏ 5% lãi lớn nhất=-228.0 PF=0.69 sụt tối đa=155R trước phí TB=-0.121
+dung_lo_sat        crypto n= 238 thắng= 32% TB=+0.363R [-0.15; +0.94] trung vị=-1.00 tổng=+86.5 bỏ 5% lãi lớn nhất=-56.6 PF=1.53 sụt tối đa=34R trước phí TB=+0.615
+dung_lo_sat        fx     n= 538 thắng= 28% TB=-0.234R [-0.40; -0.04] trung vị=-1.00 tổng=-125.8 bỏ 5% lãi lớn nhất=-278.9 PF=0.68 sụt tối đa=187R trước phí TB=-0.115
+dung_lo_rong       crypto n= 173 thắng= 42% TB=+0.388R [-0.08; +0.94] trung vị=-1.00 tổng=+67.2 bỏ 5% lãi lớn nhất=-11.0 PF=1.67 sụt tối đa=23R trước phí TB=+0.549
+dung_lo_rong       fx     n= 457 thắng= 31% TB=-0.256R [-0.39; -0.11] trung vị=-1.00 tổng=-116.8 bỏ 5% lãi lớn nhất=-211.7 PF=0.63 sụt tối đa=146R trước phí TB=-0.171
+phi_mot_nua        crypto n= 151 thắng= 46% TB=+0.529R [+0.01; +1.10] trung vị=-1.00 tổng=+79.9 bỏ 5% lãi lớn nhất=+9.4 PF=1.99 sụt tối đa=17R trước phí TB=+0.598
+phi_mot_nua        fx     n= 474 thắng= 31% TB=-0.188R [-0.36; +0.01] trung vị=-1.00 tổng=-89.3 bỏ 5% lãi lớn nhất=-230.0 PF=0.73 sụt tối đa=148R trước phí TB=-0.137
+khong_phi          crypto n= 152 thắng= 48% TB=+0.663R [+0.06; +1.33] trung vị=-1.00 tổng=+100.7 bỏ 5% lãi lớn nhất=+24.6 PF=2.27 sụt tối đa=16R trước phí TB=+0.663
+khong_phi          fx     n= 494 thắng= 32% TB=-0.130R [-0.31; +0.08] trung vị=-1.00 tổng=-64.2 bỏ 5% lãi lớn nhất=-218.4 PF=0.81 sụt tối đa=127R trước phí TB=-0.130
+han_10_ngay        crypto n= 171 thắng= 46% TB=+0.303R [-0.11; +0.74] trung vị=-1.00 tổng=+51.8 bỏ 5% lãi lớn nhất=-4.0 PF=1.57 sụt tối đa=19R trước phí TB=+0.414
+han_10_ngay        fx     n= 472 thắng= 31% TB=-0.154R [-0.32; +0.03] trung vị=-1.00 tổng=-72.6 bỏ 5% lãi lớn nhất=-202.7 PF=0.78 sụt tối đa=113R trước phí TB=-0.053
+han_60_ngay        crypto n= 128 thắng= 45% TB=+0.534R [-0.03; +1.14] trung vị=-1.00 tổng=+68.3 bỏ 5% lãi lớn nhất=+13.2 PF=1.96 sụt tối đa=18R trước phí TB=+0.669
+han_60_ngay        fx     n= 436 thắng= 29% TB=-0.188R [-0.40; +0.07] trung vị=-1.00 tổng=-81.9 bỏ 5% lãi lớn nhất=-236.7 PF=0.74 sụt tối đa=143R trước phí TB=-0.080
+bi_quan_trong_nen  crypto n= 143 thắng= 46% TB=+0.523R [-0.01; +1.11] trung vị=-1.00 tổng=+74.8 bỏ 5% lãi lớn nhất=+13.0 PF=1.97 sụt tối đa=17R trước phí TB=+0.661
+bi_quan_trong_nen  fx     n= 452 thắng= 30% TB=-0.222R [-0.39; -0.03] trung vị=-1.00 tổng=-100.4 bỏ 5% lãi lớn nhất=-229.3 PF=0.69 sụt tối đa=156R trước phí TB=-0.127
+khong_bo_76        crypto n= 181 thắng= 41% TB=+0.432R [-0.05; +0.98] trung vị=-1.00 tổng=+78.2 bỏ 5% lãi lớn nhất=-0.3 PF=1.74 sụt tối đa=26R trước phí TB=+0.552
+khong_bo_76        fx     n= 641 thắng= 29% TB=-0.219R [-0.40; +0.00] trung vị=-1.00 tổng=-140.1 bỏ 5% lãi lớn nhất=-329.4 PF=0.70 sụt tối đa=213R trước phí TB=-0.129
+khong_xet_khung_vao_b crypto n= 144 thắng= 46% TB=+0.517R [-0.01; +1.10] trung vị=-1.00 tổng=+74.4 bỏ 5% lãi lớn nhất=+12.6 PF=1.96 sụt tối đa=17R trước phí TB=+0.654
+khong_xet_khung_vao_b fx     n= 452 thắng= 30% TB=-0.222R [-0.39; -0.03] trung vị=-1.00 tổng=-100.4 bỏ 5% lãi lớn nhất=-229.3 PF=0.69 sụt tối đa=156R trước phí TB=-0.127
+chi_hoi_nong       crypto n=  96 thắng= 51% TB=+0.842R [+0.09; +1.62] trung vị=+0.42 tổng=+80.8 bỏ 5% lãi lớn nhất=+34.7 PF=2.72 sụt tối đa=11R trước phí TB=+1.027
+chi_hoi_nong       fx     n= 223 thắng= 32% TB=-0.084R [-0.34; +0.23] trung vị=-1.00 tổng=-18.8 bỏ 5% lãi lớn nhất=-104.5 PF=0.88 sụt tối đa=59R trước phí TB=+0.046
+== Đối chứng: cùng cấu trúc lệnh, vào ngẫu nhiên (200 lượt) ==
+A crypto cung_bias: tín hiệu +0.441R · ngẫu nhiên TB +0.131R (90% trong [-0.14; +0.43]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 5%
+A crypto bat_ky   : tín hiệu +0.441R · ngẫu nhiên TB +0.141R (90% trong [-0.21; +0.51]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 8%
+A fx     cung_bias: tín hiệu -0.243R · ngẫu nhiên TB -0.152R (90% trong [-0.33; +0.01]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 84%
+A fx     bat_ky   : tín hiệu -0.243R · ngẫu nhiên TB -0.111R (90% trong [-0.28; +0.07]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 90%
+A fx15   cung_bias: tín hiệu +0.674R · ngẫu nhiên TB +0.099R (90% trong [-0.37; +0.87]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 8%
+A fx15   bat_ky   : tín hiệu +0.674R · ngẫu nhiên TB +0.430R (90% trong [-0.13; +1.14]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 24%
+B crypto cung_bias: tín hiệu +1.284R · ngẫu nhiên TB +0.525R (90% trong [-0.57; +1.92]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 18%
+B crypto bat_ky   : tín hiệu +1.284R · ngẫu nhiên TB +0.580R (90% trong [-0.68; +2.17]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 22%
+B fx     cung_bias: tín hiệu -0.151R · ngẫu nhiên TB -0.167R (90% trong [-0.44; +0.15]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 44%
+B fx     bat_ky   : tín hiệu -0.151R · ngẫu nhiên TB -0.052R (90% trong [-0.41; +0.35]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 68%
+B fx15   cung_bias: tín hiệu +3.355R · ngẫu nhiên TB +0.412R (90% trong [-0.88; +2.45]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 0%
+B fx15   bat_ky   : tín hiệu +3.355R · ngẫu nhiên TB +0.979R (90% trong [-0.73; +3.82]) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 8%

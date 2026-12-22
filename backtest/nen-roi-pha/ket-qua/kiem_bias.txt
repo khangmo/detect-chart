@@ -1,0 +1,2 @@
+OK   BIAS USDJPY fx15: tạo lại bằng tin_hieu.run (3691 nến) khớp bản lưu
+Kết quả: ĐẠT

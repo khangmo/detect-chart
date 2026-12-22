@@ -1,0 +1,300 @@
+# rules-spec.yaml: tham số của bộ skill chart-*.
+# Mỗi tham số có "src":
+#   "DOC tr.N" = nêu trong tài liệu gốc, trang N
+#   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
+#   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
+version: "1.9.1"
+language: "vi"
+changes_in_1_9_1: "hình kế hoạch của chart-fx-scan có thêm nhóm THEO DÕI (chờ nhịp hồi, chờ nến phá P1, đã phá chờ test lại): chưa phá P1 thì chưa có mục tiêu hay RR, chỉ có dừng lỗ và mũi tên chỉ hướng; chờ nhịp hồi thì chỉ có dừng lỗ rộng; vẫn chỉ trình bày kế hoạch đã tính, không thêm quy tắc vào lệnh hay tham số nào"
+changes_in_1_9: "thêm hình kế hoạch cho chart-fx-scan (render_chart.py plan, scan_fx.py ghi ke-hoach.json, --plan-only): vẽ điểm vào, dừng lỗ, mục tiêu và đường đi bằng đường thẳng có mũi tên cho cặp CÓ KẾ HOẠCH và SẮP KÍCH HOẠT không bị chặn; chỉ trình bày kế hoạch đã tính cho bảng quét, không thêm quy tắc vào lệnh hay tham số nào"
+changes_in_1_8: "thêm skill chart-fx-scan và scripts/scan_fx.py: quét danh sách 24 cặp FOREX của người dùng rồi xếp loại theo đúng trạng thái setup A và B và các điều kiện không vào có sẵn; không thêm quy tắc vào lệnh hay tham số nào của bộ quy tắc"
+changes_in_1_7: "tập trung vào thời điểm vào lệnh, quy tắc và tham số không đổi: entry-timing.md với 12 ví dụ có hình, backtest-summary.md, sửa nhãn nguồn sai (không hợp lướt M1/M5), cờ đổi phía quanh EMA (side_flips, chỉ thông tin), dòng thời điểm vào trong báo cáo, sửa lỗi RR của setup A trong render_chart.py khi P1 đã bị vượt"
+changes_in_1_6_2: "RR, lọc mục tiêu và khối lượng tính sau phí/spread (mặc định theo loại tài sản, --fee và --spread-pips); setup B phá hụt khi đóng cửa lùi quá vùng test lại; setup A hủy khi nhịp hồi đóng cửa qua swing gần nhất trước nó (thay điều kiện theo đáy nhịp hồi vốn không bao giờ xảy ra); cờ cho mã không phải crypto hay cặp tiền"
+changes_in_1_6_1: "kiểm chứng trên 9 cặp tiền và 6 mã crypto: FX giữ toàn bộ nến 4h (fetch_fx.py); cờ đầu chu kỳ khi dữ liệu chưa có đợt cùng hướng trước đó; TP1 lấy được cả 261.8% khi 100/161.8 đã qua; qua hết thì chốt theo cản"
+changes_in_1_6: "Fibo extension neo một lần từ đầu chu kỳ trên khung bối cảnh (crypto D1, FX H4) thay vì theo C1/C2 của nhịp gần; kế hoạch chỉ lấy mức khi đỉnh/đáy gần đã phá và chu kỳ đã tái diễn C1; chưa thì mục tiêu theo cản; báo cáo và hình thêm mục/điểm neo chu kỳ"
+changes_in_1_5: "Fibo extension chỉ dùng sau khi giá đã phá đỉnh/đáy C1: analyze không tính mức hay RR khi WAIT_BREAK hoặc INVALID (kiểm tra kế hoạch dùng điểm cuối C1), render_chart không vẽ mức nào trước khi phá"
+changes_in_1_4_2: "hình kết quả vào một thư mục chung nhận định/<MÃ>/ (mặc định của render_chart.py khi không truyền --out); không đổi tham số phân tích"
+changes_in_1_4_1: "ghi rõ ý tr.33 (phân kỳ thường cảnh báo đảo chiều; hội tụ trên H4 thì đảo chiều tăng) kèm giới hạn tr.36; chỉ đổi văn bản, không đổi tham số hay mã"
+changes_in_1_4: "bộ khung nến theo loại tài sản (crypto 1d + 4h, vào lệnh 1h hoặc 4h; FX 4h + 1h, vào lệnh 15m hoặc 1h); xu hướng chính đọc từ hai khung, khung bối cảnh ngược hướng khung chính thì đứng ngoài (context_gate; --context-warn-only quay về cách của 1.3); vào lệnh ngay trên khung chính; analyze --dir; fetch_fx.py thêm nến 15m (Yahoo chỉ có 60 ngày); hiệu chỉnh lại mốc FX trên H1 và M15"
+changes_in_1_3: "hồ sơ tham số theo loại tài sản (crypto mặc định, không đổi; fx mới): EMA 89 phẳng theo ATR và bỏ trần % vốn cho FX; tự nhận cặp tiền theo tên mã; fetch_fx.py và calibrate_flat.py; hình ghi chú dữ liệu không khối lượng và hồ sơ ở chân hình"
+changes_in_1_1: "hai thang xoay; C1 theo hướng xu thế; điểm cuối C1 tạm thời; cờ quá xa EMA (hiệu chỉnh 2026-12-15); lọc mục tiêu theo RR; chỉ dùng nến đã đóng; lệnh analyze; trạng thái phân kỳ STANDING/FAILED"
+
+data:
+  closed_candles_only: {value: true, src: "ADD; nến đang chạy có thể đổi chiều trước khi đóng, quy tắc 'đóng cửa vượt' (DOC tr.6, 40) chỉ đúng với nến đã đóng"}
+  csv_columns: {value: "time, open, high, low, close, volume, closed", src: "ADD"}
+  never_modify_users_chart: {value: true, src: "ADD; đổi mã/khung/chỉ báo/layout của người dùng cần được phép"}
+  public_source_allowed: {value: "scripts/fetch_klines.py (Binance) và scripts/fetch_fx.py (Yahoo Finance): GET chỉ đọc, không khóa API, không thông tin người dùng", src: "ADD"}
+  fx_source: {value: "fetch_fx.py lấy nến 1h (khoảng 730 ngày) và nến 15m (chỉ 60 ngày gần nhất, hỏi xa hơn trả HTTP 422) từ điểm cuối biểu đồ công khai của Yahoo Finance, dựng 4h (và 1d nếu chọn) từ nến 1h theo ngày FX mở 17:00 giờ New York (có đổi giờ mùa hè Mỹ); mặc định ghi m15.csv, h1.csv, h4.csv; không có khối lượng; điểm cuối không chính thức nên có thể đổi hoặc chặn, khi đó nhờ người dùng xuất CSV", src: "ADD"}
+
+scope:
+  covers:
+    - "Dow: C1/C2, điểm xoay"
+    - "EMA 34/89 đa khung"
+    - "Fibonacci retracement và extension"
+    - "Phân kỳ/hội tụ MACD, cấu trúc gom/xả"
+    - "Kế hoạch vốn và kỷ luật"
+    - "Crypto (hồ sơ mặc định) và ngoại hối FX (hồ sơ fx, [ADD], xem references/fx-profile.md); tài liệu gốc chỉ dạy crypto và khuyên không sang forex khi chưa vững (DOC tr.54, 68)"
+  not_covered:
+    - "Mẫu nến"
+    - "Khối lượng giao dịch như một tín hiệu"
+    - "Chỉ báo khác, tin tức, phân tích cơ bản"
+    - "Đòn bẩy và ký quỹ (chỉ nhắc kiểm tra riêng ở chart-risk-plan, không mô hình hóa)"
+    - "Swap, phí funding, trượt giá (phí sàn và spread thì tính theo mục costs)"
+    - "FX: chính sách ngân hàng trung ương, can thiệp tỷ giá, phiên giao dịch"
+    - "Vàng, bạc, chỉ số, cổ phiếu (chưa hiệu chỉnh, chưa có nguồn dữ liệu trong gói)"
+
+# Bộ khung nến theo loại tài sản (chart_calc.py: FRAME_SETS). Tài liệu gốc chỉ có H4 làm khung lọc và H1/M15 để vào lệnh [DOC tr.26, 30, 40];
+# bộ khung dưới đây và việc đọc xu hướng chính từ HAI khung (bối cảnh + chính) là cách đọc biểu đồ của người dùng bộ skill: ADD.
+timeframes:
+  doc_primary: {value: "H4", src: "DOC tr.26, 30, 40"}
+  doc_entry: {value: ["H1", "M15"], src: "DOC tr.40"}
+  frame_sets:
+    crypto: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD"}
+    fx: {value: {context: "H4", primary: "H1", entry: "M15", entry_alt: "H1 (ngay trên khung chính)"}, src: "ADD"}
+  main_trend: {value: "xu hướng chính = trạng thái UP/DOWN/UNCLEAR của khung bối cảnh và khung chính, cùng một quy tắc: cùng hướng thì rõ; UP và DOWN ngược nhau thì BIAS = STAND_ASIDE (xung đột tầng 1); khung bối cảnh UNCLEAR thì giữ BIAS của khung chính và ghi 'mới một khung xác nhận'; thiếu khung bối cảnh thì chạy bằng một khung và có cờ", src: "ADD"}
+  context_gate: {value: true, src: "ADD; analyze --context-warn-only (PARAMS context_gate = false) đưa về cách của 1.3: khung bối cảnh ngược chỉ cảnh báo"}
+  entry_on_primary: {value: "truyền cùng tệp cho --primary và --entry-frame (hoặc analyze --dir --entry-on-primary); BIAS chỉ có hướng khi một nến khung chính đã đóng lại phía thuận xu thế; hình vào lệnh có đuôi _vao-lenh", src: "ADD"}
+  mismatch_flag: {value: "khung truyền vào khác bộ khung của hồ sơ (hoặc khung bối cảnh không lớn hơn khung chính, khung vào lớn hơn khung chính) thì analyze vẫn chạy nhưng có cờ; frame_set.matches = false", src: "ADD"}
+  min_bars_primary: {value: 200, src: "ADD"}
+
+ema:
+  type: {value: "EMA", src: "DOC tr.25"}
+  price: {value: "close", src: "DOC tr.27"}
+  fast: {value: 34, src: "DOC tr.25"}
+  slow: {value: 89, src: "DOC tr.25"}
+  use_crossover_as_signal: {value: false, src: "DOC tr.29"}
+  optional_band: {value: "EMA 34 tính trên close, high, low", src: "DOC tr.32 (chỉ nhắc, chưa giảng)"}
+
+swing:
+  method: {value: "zigzag", src: "ADD"}
+  atr_length: {value: 14, src: "ADD"}
+  detail_scale:
+    reversal_threshold: {value: "3 x ATR(14) của khung đang đọc", src: "ADD"}
+    target_swings_per_100_bars: {value: "4 đến 8", src: "ADD"}
+    use: {value: "điểm neo P0, P1, P2 của setup B và extension", src: "ADD"}
+  primary_scale:
+    reversal_threshold: {value: "5 x ATR(14) của khung đang đọc", src: "ADD"}
+    target_swings_per_100_bars: {value: "1.5 đến 3.5", src: "ADD"}
+    use: {value: "C1 lớn, bối cảnh, cản lớn nằm trên đường tới mục tiêu", src: "ADD"}
+  c1_follows_trend_direction: {value: true, src: "ADD; nhịp gần nhất ngược xu thế là C2, không phải C1"}
+  direction_source: {value: "EMA H4 (UP hoặc DOWN); EMA không rõ thì chuỗi đỉnh-đáy cùng thang", src: "ADD"}
+  tentative_extreme_in_sequence: {value: "chỉ khi đã vượt điểm xoay cùng loại trước đó", src: "ADD"}
+  tentative_end_of_c1_min_bounce_atr: {value: 2.0, src: "ADD; dùng khi ATR phình sau cú sập/bứt phá làm ngưỡng ZigZag chưa xác nhận đáy/đỉnh mới"}
+  two_scale_class_rule: {value: "nhãn khác nhau thì dùng nhãn sâu hơn (thận trọng) và báo cả hai", src: "ADD"}
+  break_by_close_not_wick: {value: true, src: "ADD (ý bỏ râu bất thường: DOC tr.21, 31)"}
+
+trend_filter:
+  up: {value: "close > EMA34 và close > EMA89 và EMA89 dốc lên", src: "DOC tr.23, 37; độ dốc: ADD"}
+  down: {value: "close < EMA34 và close < EMA89 và EMA89 dốc xuống", src: "DOC tr.23, 37; độ dốc: ADD"}
+  unclear: {value: "giá giữa hai EMA, hoặc EMA89 phẳng, hoặc giá cắt EMA liên tục", src: "DOC tr.23, 37"}
+  flat_lookback_bars: {value: 20, src: "ADD"}
+  flat_threshold_pct: {value: 1.0, src: "ADD; cách đo của hồ sơ crypto: EMA89 phẳng khi đổi dưới 1% giá trong 20 nến"}
+  flat_threshold_atr: {value: null, src: "ADD; để trống ở hồ sơ crypto (dùng flat_threshold_pct); hồ sơ fx đặt 0.65: EMA89 phẳng khi đổi dưới 0.65 x ATR(14) của chính khung trong 20 nến, xem profiles"}
+  lower_timeframe_must_agree: {value: true, src: "DOC tr.40"}
+  between_emas_action: {value: "đứng ngoài; chờ đóng cửa vượt cả hai EMA", src: "DOC tr.37; tổng quát hóa: ADD"}
+  spot_when_down: {value: "đứng ngoài, theo dõi dấu hiệu gom", src: "DOC tr.23, 61"}
+  ema_vs_dow_conflict: {value: "STAND_ASIDE (xung đột tầng 1)", src: "ADD"}
+  whipsaw_flag:
+    measure: {value: "số lần giá đổi phía so với hai EMA (trên cả hai, dưới cả hai, giữa) trong 13 nến đóng cửa cuối của khung", src: "ADD (v1.7); DOC tr.23, 25 gọi giá đảo qua lại quanh EMA là đi ngang"}
+    flag_at: {value: 3, src: "ADD (v1.7); cùng ngưỡng với hình khung vào lệnh của render_chart.py"}
+    does_not_flip_bias: {value: true, src: "ADD (v1.7); chỉ là thông tin, chưa đo xem cờ có dự báo được kết quả hay không"}
+
+extended_from_ema:
+  idea: {value: "giá cách xa EMA thì sẽ quay lại", src: "DOC tr.23 (không có con số)"}
+  measure: {value: "|close - EMA| / ATR(14) của chính khung đó", src: "ADD"}
+  ema89_threshold_atr: {value: 6.0, src: "ADD"}
+  ema34_threshold_atr: {value: 4.0, src: "ADD"}
+  flag_if: {value: "|d89| > 6 hoặc |d34| > 4", src: "ADD"}
+  action_when_flagged_with_trend: {value: "không vào đuổi ở giá thị trường; chờ hồi về vùng giá trị (A) hoặc test lại (B); lệnh đang giữ thì cân nhắc chốt một phần hoặc siết dừng lỗ", src: "ADD"}
+  does_not_flip_bias: {value: true, src: "ADD"}
+  calibration:
+    date: {value: "2026-12-15", src: "ADD"}
+    data: {value: "Binance BTCUSDT và ETHUSDT, H1/H4/D1, 1000 nến mỗi khung (~911 nến sau khởi động EMA)", src: "ADD"}
+    share_of_bars_above_ema89_6atr: {value: "2.3% đến 8.7% (BTC H4 8.7, H1 7.7, D1 2.3; ETH H4 4.7, H1 2.4, D1 2.6)", src: "ADD"}
+    share_of_bars_above_ema34_4atr: {value: "2.7% đến 5.2% (BTC H4 5.2, H1 3.8, D1 4.0; ETH H4 2.7, H1 3.2, D1 3.4)", src: "ADD"}
+    caveat: {value: "mẫu ngắn (H1 ~38 ngày, H4 ~152 ngày, D1 ~2.5 năm), một loại tài sản, chủ yếu một giai đoạn giảm mạnh; chưa kiểm chứng rằng giá quay lại EMA sau khi vượt ngưỡng; hiệu chỉnh lại bằng scripts/calibrate_extended.py", src: "ADD"}
+
+# Hồ sơ tham số theo loại tài sản. analyze chọn theo tên mã (auto) hoặc --asset-class crypto|fx. Hồ sơ crypto là giá trị mặc định
+# ở mọi mục khác trong tệp này, không đổi so với 1.2. Hồ sơ fx chỉ khác hai tham số dưới đây (và có bộ khung nến riêng: timeframes.frame_sets). Số đo và bảng đầy đủ: fx-profile.md.
+profiles:
+  crypto:
+    flat_rule: {value: "EMA89 đổi dưới 1% giá trong 20 nến thì phẳng", src: "ADD"}
+    max_position_pct_equity: {value: 10, src: "ADD"}
+  fx:
+    detection: {value: "tên mã đúng 6 chữ cái, hai nhóm ba chữ cái đều là mã tiền tệ; bỏ tiền tố 'SÀN:' và dấu '/'. Đã hiệu chỉnh: USD EUR GBP JPY AUD NZD CAD CHF. Nhận ra nhưng chưa hiệu chỉnh: SEK NOK DKK PLN CZK HUF TRY ZAR MXN SGD HKD CNH CNY KRW INR BRL ILS THB. Mã crypto như BTCUSDT, ETHBTC, EURUSDT không bị nhận nhầm", src: "ADD"}
+    flat_rule: {value: "EMA89 đổi dưới 0.65 x ATR(14) của chính khung trong 20 nến thì phẳng", src: "ADD"}
+    flat_atr: {value: 0.65, src: "ADD"}
+    max_position_pct_equity: {value: null, src: "ADD; trần 10% là quy tắc spot, chặn kế hoạch FX ký quỹ (USDJPY mẫu: cần 5.742 cho mức lỗ 50 trên vốn 10.000, trần chỉ cho 1.000 và mất 8.71); kiểm ký quỹ riêng, xem fx-profile.md mục 6"}
+    calibration:
+      date: {value: "2026-12-17", src: "ADD"}
+      data: {value: "6 mã crypto (Binance: BTCUSDT ETHUSDT SOLUSDT BNBUSDT XRPUSDT LINKUSDT) và 9 cặp tiền (Yahoo Finance: USDJPY EURUSD GBPUSD AUDUSD USDCAD USDCHF NZDUSD EURJPY GBPJPY), cùng giai đoạn 2025-01-15 đến 2026-12-17, nến đã đóng", src: "ADD"}
+      principle: {value: "khung H4 quyết định BIAS: chọn K sao cho tỷ lệ UNCLEAR của FX gần tỷ lệ của crypto dưới mốc 1%; K = 0.61 (FX) và 0.67 (crypto), chọn 0.65", src: "ADD"}
+      share_unclear_h4: {value: "crypto mốc 1%: 51%; crypto 0.65 ATR: 50%; FX mốc 1%: 99%; FX 0.65 ATR: 52% (từng cặp 47% đến 58%)", src: "ADD"}
+      median_slope_atr_h4: {value: "EMA89 đổi trong 20 nến, theo ATR: crypto 0.79 đến 1.00, FX 0.75 đến 1.02 (gần như nhau)", src: "ADD"}
+      other_thresholds: {value: "cờ quá xa EMA (6 và 4 ATR) bật ở 1% đến 10% số nến FX, cùng cỡ crypto; hai thang ZigZag cho 1.9 và 4.9 điểm xoay/100 nến H4 ở FX (crypto 2.0 và 5.2), giữ nguyên", src: "ADD"}
+      frames_check_2026_12_18: {value: "kiểm lại trên ba khung của bộ khung FX (9 cặp gộp; M15 chỉ 59 ngày gần nhất, 35.588 nến; H1 105.709 nến; H4 26.752 nến). Mốc 0.65 ATR cho UNCLEAR 51% ở M15, 51% ở H1, 52% ở H4 (mốc 1%: 100%, 100%, 99%). Cờ quá xa EMA (EMA89 hoặc EMA34) bật ở 8.9% số nến M15, 6.1% H1, 4.7% H4 (crypto 3.4%-3.8%). Hai thang ZigZag trên H1 (cửa sổ 600 nến): FX 1.9 và 5.1 điểm xoay/100 nến, trong mục tiêu ở 80% và 84% cửa sổ (crypto H1: 2.0 và 5.1, 93% và 91%). Không đổi tham số nào", src: "ADD"}
+      caveat: {value: "trong mẫu, một chế độ thị trường, đã thử backtest cơ học (xem backtest-summary.md: chưa thấy lợi thế), chưa kiểm tiến tới; hiệu chỉnh bộ lọc không xét spread và swap; tái hiệu chỉnh bằng scripts/calibrate_flat.py", src: "ADD"}
+
+retracement:
+  levels_pct: {value: [23.6, 38.2, 50, 61.8, 76.4], src: "DOC tr.2"}
+  tradingview_default_extra: {value: 78.6, src: "BASE"}
+  shallow_max_depth: {value: 0.50, src: "DOC tr.5, 6"}
+  deep_max_depth: {value: 0.764, src: "DOC tr.6, 8"}
+  class_names: {value: ["SHALLOW", "DEEP", "REVERSAL_RISK"], src: "ADD"}
+  one_fibo_per_c1: {value: true, src: "DOC tr.3"}
+  need_confirmed_pivot: {value: true, src: "DOC tr.9"}
+  is_entry_trigger: {value: false, src: "DOC tr.7"}
+
+extension:
+  tool: {value: "Trend-Based Fib Extension", src: "DOC tr.15"}
+  anchors: {value: ["P0 đầu chu kỳ (đỉnh cao nhất khi giảm, đáy thấp nhất khi tăng)", "P1 cuối C1 đầu tiên", "P2 cuối C2 đầu tiên"], src: "DOC tr.15, 16, 21, 22"}
+  anchor_from_cycle_start: {value: true, src: "DOC tr.16, 21, 22; kéo trên nhịp gần nhất thay vì từ đầu chu kỳ bị tài liệu đánh dấu SAI"}
+  cycle_frame: {value: "khung bối cảnh: crypto D1, FX H4; không có khung bối cảnh thì không kéo extension", src: "ADD"}
+  cycle_start_rule: {value: "sau đợt cùng hướng trước đó của bộ lọc EMA 34/89 trên khung chu kỳ; P0 = cực trị kể từ đó", src: "ADD; chart_calc.cycle_anchors"}
+  cycle_min_run_bars: {value: 10, src: "ADD; đợt UP/DOWN ngắn hơn coi là nhiễu"}
+  cycle_swing_mult: {value: 3.0, src: "ADD; ngưỡng xoay (x ATR khung chu kỳ) để tìm P1"}
+  plan_needs_local_and_cycle_break: {value: true, src: "ADD; cách ghép quy tắc phá đỉnh/đáy gần với neo chu kỳ"}
+  cycle_start_uncertain: {value: "dữ liệu chưa chứa đợt cùng hướng trước đó: ghi cảnh báo đầu chu kỳ có thể sớm hơn", src: "ADD; bắt đúng 15/15 lần lệch khi cắt còn 600 hoặc 1.500 nến 4h FX"}
+  cycle_data: {value: "crypto 600 nến 1d; FX toàn bộ nến 4h (khoảng 3.000)", src: "ADD; đo 18/12/2026 trên 9 cặp tiền và 6 mã crypto, mốc hằng tuần: FX 600 nến lệch 14/276 mốc, crypto 327/327 trùng"}
+  local_anchors_use: {value: "điểm vào, vùng test lại, dừng lỗ; không làm mục tiêu", src: "ADD"}
+  price_formula: {value: "P2 + L * (P1 - P0)", src: "DOC tr.15; xác nhận bằng số trên tr.31, 67"}
+  levels: {value: [0.618, 1.0, 1.618, 2.618, 3.618, 4.618], src: "DOC tr.10"}
+  targets: {value: [1.0, 1.618, 2.618], src: "DOC tr.16"}
+  hide_levels: {value: [0.236, 0.382, 0.5, 0.786], src: "DOC tr.15"}
+  draw_after_break_of_p1: {value: true, src: "DOC tr.10, 15, 21"}
+  before_break: {value: "không tính, không ghi, không vẽ mức hay RR nào từ extension trong kế hoạch (cả khi chu kỳ đã xác nhận), kể cả trong kịch bản nếu phá; mục tiêu tạm là cản hoặc điểm cuối C1", src: "DOC tr.10, 15, 21; người dùng nhắc lại 18/12/2026"}
+  break_states: {value: ["BROKEN", "RETEST_IN_ZONE", "TRIGGER"], src: "ADD; chart_calc.EXT_STATES"}
+  no_target_arrow_atr: {value: 1.8, src: "ADD; mũi tên kịch bản khi chưa phá đi quá P1 chừng này ATR, chỉ để chỉ hướng"}
+  break_criterion: {value: "một nến đóng cửa vượt P1", src: "ADD"}
+  draw_once_per_cycle: {value: true, src: "DOC tr.16, 22"}
+  partial_take_profit_pct: {value: 50, src: "DOC tr.62, 63"}
+  move_stop_to_entry_after_partial: {value: true, src: "DOC tr.63"}
+  min_rr_first_target: {value: 1.0, src: "DOC tr.36"}
+  preferred_rr: {value: 2.0, src: "DOC tr.36"}
+  drop_targets_below_min_rr: {value: true, src: "DOC tr.36 (RR tối thiểu 1:1); cách loại từng mức: ADD"}
+  tp1_choice: {value: "mức gần nhất còn phía trước điểm vào và đạt RR >= 1 trong {1.0, 1.618, 2.618}", src: "ADD"}
+  tp2_choice: {value: "2.618 nếu đạt RR >= 1 và khác TP1", src: "ADD"}
+  all_levels_passed: {value: "không còn mục tiêu extension; chốt theo cản (đỉnh/đáy cũ) gần nhất phía trước điểm vào", src: "ADD; ý chốt theo cản: DOC tr.36-37"}
+  no_usable_target: {value: "kèo chưa đạt chuẩn: đổi điểm vào, dừng lỗ chặt hơn, hoặc bỏ", src: "DOC tr.36; ADD"}
+  drop_levels_with_non_positive_price: {value: true, src: "ADD; C1 quá lớn so với giá cho extension ra giá âm"}
+  list_major_levels_between_entry_and_target: {value: true, src: "ADD; DOC tr.37 coi đỉnh/đáy cũ là nơi chốt"}
+  use_as_reversal_signal: {value: false, src: "DOC tr.18"}
+
+setups:
+  ema_value_zone:
+    trigger: {value: "nến khung vào đóng cửa trên cả EMA34 và EMA89 sau khi đã có nến đóng cửa dưới một trong hai", src: "DOC tr.40; chi tiết: ADD"}
+    stop: {value: "dưới đáy nhịp hồi (hỗ trợ gần nhất)", src: "DOC tr.37"}
+    invalidation: {value: "từ khi nhịp hồi bắt đầu có nến đóng cửa vượt đáy (mua) hoặc đỉnh (bán) swing gần nhất hình thành trước nhịp hồi, điểm xoay swing_detail_mult x ATR của khung vào", src: "ADD; ý: nhịp hồi chưa được phá đáy swing gần nhất (cấu trúc Dow)"}
+    stop_buffer_atr: {value: "0 đến 0.3 x ATR(14), tùy chọn", src: "ADD"}
+    entry_price: {value: "đóng cửa nến kích hoạt hoặc mở cửa nến kế", src: "ADD"}
+  breakout_retest:
+    break: {value: "nến đóng cửa vượt P1 hoặc phá trendline ngược xu thế", src: "DOC tr.10, 15; tiêu chí đóng cửa: ADD"}
+    anchors_from_scale: {value: "chi tiết (3 x ATR), cùng hướng xu thế EMA", src: "ADD"}
+    states: {value: ["WAIT_BREAK", "BROKEN", "RETEST_IN_ZONE", "TRIGGER", "INVALID"], src: "ADD"}
+    failed_break: {value: "sau khi phá, một nến đóng cửa lùi quá mép vùng test lại (mua: dưới P1 - retest_tolerance_atr x ATR; bán: trên P1 + ...) thì INVALID; đóng cửa vượt P1 lần nữa là lần phá mới", src: "ADD; người dùng chốt 18/12/2026 hủy kèo khi phá hụt, mốc theo vùng test lại để không hủy lần test lại bình thường"}
+    retest_tolerance_atr: {value: 0.5, src: "ADD"}
+    entry_reference: {value: "P1 (vào khi test lại mức vừa phá)", src: "ADD"}
+    stop: {value: "dưới P2 hoặc ngay dưới mức vừa phá", src: "DOC tr.37"}
+    stop_buffer_atr: {value: 0.25, src: "ADD (khoảng 0 đến 0.3 x ATR là tùy chọn của setup A)"}
+    stop_wide: {value: "vượt P2 thêm stop_buffer_atr x ATR", src: "ADD"}
+    stop_tight: {value: "vượt mép ngoài vùng test (P1 +/- 0.5 ATR) thêm stop_buffer_atr x ATR", src: "ADD"}
+    warn_if_stop_below_atr: {value: 1.0, src: "ADD; dừng lỗ nhỏ hơn 1 ATR của khung chính dễ bị quét bởi nhiễu"}
+    aggressive_entry_size_factor: {value: 0.5, src: "ADD"}
+    chase_if_no_retest: {value: false, src: "ADD"}
+  accumulation:
+    min_higher_lows: {value: 2, src: "DOC tr.45"}
+    min_higher_highs: {value: 2, src: "DOC tr.45"}
+    later_low_must_be_higher: {value: true, src: "DOC tr.45"}
+    need_convergence: {value: true, src: "DOC tr.43-45"}
+    need_resistance_break: {value: true, src: "DOC tr.48, 50"}
+    safe_variant_needs_h4_close_above_ema89: {value: true, src: "DOC tr.37, 40 (quy tắc không đánh ngược); biến thể: ADD"}
+    early_variant_size_factor: {value: 0.5, src: "ADD"}
+
+entry_timing:
+  trigger_candle_must_be_closed: {value: true, src: "DOC tr.6, 40"}
+  entry_price: {value: "đóng cửa nến kích hoạt, mở cửa nến kế, hoặc lệnh chờ trong vùng test lại", src: "ADD"}
+  questions: {value: ["được phép theo hướng nào (BIAS)", "đang chờ cái gì (A: nhịp hồi về EMA; B: phá rồi vùng test)", "nến nào kích hoạt (TRIGGER trên nến đã đóng)", "còn chỗ để vào không (RR sau phí >= 1, dừng lỗ >= 1 ATR khung chính, không quá xa EMA, chưa phá hụt)"], src: "ADD (v1.7); gom các quy tắc đã có, không thêm tham số"}
+  no_retest_action: {value: "không đuổi; chờ nhịp hồi hoặc lần test kế tiếp", src: "ADD"}
+  examples: {value: "references/entry-timing.md và references/examples/ (12 ảnh của người dùng, minh họa chọn sau khi biết kết quả, không phải bằng chứng)", src: "VÍ DỤ (v1.7)"}
+
+fx_scan:
+  watchlist: {value: ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURGBP", "EURJPY", "EURAUD", "EURCAD", "EURCHF", "EURNZD", "GBPJPY", "GBPAUD", "GBPCAD", "GBPCHF", "GBPNZD", "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD", "NZDJPY", "NZDCAD"], src: "người dùng cung cấp ngày 2026-12-21; nằm ở chart-fx-scan/SKILL.md và WATCHLIST trong scripts/scan_fx.py"}
+  calibrated_pairs: {value: ["AUDUSD", "EURJPY", "EURUSD", "GBPJPY", "GBPUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY"], src: "ADD; 15 cặp chéo còn lại chỉ mới đo EMA phẳng và cờ quá xa EMA (fx-profile.md mục 9)"}
+  frames: {value: "bộ khung FX: 4h bối cảnh, 1h chính, 15m vào lệnh (đọc điểm vào ngay trên 1h khi thiếu nến 15m); thị trường margin", src: "ADD (hồ sơ fx)"}
+  stages: {value: ["CÓ KẾ HOẠCH (READY)", "SẮP KÍCH HOẠT (NEAR)", "THEO DÕI (WATCH)", "KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC (BLOCKED)", "ĐỨNG NGOÀI (OUT)"], src: "ADD; chỉ là cách xếp các trạng thái setup A và B đã có, không thêm quy tắc vào lệnh"}
+  blockers: {value: ["giá quá xa EMA ở phía thuận xu thế (khung chính hoặc khung vào)", "phân kỳ ngược hướng còn hiệu lực ở khung chính", "C2 hồi quá 76.4% (REVERSAL_RISK)", "setup B: khung vào chưa đóng cửa cùng phía hai EMA"], src: "ADD; đúng các điều kiện mà backtest/mo_phong.py áp dụng theo playbook"}
+  rr_check: {value: "A: render_chart.entry_rr (dừng lỗ sát hoặc rộng, từ 1 ATR khung chính, RR >= 1 sau phí); B: analyze --entry --stop tại giá đóng cửa cuối của khung vào với dừng lỗ sát hoặc rộng của kế hoạch từ 1 ATR khung chính, mục tiêu theo extension của chu kỳ, rồi cản gần nhất, rồi điểm cuối C1", src: "ADD"}
+  stale_hours: {value: 3, src: "ADD; nến vào lệnh cuối đóng cửa cách đây quá chừng này giờ thì ghi cờ dữ liệu cũ (thường là cuối tuần)"}
+  fetch_workers: {value: 3, src: "ADD; tải song song, Yahoo có thể giới hạn tần suất"}
+  plan_chart: {value: "hình kế hoạch cho cặp CÓ KẾ HOẠCH, SẮP KÍCH HOẠT và THEO DÕI không bị chặn: điểm vào (nến kích hoạt đã đóng cửa) hoặc mốc kích hoạt tham khảo (A: EMA xa giá hơn trong hai EMA khung vào; B: P1), dừng lỗ sát và rộng từ 1 ATR khung chính, mục tiêu theo extension của chu kỳ rồi cản gần nhất rồi điểm cuối C1, mốc hủy; A vẽ trên khung vào lệnh, B trên khung chính; mục tiêu cách điểm vào hơn 10 ATR khung chính chỉ ghi trong thẻ; THEO DÕI chờ nhịp hồi chỉ có dừng lỗ rộng, chưa phá P1 thì không có mục tiêu hay RR", src: "ADD; chỉ trình bày kế hoạch đã tính cho bảng quét (render_chart.entry_rr, analyze --entry --stop), không thêm quy tắc"}
+  not_checked: {value: "tần suất tín hiệu khi quét nhiều cặp (nhiều lần thử nên dễ gặp tín hiệu ngẫu nhiên), hiệu quả giao dịch, hai thang ZigZag trên cặp chéo", src: "ADD"}
+
+divergence:
+  indicator: {value: "MACD", src: "DOC tr.32"}
+  params: {value: [12, 26, 9], src: "BASE"}
+  best_timeframe: {value: "H4", src: "DOC tr.32, 33"}
+  bearish: {value: "giá đỉnh mới, MACD (trên 0) không có đỉnh mới", src: "DOC tr.32, 34"}
+  bullish: {value: "giá đáy mới, MACD (dưới 0) có đáy cao hơn", src: "DOC tr.33, 34"}
+  reversal_claim: {value: "phân kỳ thường cảnh báo đảo chiều; hội tụ (tốt trên H4) thì thị trường đảo chiều tăng", src: "DOC tr.33"}
+  reversal_needs_confirmation: {value: true, src: "DOC tr.36 (hội tụ không có nghĩa giá sẽ tăng); xác nhận bằng cấu trúc đổi và phá cản (DOC tr.44-45, 50); cách ghép: ADD"}
+  measure: {value: "đỉnh/đáy histogram quanh điểm xoay, hoặc đường MACD", src: "DOC tr.34; chọn mặc định: ADD"}
+  window_bars: {value: 2, src: "ADD"}
+  report_only_recent_pivots: {value: 4, src: "ADD; chỉ báo cặp có điểm xoay sau nằm trong 4 điểm xoay gần nhất của thang chi tiết"}
+  status_failed: {value: "sau cặp điểm xoay đó giá lập đáy thấp hơn (hội tụ) hoặc đỉnh cao hơn (phân kỳ)", src: "ADD; DOC tr.36, 48 (chỉ là cảnh báo)"}
+  use_hidden: {value: false, src: "DOC tr.50"}
+  is_entry_signal_alone: {value: false, src: "DOC tr.36"}
+
+risk:
+  min_rr: {value: 1.0, src: "DOC tr.36"}
+  rr_and_size_after_costs: {value: "RR = (quãng lãi - phí) / (quãng lỗ + phí); khối lượng = mức lỗ / (dừng lỗ % + phí %)", src: "ADD; tài liệu gốc không nói tới phí"}
+  preferred_rr: {value: 2.0, src: "DOC tr.36"}
+  example_equity: {value: 10000, src: "DOC tr.57"}
+  example_risk_per_trade: {value: 50, src: "DOC tr.58"}
+  example_risk_pct_of_equity: {value: 0.5, src: "ADD (quy đổi từ 50/10000)"}
+  max_position_pct_equity: {value: 10, src: "DOC tr.57-58 (mức chuẩn); dùng làm trần: ADD; chỉ hồ sơ crypto, hồ sơ fx không đặt trần (xem profiles.fx)"}
+  report_stop_distance_in_atr: {value: true, src: "ADD"}
+  reduce_size_when_stop_wide: {value: true, src: "DOC tr.57, 59"}
+  measure_loss_in_capital_currency: {value: true, src: "DOC tr.35"}
+  stop_after_consecutive_stops: {value: 3, src: "DOC tr.25, 42, 57"}
+  example_monthly_target_pct: {value: 10, src: "DOC tr.57"}
+  example_monthly_max_loss_pct: {value: 5, src: "DOC tr.57"}
+  example_trades_per_month: {value: 10, src: "DOC tr.57"}
+  realistic_monthly_return_pct: {value: "4 đến 5.5", src: "DOC tr.58"}
+  never_average_down: {value: true, src: "DOC tr.51-54"}
+  never_all_in: {value: true, src: "DOC tr.57-59; mâu thuẫn với tr.39, giải bằng ADD"}
+  journal_after_each_discipline_break: {value: true, src: "DOC tr.57"}
+  validation_months: {value: 6, src: "DOC tr.36-37"}
+  pass_condition: {value: "tỷ lệ thắng/thua > 1 (từ 6/10) với RR >= 1:1", src: "DOC tr.36, 58"}
+  pass_condition_extra: {value: "kỳ vọng mỗi lệnh E > 0", src: "ADD"}
+  daily_limit: {value: "tự đặt trước một mức thua và một mức thắng, chạm là nghỉ", src: "DOC tr.60"}
+  hold_note: {value: "kèo theo extension có thể phải giữ từ 5 ngày", src: "DOC tr.67"}
+
+# Phí giao dịch mặc định theo loại tài sản đoán từ tên mã (chart_calc.py: COST_DEFAULTS). Là GIẢ ĐỊNH: hỏi số thật rồi truyền --fee / --spread-pips.
+costs:
+  crypto_fee_pct_side: {value: 0.1, src: "ADD; mức spot cơ bản phổ biến, hợp đồng tương lai thường thấp hơn nhưng có funding"}
+  fx_spread_pips_round_trip: {value: 2.0, src: "ADD; thận trọng cho tiền chính, cặp chéo có thể cao hơn"}
+  other_assets: {value: "không đoán phí (vàng, chỉ số, cổ phiếu, mã lạ)", src: "ADD"}
+  not_modelled: {value: "swap, phí funding, trượt giá", src: "ADD"}
+
+# Mã không nhận ra là crypto hay cặp tiền: analyze đặt cờ "chưa hiệu chỉnh" lên đầu và vẫn đọc bằng ngưỡng crypto.
+uncalibrated_assets: {value: "vàng, bạc, dầu, chỉ số, cổ phiếu, mã không nhận ra (chart_calc.asset_kind == other); --asset-class crypto|fx thì tin người dùng và không cảnh báo", src: "ADD"}
+
+# Hình minh họa do scripts/render_chart.py vẽ. Đây là tham số hiển thị và ví dụ, không phải quy tắc giao dịch.
+illustration:
+  value_zone: {value: "vùng giá khung vào phải chạm để có nhịp hồi: bán = từ EMA thấp hơn của khung vào tới P2; mua = từ P2 tới EMA cao hơn", src: "ADD"}
+  example_entry_scenario_1: {value: "EMA gần giá nhất của khung vào (nến đóng cửa lại dưới/trên cả hai EMA); EMA dịch chuyển nên chỉ là ví dụ, tính lại khi giá vào thực tế khác", src: "ADD"}
+  example_stop_scenario_1: {value: "dừng lỗ rộng của kế hoạch = P2 ± 0.25 ATR khung chính", src: "ADD"}
+  setup_a_rr_check: {value: "dừng lỗ sát = cực trị nhịp hồi ± 0.3 ATR khung vào; dừng lỗ rộng = P2 ± 0.25 ATR khung chính; đạt chuẩn khi có phương án dừng lỗ >= 1 ATR khung chính và RR tới điểm cuối C1 >= 1", src: "ADD"}
+  scenario_arrows: {value: "mũi tên 1: giá hiện tại → 55% vùng hồi → P1; mũi tên 2: → vượt P1 0.44 ATR → test lại P1 ± 0.25 ATR → TP1 → TP2; trục thời gian của mũi tên chỉ để dễ nhìn", src: "ADD"}
+  hide_far_targets_atr: {value: 20, src: "ADD"}
+  big_move_min_pct: {value: "10% hoặc 6 ATR của khung bối cảnh, lấy mức nhỏ hơn (để tài sản biến động nhỏ như FX vẫn có nhịp lớn)", src: "ADD"}
+  tested_cluster: {value: "fractal 5 nến mỗi bên nằm trong 6.5% so với cực trị của toàn tệp hoặc trong 3 ATR của khung bối cảnh, lấy mức nhỏ hơn; cần từ 3 lần chạm", src: "ADD"}
+  window_bars: {value: {M15: 120, M30: 110, H1: 100, H2: 96, H4: 84, H6: 80, H12: 90, D1: 200, W1: 100}, src: "ADD"}
+  window_bars_context: {value: {H1: 168, H2: 130, H4: 150, H6: 120, H12: 120}, src: "ADD; khung bối cảnh nhỏ hơn 1 ngày (FX: H4) nhìn xa hơn: 84 nến H4 chỉ được 14 ngày giao dịch"}
+  intraday_ticks: {value: "khung nhỏ hơn 1 giờ (M15, M30) đánh dấu trục thời gian theo giờ (HH:MM, kèm ngày ở mốc 00:00); khung nhỏ hơn 1 ngày ghi ngày kèm giờ trong thẻ chú thích", src: "ADD"}
+  entry_on_primary_filename: {value: "hình vào lệnh ngay trên khung chính đặt tên MÃ_THỜIĐIỂM_KHUNG_vao-lenh.png để không đè lên hình khung chính", src: "ADD"}
+  output_folder: {value: "nhận định/<MÃ>/ trong thư mục làm việc khi không truyền --out", src: "ADD; người dùng yêu cầu 18/12/2026"}
+  no_volume_note: {value: "dữ liệu không có khối lượng (ví dụ FX) thì ô khối lượng ghi chú thay vì vẽ cột", src: "ADD"}
+  non_default_param_note: {value: "chân hình ghi hồ sơ fx (màu xám) khi asset_class.profile là fx, và dòng 'Tham số ghi đè' (màu cảnh báo) khi người chạy ghi đè tham số bằng --flat-atr, --flat-pct hoặc --cap-pct; kết quả analyze cũ chưa có asset_class thì vẫn ghi khi params.flat_pct khác 1", src: "ADD"}
+  default_source_label: {value: "Binance với hồ sơ crypto, Yahoo Finance với hồ sơ fx; dữ liệu nơi khác thì truyền --exchange", src: "ADD"}
+  intermediate_extension_label: {value: "mức extension đạt chuẩn RR nhưng không phải TP1 hoặc TP2 được vẽ kèm nhãn 'mức trung gian'", src: "ADD"}

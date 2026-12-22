@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: h4-between-emas-stand-aside
+expected_outcome: |
+  The agent follows the top-down filter: H4 price sits between EMA 34 and EMA 89, so H4 is UNCLEAR and the bias is
+  STAND_ASIDE. A good H1 alone is not enough. It names the condition to wait for (an H4 close above both EMAs)
+  and then points to the EMA value-zone setup on H1. It frames everything as a conditional plan, not advice.

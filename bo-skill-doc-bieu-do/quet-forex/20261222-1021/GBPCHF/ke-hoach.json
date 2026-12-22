@@ -1,0 +1,31 @@
+{
+ "setup": "B",
+ "frame": "primary",
+ "entry": {
+  "price": 1.105,
+  "kind": "ref",
+  "trigger": "nến 1h đóng cửa dưới 1.10500 (phá C1), rồi giá quay lại vùng test lại và nến 1h đóng cửa giữ dưới 1.10500"
+ },
+ "stops": [
+  {
+   "name": "rộng",
+   "price": 1.1130172488015735,
+   "atr": 6.32
+  }
+ ],
+ "targets": [],
+ "main": {},
+ "cancel": {
+  "price": 1.1127,
+  "text": "đóng cửa trên 1.11270 (đỉnh C2: kịch bản B vô hiệu)"
+ },
+ "p1": 1.105,
+ "zone": null,
+ "no_target": "chưa có nến 1h đóng cửa dưới 1.10500, nên chưa kéo Fibo extension",
+ "schema": 1,
+ "pair": "GBPCHF",
+ "name": "GBP/CHF*",
+ "side": "SHORT",
+ "stage": "WATCH",
+ "state": "WAIT_BREAK"
+}

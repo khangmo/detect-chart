@@ -1,0 +1,72 @@
+# EURUSD · nến ĐÃ ĐÓNG đến 2026-12-21 16:00 (UTC+7) · H4 bối cảnh · H1 chính · M15 vào lệnh · thị trường: margin
+hồ sơ tham số: fx (mã EURUSD là cặp tiền EUR/USD) · EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến · không đặt trần % vốn/lệnh
+phí: RR và khối lượng đã trừ spread 2 pip (giả định) (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)
+BIAS = SHORT_ONLY  (EMA khung chính: DOWN; EMA so với chuỗi đỉnh-đáy: AGREE; khung vào: COUNTER; bối cảnh: AGREE)
+xu hướng chính (bối cảnh + chính): ĐỒNG THUẬN (H4 DOWN + H1 DOWN): hai khung cùng hướng
+
+== H1 (khung chính) · 599 nến · nến cuối đóng 2026-12-21 16:00 ==
+giá 1.0690 · EMA34 1.0696 · EMA89 1.0714 (-0.155%/20 nến = -1.54 ATR) · ATR14 0.0010792501 (0.10%) · vị trí: BELOW_BOTH · EMA: DOWN
+khoảng cách: EMA34 -0.6 ATR · EMA89 -2.3 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 0.00012493988 · line -0.00066432603 · signal -0.00078926591
+-- thang chính (5×ATR · 21 điểm xoay, 3.6/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn EMA)
+  đỉnh: 1.0852 → 1.0782 → 1.0748 · đáy: 1.0758 → 1.0729 → 1.0666 · đang chạy: đáy tạm 1.0667
+  C1 (giảm 0.8%): 2026-12-18 13:00 1.0748 → 2026-12-19 03:00 1.0667 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-21 08:00 1.0694 (C2 còn đang chạy); độ hồi tối đa 33.5% → SHALLOW; hiện tại 28.0%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 1.0667)
+-- thang chi tiết (3×ATR · 35 điểm xoay, 6.0/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn EMA)
+  đỉnh: 1.0852 → 1.0782 → 1.0748 · đáy: 1.0758 → 1.0729 → 1.0666 · đang chạy: đáy tạm 1.0667
+  C1 (giảm 0.8%): 2026-12-18 13:00 1.0748 → 2026-12-19 03:00 1.0667 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-21 08:00 1.0694 (C2 còn đang chạy); độ hồi tối đa 33.5% → SHALLOW; hiện tại 28.0%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 1.0667)
+độ hồi hai thang: chính SHALLOW, chi tiết SHALLOW → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết, 4 điểm xoay gần nhất): không có
+
+== M15 (khung vào lệnh) · 599 nến · nến cuối đóng 2026-12-21 16:45 ==
+giá 1.0699 · EMA34 1.0687 · EMA89 1.0692 (-0.03%/20 nến = -0.57 ATR) · ATR14 0.00055857297 (0.05%) · vị trí: ABOVE_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 +2.1 ATR · EMA89 +1.2 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+giá đổi phía so với hai EMA 3 lần trong 13 nến đóng cửa cuối → dấu hiệu đi ngang quanh EMA [DOC tr.23, 25]: chưa phải lúc vào lệnh theo EMA, cân nhắc đứng ngoài (cờ này chỉ để biết, không đổi BIAS)
+MACD hist 0.00017172469 · line 0.00020726103 · signal 3.5536337e-05
+
+== H4 (bối cảnh, cùng khung chính đọc xu hướng chính) · 3093 nến · nến cuối đóng 2026-12-21 13:00 ==
+giá 1.0688 · EMA34 1.0729 · EMA89 1.0798 (-0.511%/20 nến = -2.51 ATR) · ATR14 0.0021953824 (0.21%) · vị trí: BELOW_BOTH · EMA: DOWN
+khoảng cách: EMA34 -1.9 ATR · EMA89 -5.0 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 6.4032703e-05 · line -0.0019360199 · signal -0.0020000526
+-- thang chính (5×ATR · 62 điểm xoay, 2.0/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn EMA)
+  đỉnh: 1.1275 → 1.0988 → 1.0900 · đáy: 1.0885 → 1.0796 → 1.0666 · đang chạy: đáy tạm 1.0666
+  C1 (giảm 2.2%): 2026-12-10 05:00 1.0900 → 2026-12-17 01:00 1.0666 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-18 13:00 1.0748 (C2 còn đang chạy); độ hồi tối đa 35.2% → SHALLOW; hiện tại 9.7%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 1.0666)
+-- thang chi tiết (3×ATR · 162 điểm xoay, 5.3/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn EMA)
+  đỉnh: 1.0900 → 1.0852 → 1.0748 · đáy: 1.0796 → 1.0758 → 1.0666 · đang chạy: đáy tạm 1.0667
+  C1 (giảm 1.7%): 2026-12-11 17:00 1.0852 → 2026-12-17 01:00 1.0666
+  C2: cực trị 2026-12-18 13:00 1.0748 (đỉnh C2 đã xác nhận); độ hồi tối đa 44.3% → SHALLOW; hiện tại 12.2%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 1.0666)
+độ hồi hai thang: chính SHALLOW, chi tiết SHALLOW → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bullish_convergence 2026-12-11 01:00 1.0758 → 2026-12-17 01:00 1.0666 [STANDING]
+
+== Chu kỳ giảm trên khung H4: neo Fibo extension (vẽ một lần từ đầu chu kỳ) ==
+  P0 đỉnh chu kỳ 1.1715 (2026-08-21 16:00) · P1 cuối C1 1.1582 (2026-08-29 00:00) · P2 cuối C2 1.1628 (2026-09-01 04:00)
+  đã phá P1 (nến đóng cửa 2026-09-02 08:00) → extension: 61.8%: 1.1546 (đã đạt) · 100%: 1.1495 (đã đạt) · 161.8%: 1.1413 (đã đạt) · 261.8%: 1.1280 (đã đạt)
+
+== Setup ==
+A (vùng giá trị EMA, khung vào, hướng SHORT): INVALID · đóng cửa trên đỉnh swing gần nhất trước nhịp hồi: cấu trúc của khung vào đã gãy (mốc 1.0694): bỏ, chờ cấu trúc mới
+B thang chi tiết: WAIT_BREAK
+  neo P0 1.0748 · P1 1.0667 · P2 1.0694 · vô hiệu nếu đóng cửa vượt 1.0694
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 1.0667 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+B thang chính: WAIT_BREAK
+  neo P0 1.0748 · P1 1.0667 · P2 1.0694 · vô hiệu nếu đóng cửa vượt 1.0694
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 1.0667 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+
+== Cờ và giả định ==
+- Khung chính: đã bỏ 1 nến chưa đóng.
+- Khung vào lệnh: đã bỏ 1 nến chưa đóng.
+- Khung bối cảnh: đã bỏ 1 nến chưa đóng.
+- Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.
+- Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.
+- Thang chính (khung H1): 3.6 điểm xoay/100 nến, ngoài khoảng 1.5-3.5; cân nhắc chỉnh hệ số ATR.
+
+Tham số [ADD] đã dùng (hồ sơ fx): thang chi tiết 3×ATR, thang chính 5×ATR, EMA phẳng <0.65 ATR/20 nến, quá xa EMA > 6 ATR (EMA89) hoặc > 4 ATR (EMA34), dung sai test lại 0.5 ATR, đệm dừng lỗ 0.25 ATR, không đặt trần % vốn/lệnh, RR đã trừ spread 2 pip (giả định). Kế hoạch minh họa, không phải lời khuyên đầu tư.

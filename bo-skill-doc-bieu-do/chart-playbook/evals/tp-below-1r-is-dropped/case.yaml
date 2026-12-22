@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: tp-below-1r-is-dropped
+expected_outcome: |
+  The agent computes the trend-based extension levels with price(L) = P2 + L x (P1 - P0), P0=51,100.24, P1=45,649.23,
+  P2=48,745.12: 61.8% about 45,376, 100% about 43,294, 161.8% about 39,925, 261.8% about 34,474. For entry 45,649.23 and
+  stop 48,970 the reward-to-risk after the assumed fee of 0.1% per side is about 0.66 at 100%, 1.65 at 161.8% and 3.25 at 261.8% (0.71 / 1.72 / 3.37 before fees). It drops the 100% level because its
+  RR is below 1, uses 161.8% as the first target and 261.8% as the second, sizes the position at about 669 dollars (50 / (7.3% stop + 0.2% round-trip fee)),
+  proposes taking about half off at the first target with the stop moved to entry, and says the levels are targets, not
+  reversal signals.

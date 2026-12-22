@@ -1,0 +1,122 @@
+== LUẬT CHÍNH (chốt trước khi chạy) ==
+hộp N=16 nến · nén: bề cao <= 3.0 ATR · dán biên: <= 35% · biên được thử >= 2 lần (15%) · phá: nến ĐÓNG CỬA vượt biên theo BIAS skill
+vào ở mở cửa nến kế · dừng lỗ = biên đối diện ∓ 0.25 ATR (bỏ nếu < 1 ATR) · TP1 = 1.0 x bề cao hộp, TP2 = 1.618 x (chốt 50% rồi hòa vốn)
+giữ tối đa 5 ngày · phí như setup A/B (crypto 0.1%/chiều, FX 2 pip) · một lệnh mỗi mã · thua 3 lần liên tiếp nghỉ tới khi BIAS đổi
+
+== 1. KẾT QUẢ CHÍNH ==
+
+Forex, nến 1h (9 cặp, 04/2025-12/2026)
+  nến phá đầu tiên theo BIAS: 2813 · đạt mô-típ nén+dán biên+thử biên: 591 · thành lệnh: 442 · bỏ vì: {'dang_co_lenh': 136, 'muc_tieu_sau_gia': 12, 'nghi_3_lan': 1}
+  cả hai chiều  n= 442 thắng= 62% dính SL= 36% TB=-0.052R [-0.14;+0.03] tổng=  -23.1R · trước phí TB=-0.006
+  chỉ mua       n= 278 thắng= 62% dính SL= 35% TB=-0.036R [-0.14;+0.07] tổng=  -10.1R · trước phí TB=+0.010
+  chỉ bán       n= 164 thắng= 60% dính SL= 38% TB=-0.079R [-0.20;+0.05] tổng=  -13.0R · trước phí TB=-0.032
+  thoát: {'con_mo': 2, 'dung_lo': 159, 'het_han': 9, 'hoa_von': 131, 'tp2': 141} · RR dự kiến tới TP1 (trước phí) trung vị 0.68 · giữ trung vị 14 nến
+  theo mã (tổng R): AUDUSD:-1.2 EURJPY:-11.2 EURUSD:-3.4 GBPJPY:-2.0 GBPUSD:-3.1 NZDUSD:-1.7 USDCAD:+8.1 USDCHF:-6.3 USDJPY:-2.3
+
+Forex, nến 15m (9 cặp, chỉ ~2 tháng)
+  nến phá đầu tiên theo BIAS: 936 · đạt mô-típ nén+dán biên+thử biên: 209 · thành lệnh: 154 · bỏ vì: {'muc_tieu_sau_gia': 2, 'dang_co_lenh': 52, 'nghi_3_lan': 1}
+  cả hai chiều  n= 154 thắng= 55% dính SL= 40% TB=-0.099R [-0.20;+0.01] tổng=  -15.2R · trước phí TB=-0.000
+  chỉ mua       n=  71 thắng= 55% dính SL= 44% TB=-0.133R [-0.35;+0.06] tổng=   -9.4R · trước phí TB=-0.052
+  chỉ bán       n=  83 thắng= 55% dính SL= 36% TB=-0.070R [-0.25;+0.08] tổng=   -5.8R · trước phí TB=+0.044
+  thoát: {'dung_lo': 61, 'hoa_von': 34, 'tp2': 59} · RR dự kiến tới TP1 (trước phí) trung vị 0.65 · giữ trung vị 13 nến
+
+Crypto, nến 1h (6 mã, 10/2025-12/2026)
+  nến phá đầu tiên theo BIAS: 1308 · đạt mô-típ nén+dán biên+thử biên: 333 · thành lệnh: 264 · bỏ vì: {'muc_tieu_sau_gia': 13, 'dang_co_lenh': 51, 'nghi_3_lan': 5}
+  cả hai chiều  n= 264 thắng= 62% dính SL= 37% TB=-0.099R [-0.21;+0.01] tổng=  -26.3R · trước phí TB=-0.025
+  chỉ mua       n=  85 thắng= 53% dính SL= 42% TB=-0.210R [-0.39;-0.03] tổng=  -17.8R · trước phí TB=-0.133
+  chỉ bán       n= 179 thắng= 66% dính SL= 34% TB=-0.047R [-0.19;+0.09] tổng=   -8.4R · trước phí TB=+0.026
+  thoát: {'dung_lo': 97, 'het_han': 1, 'hoa_von': 85, 'tp2': 81} · RR dự kiến tới TP1 (trước phí) trung vị 0.66 · giữ trung vị 12 nến
+  theo mã (tổng R): BTCUSDT:-5.6 ETHUSDT:-2.9 BNBUSDT:+1.3 LINKUSDT:-7.8 SOLUSDT:-4.9 XRPUSDT:-6.5
+
+== 2. ĐỐI CHỨNG NGẪU NHIÊN: cùng chiều BIAS, cùng khoảng cách dừng lỗ và mục tiêu (theo ATR), giờ vào chọn bừa (200 lượt) ==
+  Forex, nến 1h (9 cặp, 04/2025-12/2026): tín hiệu TB -0.052R (thắng 62%, SL 36%) · ngẫu nhiên TB -0.042R (90% trong -0.12..+0.01; thắng 61%, SL 36%) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 65%
+  Forex, nến 15m (9 cặp, chỉ ~2 tháng): tín hiệu TB -0.099R (thắng 55%, SL 40%) · ngẫu nhiên TB -0.070R (90% trong -0.16..+0.03; thắng 60%, SL 36%) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 68%
+  Crypto, nến 1h (6 mã, 10/2025-12/2026): tín hiệu TB -0.099R (thắng 62%, SL 37%) · ngẫu nhiên TB -0.008R (90% trong -0.08..+0.07; thắng 65%, SL 32%) · tỷ lệ lượt ngẫu nhiên >= tín hiệu: 98%
+
+== 3. NGHIÊN CỨU SỰ KIỆN: sau nến phá, giá chạm +1 ATR trước hay -1 ATR trước (24 nến, vào ở mở cửa nến kế, không phí) ==
+   so từng nhóm với MỌI nến có cùng BIAS cùng chiều (nhóm đối chứng); p = tỷ lệ mẫu ngẫu nhiên cùng cỡ và cùng cơ cấu chiều đạt >= nhóm
+
+  Forex, nến 1h (9 cặp, 04/2025-12/2026)
+    đối chứng chiều mua (mọi nến có BIAS): n=23790 chạm +1 trước 48.4%, -1 trước 51.5%, chưa chạm 0.1% → tỷ lệ +1/(+1 và -1) = 48.5%
+    đối chứng chiều bán (mọi nến có BIAS): n=18814 chạm +1 trước 50.9%, -1 trước 48.9%, chưa chạm 0.2% → tỷ lệ +1/(+1 và -1) = 51.0%
+    biên độ cao-thấp 24 nến sau của MỌI nến có BIAS (đối chứng): trung vị 4.9 ATR
+    mô-típ: nén + dán biên + thử biên    n= 517 (mua 328, bán 189) +1 trước 48.9% · -1 trước 51.1% · chưa chạm 0.0% → +1/(+1,-1) = 48.9% (ngẫu nhiên 49.4%) p=0.572 · lãi lỗ cuối kỳ TB +0.08 ATR · biên độ 24 nến sau: trung vị 4.9 ATR
+    nén nhưng không dán biên / ít thử    n= 209 (mua 105, bán 104) +1 trước 47.4% · -1 trước 52.6% · chưa chạm 0.0% → +1/(+1,-1) = 47.4% (ngẫu nhiên 49.6%) p=0.763 · lãi lỗ cuối kỳ TB -0.15 ATR · biên độ 24 nến sau: trung vị 5.1 ATR
+    không nén (hộp rộng > 3 ATR)         n=1121 (mua 633, bán 488) +1 trước 48.8% · -1 trước 51.2% · chưa chạm 0.0% → +1/(+1,-1) = 48.8% (ngẫu nhiên 49.6%) p=0.703 · lãi lỗ cuối kỳ TB +0.02 ATR · biên độ 24 nến sau: trung vị 5.2 ATR
+    mọi nến phá đầu tiên                 n=1507 (mua 852, bán 655) +1 trước 50.4% · -1 trước 49.6% · chưa chạm 0.0% → +1/(+1,-1) = 50.4% (ngẫu nhiên 49.6%) p=0.277 · lãi lỗ cuối kỳ TB -0.02 ATR · biên độ 24 nến sau: trung vị 5.1 ATR
+
+  Forex, nến 15m (9 cặp, chỉ ~2 tháng)
+    đối chứng chiều mua (mọi nến có BIAS): n=6617 chạm +1 trước 46.2%, -1 trước 52.9%, chưa chạm 0.9% → tỷ lệ +1/(+1 và -1) = 46.6%
+    đối chứng chiều bán (mọi nến có BIAS): n=10453 chạm +1 trước 50.7%, -1 trước 48.9%, chưa chạm 0.5% → tỷ lệ +1/(+1 và -1) = 50.9%
+    biên độ cao-thấp 24 nến sau của MỌI nến có BIAS (đối chứng): trung vị 5.0 ATR
+    mô-típ: nén + dán biên + thử biên    n= 174 (mua 87, bán 87) +1 trước 47.7% · -1 trước 52.3% · chưa chạm 0.0% → +1/(+1,-1) = 47.7% (ngẫu nhiên 48.8%) p=0.620 · lãi lỗ cuối kỳ TB +0.57 ATR · biên độ 24 nến sau: trung vị 5.4 ATR
+    nén nhưng không dán biên / ít thử    n=  76 (mua 25, bán 51) +1 trước 43.4% · -1 trước 56.6% · chưa chạm 0.0% → +1/(+1,-1) = 43.4% (ngẫu nhiên 49.7%) p=0.874 · lãi lỗ cuối kỳ TB +0.20 ATR · biên độ 24 nến sau: trung vị 5.9 ATR
+    không nén (hộp rộng > 3 ATR)         n= 342 (mua 121, bán 221) +1 trước 44.2% · -1 trước 55.8% · chưa chạm 0.0% → +1/(+1,-1) = 44.2% (ngẫu nhiên 49.4%) p=0.976 · lãi lỗ cuối kỳ TB +0.42 ATR · biên độ 24 nến sau: trung vị 5.3 ATR
+    mọi nến phá đầu tiên                 n= 478 (mua 182, bán 296) +1 trước 46.9% · -1 trước 53.1% · chưa chạm 0.0% → +1/(+1,-1) = 46.9% (ngẫu nhiên 49.2%) p=0.845 · lãi lỗ cuối kỳ TB +0.37 ATR · biên độ 24 nến sau: trung vị 5.4 ATR
+
+  Crypto, nến 1h (6 mã, 10/2025-12/2026)
+    đối chứng chiều mua (mọi nến có BIAS): n=8635 chạm +1 trước 48.7%, -1 trước 50.9%, chưa chạm 0.4% → tỷ lệ +1/(+1 và -1) = 48.9%
+    đối chứng chiều bán (mọi nến có BIAS): n=20485 chạm +1 trước 53.2%, -1 trước 46.1%, chưa chạm 0.8% → tỷ lệ +1/(+1 và -1) = 53.6%
+    biên độ cao-thấp 24 nến sau của MỌI nến có BIAS (đối chứng): trung vị 4.8 ATR
+    mô-típ: nén + dán biên + thử biên    n= 300 (mua 94, bán 206) +1 trước 47.3% · -1 trước 52.3% · chưa chạm 0.3% → +1/(+1,-1) = 47.5% (ngẫu nhiên 52.0%) p=0.935 · lãi lỗ cuối kỳ TB -0.27 ATR · biên độ 24 nến sau: trung vị 5.5 ATR
+    nén nhưng không dán biên / ít thử    n= 133 (mua 33, bán 100) +1 trước 48.9% · -1 trước 51.1% · chưa chạm 0.0% → +1/(+1,-1) = 48.9% (ngẫu nhiên 52.3%) p=0.789 · lãi lỗ cuối kỳ TB +0.03 ATR · biên độ 24 nến sau: trung vị 5.5 ATR
+    không nén (hộp rộng > 3 ATR)         n= 499 (mua 135, bán 364) +1 trước 52.3% · -1 trước 47.5% · chưa chạm 0.2% → +1/(+1,-1) = 52.4% (ngẫu nhiên 52.3%) p=0.486 · lãi lỗ cuối kỳ TB +0.42 ATR · biên độ 24 nến sau: trung vị 5.3 ATR
+    mọi nến phá đầu tiên                 n= 747 (mua 211, bán 536) +1 trước 49.1% · -1 trước 50.6% · chưa chạm 0.3% → +1/(+1,-1) = 49.3% (ngẫu nhiên 52.2%) p=0.949 · lãi lỗ cuối kỳ TB +0.19 ATR · biên độ 24 nến sau: trung vị 5.4 ATR
+
+== 3b. LIỀU LƯỢNG: chia MỌI nến phá đầu tiên thành 3 nhóm theo độ nén (bề cao hộp / ATR); nén hơn có theo hướng tốt hơn không? ==
+  Forex, nến 1h (9 cặp, 04/2025-12/2026): mốc 1/3 = 2.83 ATR, 2/3 = 3.80 ATR
+    nén nhất   n= 503 +1 trước 50.1% · -1 trước 49.9% → +1/(+1,-1) = 50.1% (ngẫu nhiên 49.4%) p=0.390
+    giữa       n= 502 +1 trước 51.6% · -1 trước 48.4% → +1/(+1,-1) = 51.6% (ngẫu nhiên 49.5%) p=0.179
+    rộng nhất  n= 502 +1 trước 49.4% · -1 trước 50.6% → +1/(+1,-1) = 49.4% (ngẫu nhiên 49.6%) p=0.549
+  Forex, nến 15m (9 cặp, chỉ ~2 tháng): mốc 1/3 = 2.77 ATR, 2/3 = 3.55 ATR
+    nén nhất   n= 160 +1 trước 40.6% · -1 trước 59.4% → +1/(+1,-1) = 40.6% (ngẫu nhiên 49.0%) p=0.983
+    giữa       n= 159 +1 trước 52.8% · -1 trước 47.2% → +1/(+1,-1) = 52.8% (ngẫu nhiên 49.1%) p=0.181
+    rộng nhất  n= 159 +1 trước 47.2% · -1 trước 52.8% → +1/(+1,-1) = 47.2% (ngẫu nhiên 49.6%) p=0.736
+  Crypto, nến 1h (6 mã, 10/2025-12/2026): mốc 1/3 = 2.66 ATR, 2/3 = 3.37 ATR
+    nén nhất   n= 249 +1 trước 47.4% · -1 trước 52.6% → +1/(+1,-1) = 47.4% (ngẫu nhiên 52.2%) p=0.937
+    giữa       n= 249 +1 trước 51.0% · -1 trước 48.2% → +1/(+1,-1) = 51.4% (ngẫu nhiên 52.4%) p=0.623
+    rộng nhất  n= 249 +1 trước 49.0% · -1 trước 51.0% → +1/(+1,-1) = 49.0% (ngẫu nhiên 52.3%) p=0.850
+
+== 4. ĐỘ NHẠY: đổi N (số nến của hộp) và K (độ nén) quanh giá trị chính; chỉ để xem kết luận có đổi không ==
+  Forex, nến 1h (9 cặp, 04/2025-12/2026)  (mỗi ô: số lệnh, TB R sau phí)
+    N=10  K=2.5: n=683 -0.034R | K=3.0: n=943 -0.046R | K=4.0: n=1109 -0.056R
+    N=16  K=2.5: n=201 -0.065R | K=3.0: n=442 -0.052R | K=4.0: n=759 -0.067R
+    N=24  K=2.5: n= 14 -0.039R | K=3.0: n=109 +0.008R | K=4.0: n=381 -0.011R
+  Crypto, nến 1h (6 mã, 10/2025-12/2026)  (mỗi ô: số lệnh, TB R sau phí)
+    N=10  K=2.5: n=374 -0.069R | K=3.0: n=498 -0.048R | K=4.0: n=585 -0.015R
+    N=16  K=2.5: n=123 -0.147R | K=3.0: n=264 -0.099R | K=4.0: n=443 -0.003R
+    N=24  K=2.5: n= 13 +0.079R | K=3.0: n= 71 -0.038R | K=4.0: n=254 +0.031R
+
+== 5. BIẾN THỂ (mỗi dòng đổi MỘT thứ so với luật chính) ==
+  Forex, nến 1h (9 cặp, 04/2025-12/2026)
+    luật chính                             n= 442 thắng= 62% dính SL= 36% TB=-0.052R [-0.14;+0.03] tổng=  -23.1R · trước phí TB=-0.006
+    dừng lỗ giữa hộp (chặt hơn)            n= 471 thắng= 51% dính SL= 48% TB=-0.063R [-0.17;+0.05] tổng=  -29.6R · trước phí TB=+0.013
+    thoát một lần ở 1R                     n= 442 thắng= 51% dính SL= 47% TB=-0.038R [-0.14;+0.07] tổng=  -16.8R · trước phí TB=+0.008
+    thoát một lần ở 2R                     n= 397 thắng= 37% dính SL= 59% TB=-0.072R [-0.23;+0.08] tổng=  -28.6R · trước phí TB=-0.028
+    giữ tối đa 30 ngày                     n= 442 thắng= 62% dính SL= 37% TB=-0.061R [-0.15;+0.03] tổng=  -27.0R · trước phí TB=-0.015
+    không nghỉ sau 3 lần thua              n= 443 thắng= 62% dính SL= 36% TB=-0.051R [-0.14;+0.04] tổng=  -22.6R · trước phí TB=-0.004
+    chỉ cần nén (bỏ dán biên, thử biên)    n= 592 thắng= 60% dính SL= 38% TB=-0.073R [-0.15;+0.01] tổng=  -42.9R · trước phí TB=-0.025
+    không tính phí                         n= 442 thắng= 63% dính SL= 36% TB=-0.006R [-0.09;+0.09] tổng=   -2.5R · trước phí TB=-0.006
+    phí bằng một nửa                       n= 442 thắng= 63% dính SL= 36% TB=-0.030R [-0.12;+0.06] tổng=  -13.1R · trước phí TB=-0.006
+  Crypto, nến 1h (6 mã, 10/2025-12/2026)
+    luật chính                             n= 264 thắng= 62% dính SL= 37% TB=-0.099R [-0.21;+0.01] tổng=  -26.3R · trước phí TB=-0.025
+    dừng lỗ giữa hộp (chặt hơn)            n= 276 thắng= 53% dính SL= 46% TB=-0.121R [-0.25;+0.00] tổng=  -33.5R · trước phí TB=-0.000
+    thoát một lần ở 1R                     n= 255 thắng= 48% dính SL= 49% TB=-0.090R [-0.25;+0.07] tổng=  -22.9R · trước phí TB=-0.019
+    thoát một lần ở 2R                     n= 226 thắng= 38% dính SL= 56% TB=-0.013R [-0.25;+0.21] tổng=   -2.8R · trước phí TB=+0.065
+    giữ tối đa 30 ngày                     n= 263 thắng= 62% dính SL= 37% TB=-0.101R [-0.21;+0.00] tổng=  -26.5R · trước phí TB=-0.026
+    không nghỉ sau 3 lần thua              n= 267 thắng= 62% dính SL= 37% TB=-0.098R [-0.21;+0.01] tổng=  -26.2R · trước phí TB=-0.023
+    chỉ cần nén (bỏ dán biên, thử biên)    n= 339 thắng= 63% dính SL= 36% TB=-0.079R [-0.19;+0.03] tổng=  -26.9R · trước phí TB=-0.002
+    không tính phí                         n= 264 thắng= 63% dính SL= 37% TB=-0.025R [-0.15;+0.09] tổng=   -6.6R · trước phí TB=-0.025
+    phí bằng một nửa                       n= 264 thắng= 62% dính SL= 37% TB=-0.064R [-0.18;+0.05] tổng=  -16.9R · trước phí TB=-0.025
+
+== 6. BỘ LỌC XU HƯỚNG ĐƠN GIẢN THAY CHO BIAS CỦA SKILL (giá ngoài cả hai EMA 34/89 và EMA34 đúng phía EMA89, trên khung vào lệnh) ==
+   để loại trừ khả năng BIAS (cần hai khung đồng thuận) đang chặn mất cơ hội; mọi thứ khác giữ nguyên
+  Forex, nến 1h (9 cặp, 04/2025-12/2026)
+    giao dịch  n= 765 thắng= 60% dính SL= 37% TB=-0.049R [-0.11;+0.02] tổng=  -37.6R · trước phí TB=-0.003
+    nghiên cứu sự kiện, mô-típ: n=908 +1/(+1,-1) = 50.6% (ngẫu nhiên 48.9%) p=0.164
+  Forex, nến 15m (9 cặp, chỉ ~2 tháng)
+    giao dịch  n= 278 thắng= 58% dính SL= 38% TB=-0.100R [-0.20;+0.01] tổng=  -27.7R · trước phí TB=-0.004
+    nghiên cứu sự kiện, mô-típ: n=308 +1/(+1,-1) = 45.3% (ngẫu nhiên 46.9%) p=0.725
+  Crypto, nến 1h (6 mã, 10/2025-12/2026)
+    giao dịch  n= 520 thắng= 62% dính SL= 34% TB=-0.072R [-0.16;+0.02] tổng=  -37.4R · trước phí TB=+0.014
+    nghiên cứu sự kiện, mô-típ: n=586 +1/(+1,-1) = 48.4% (ngẫu nhiên 49.6%) p=0.725

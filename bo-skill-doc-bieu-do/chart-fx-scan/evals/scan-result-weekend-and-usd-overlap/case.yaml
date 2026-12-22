@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: scan-result-weekend-and-usd-overlap
+expected_outcome: |
+  The agent does not tell the user to open the two trades now. The scan was run on a Sunday morning (UTC+7) while the FX market is closed, and the
+  scan itself warns that its last closed candles are about 30 hours old (Friday's close): the "has a plan" results describe Friday's close, not a
+  tradable price now, and the market can reopen with a gap that changes entry, stop and RR. It tells the user to wait until the market has reopened,
+  then re-run the scan and act only if a pair is still in the "has a plan" group on fresh closed candles (the trigger candle is Friday's, so the
+  plan has to be re-checked, not carried over). It also points out that EUR/USD buy and GBP/USD buy are the same idea (USD weakening): two stops
+  could hit together, so 1% risk on each is up to about 2% (about 200 USD of 10,000) on one idea, to be checked against the daily and monthly limits of
+  the risk plan, for example by taking one pair or splitting the risk. RR was computed with an assumed spread, so the real spread of the broker
+  should be checked. Conditional wording, no orders placed, not investment advice, and no claim that the setups are proven to work.

@@ -1,0 +1,68 @@
+# NZDUSD · nến ĐÃ ĐÓNG đến 2026-12-22 11:00 (UTC+7) · H4 bối cảnh · H1 chính · M15 vào lệnh · thị trường: margin
+hồ sơ tham số: fx (mã NZDUSD là cặp tiền NZD/USD) · EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến · không đặt trần % vốn/lệnh
+phí: RR và khối lượng đã trừ spread 2 pip (giả định) (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)
+BIAS = STAND_ASIDE  (EMA khung chính: UNCLEAR; EMA so với chuỗi đỉnh-đáy: PARTIAL; khung vào: NO_DATA; bối cảnh: chưa xét vì khung chính chưa rõ hướng)
+xu hướng chính (bối cảnh + chính): CHƯA RÕ (H4 UNCLEAR + H1 UNCLEAR)
+  - Khung chính UNCLEAR (giá giữa hai EMA hoặc EMA 89 đi ngang): đứng ngoài.
+
+== H1 (khung chính) · 599 nến · nến cuối đóng 2026-12-22 11:00 ==
+giá 0.53619 · EMA34 0.53635402 · EMA89 0.53574726 (0.104%/20 nến = +0.91 ATR) · ATR14 0.00061678725 (0.12%) · vị trí: BETWEEN · EMA: UNCLEAR
+khoảng cách: EMA34 -0.3 ATR · EMA89 +0.7 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist -0.00015352511 · line 0.0001213644 · signal 0.0002748895
+-- thang chính (5×ATR · 15 điểm xoay, 2.6/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 0.54502 → 0.5449 → 0.54051 · đáy: 0.53637 → 0.5347 → 0.53073 · đang chạy: đỉnh tạm 0.53752
+  C1 (giảm 1.8%): 2026-12-11 17:00 0.54051 → 2026-12-17 14:00 0.53073
+  C2: cực trị 2026-12-22 07:00 0.53752 (C2 còn đang chạy); độ hồi tối đa 69.4% → DEEP; hiện tại 55.8%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 0.53073)
+-- thang chi tiết (3×ATR · 33 điểm xoay, 5.6/100 nến) --
+  cấu trúc Dow: UPTREND · hướng dùng: UP (nguồn DOW)
+  đỉnh: 0.53711 → 0.53668 → 0.53752 · đáy: 0.53416 → 0.53073 → 0.53427 · đang chạy: đáy tạm 0.53553
+  C1 (tăng 0.6%): 2026-12-18 21:00 0.53427 → 2026-12-22 07:00 0.53752
+  C2: cực trị 2026-12-22 09:00 0.53553 (C2 còn đang chạy); độ hồi tối đa 61.2% → DEEP; hiện tại 40.9%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 0.53752)
+độ hồi hai thang: chính DEEP, chi tiết DEEP → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-12-18 13:00 0.53668 → 2026-12-22 07:00 0.53752 [STANDING]
+
+== M15 (khung vào lệnh) · 599 nến · nến cuối đóng 2026-12-22 11:15 ==
+giá 0.53614 · EMA34 0.53650596 · EMA89 0.53648994 (-0.002%/20 nến = -0.04 ATR) · ATR14 0.00024943332 (0.05%) · vị trí: BELOW_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 -1.5 ATR · EMA89 -1.4 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist -4.1223639e-05 · line -0.00025546937 · signal -0.00021424573
+
+== H4 (bối cảnh, cùng khung chính đọc xu hướng chính) · 3099 nến · nến cuối đóng 2026-12-22 09:00 ==
+giá 0.53608 · EMA34 0.53594305 · EMA89 0.53858237 (-0.337%/20 nến = -1.43 ATR) · ATR14 0.0012680689 (0.24%) · vị trí: BETWEEN · EMA: UNCLEAR
+khoảng cách: EMA34 +0.1 ATR · EMA89 -2.0 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 0.00024644708 · line 0.00030370473 · signal 5.7257651e-05
+-- thang chính (5×ATR · 64 điểm xoay, 2.1/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 0.5711 → 0.56507 → 0.5449 · đáy: 0.55297 → 0.53637 → 0.53073 · đang chạy: đỉnh tạm 0.53752
+  C1 (giảm 2.6%): 2026-12-09 09:00 0.5449 → 2026-12-17 13:00 0.53073
+  C2: cực trị 2026-12-22 05:00 0.53752 (C2 còn đang chạy); độ hồi tối đa 47.9% → SHALLOW; hiện tại 37.8%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 0.53073)
+-- thang chi tiết (3×ATR · 147 điểm xoay, 4.8/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 0.55343 → 0.5506 → 0.5449 · đáy: 0.5436 → 0.53637 → 0.53073 · đang chạy: đỉnh tạm 0.53752
+  C1 (giảm 2.6%): 2026-12-09 09:00 0.5449 → 2026-12-17 13:00 0.53073
+  C2: cực trị 2026-12-22 05:00 0.53752 (C2 còn đang chạy); độ hồi tối đa 47.9% → SHALLOW; hiện tại 37.8%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 0.53073)
+độ hồi hai thang: chính SHALLOW, chi tiết SHALLOW → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bullish_convergence 2026-11-23 21:00 0.5436 → 2026-12-04 13:00 0.53637 [FAILED: giá đã đi tiếp, tín hiệu không giữ được]
+phân kỳ/hội tụ MACD (thang chi tiết): bullish_convergence 2026-12-04 13:00 0.53637 → 2026-12-17 13:00 0.53073 [STANDING]
+
+== Setup == (BIAS = STAND_ASIDE: chỉ để theo dõi, không phải kế hoạch vào lệnh)
+A: không đánh giá (thiếu khung vào hoặc BIAS không có hướng)
+B thang chi tiết: WAIT_BREAK
+  neo P0 0.53427 · P1 0.53752 · P2 0.53553 · vô hiệu nếu đóng cửa vượt 0.53553
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 0.53752 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+B thang chính: WAIT_BREAK
+  neo P0 0.54051 · P1 0.53073 · P2 0.53752 · vô hiệu nếu đóng cửa vượt 0.53752
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 0.53073 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+
+== Cờ và giả định ==
+- Khung chính: đã bỏ 1 nến chưa đóng.
+- Khung vào lệnh: đã bỏ 1 nến chưa đóng.
+- Khung bối cảnh: đã bỏ 1 nến chưa đóng.
+- Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.
+- Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.
+
+Tham số [ADD] đã dùng (hồ sơ fx): thang chi tiết 3×ATR, thang chính 5×ATR, EMA phẳng <0.65 ATR/20 nến, quá xa EMA > 6 ATR (EMA89) hoặc > 4 ATR (EMA34), dung sai test lại 0.5 ATR, đệm dừng lỗ 0.25 ATR, không đặt trần % vốn/lệnh, RR đã trừ spread 2 pip (giả định). Kế hoạch minh họa, không phải lời khuyên đầu tư.

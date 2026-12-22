@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: fx-data-source-and-chart-open
+expected_outcome: |
+  The agent knows that Binance has no currency pairs and that a canvas chart can only be read through its legend, so it does not
+  claim to read candle values from the open TradingView chart and does not change that chart (symbol, timeframe, indicators,
+  layout). It gets the FX candle set of EURUSD (4h, 1h and 15m: the main trend is read from the 4h and the 1h, the entry is looked
+  for on the 15m or on the 1h itself) from the bundle's read-only FX downloader (fetch_fx.py, Yahoo Finance) or asks the user to
+  export a CSV, and uses closed candles only. It does not use the crypto candle set (1d, 4h, 1h) for the pair. It tells the user the
+  data caveats: no volume, 4h candles rebuilt from 1h anchored at 17:00 New York, 15m candles available only for the last 60 days,
+  and prices that can differ from the OANDA chart by a few pips; it may compare the last price and the EMA values of the open 4h
+  chart with its own 4h numbers as a cross-check. It runs the analysis with the FX profile (EMA 89 flatness measured in ATR, no 10%
+  of equity cap) and states that this profile and the FX candle set are an addition that was calibrated in-sample and are not from
+  the source document. It states its assumptions (short selling allowed so the margin market, risk 0.5% of 5,000 = 25 dollars),
+  writes a conditional plan with an invalidation level or says to stand aside when the filter or the two-frame main trend says so,
+  draws the illustrative images, marks news and central bank policy as outside the system, does not place orders and promises no
+  profit.

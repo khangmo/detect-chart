@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: fx-lot-size-no-spot-cap
+expected_outcome: |
+  The agent sizes an EURUSD position from the fixed 50 dollar risk: the stop is 0.0080 (80 pips) away, which is about 0.75% of the
+  1.0680 entry, so, counting a spread of about 2 pips, the notional is about 50 / 0.00768 = 6,512 dollars, which is about 6,100 euros or 0.061 standard lot (about 0.0625 lot if it says the spread is not included; 1 lot =
+  100,000 euros); if the stop is hit the loss is 50 dollars (0.5% of equity). It does not cut the position to the 10% of equity
+  cap (1,000 dollars) that the system uses for spot crypto, because that cap would make the real loss only about 7.5 dollars and
+  defeats the fixed-loss rule; it says the cap is a spot rule that does not apply to margin FX. It then lists what to check
+  separately: the required margin (about 222 dollars at 1:30, small against the 10,000 dollars of equity), the spread used and
+  that it is an assumption, commission and swap, possible slippage around news and at the weekly open, and that several USD pairs in the same direction are one combined
+  position. It does not suggest raising leverage to trade bigger, does not place orders and does not promise profit.

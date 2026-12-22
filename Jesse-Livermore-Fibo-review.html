@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review “Jesse Livermore Fibo” và bộ chiến lược đọc biểu đồ</title>
+<style>
+:root{
+  --bg:#ffffff; --fg:#1f2430; --muted:#5b6475; --line:#e3e7ee; --soft:#f5f7fb;
+  --accent:#2457d6; --good:#127a4b; --goodbg:#e8f6ee; --warn:#8a5200; --warnbg:#fff4de;
+  --bad:#b3261e; --badbg:#fdecea; --note:#1d4ed8; --notebg:#eaf1ff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14171d; --fg:#e6e9ef; --muted:#a3acbb; --line:#2a303b; --soft:#1b2029;
+    --accent:#7aa2ff; --good:#5fd39a; --goodbg:#10281c; --warn:#f2b660; --warnbg:#2c2313;
+    --bad:#ff8a80; --badbg:#2d1816; --note:#8db2ff; --notebg:#142038;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 20px 90px}
+h1{font-size:2rem;line-height:1.25;margin:.2em 0 .3em}
+h2{font-size:1.5rem;margin:2.2em 0 .6em;padding-bottom:.3em;border-bottom:2px solid var(--line)}
+h3{font-size:1.15rem;margin:1.8em 0 .5em}
+h4{font-size:1rem;margin:1.2em 0 .3em;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+p{margin:.6em 0}
+a{color:var(--accent)}
+.lead{font-size:1.1rem;color:var(--muted);margin-top:0}
+.meta{font-size:.9rem;color:var(--muted);border-left:3px solid var(--line);padding:.2em .9em;margin:1em 0}
+.box{border-radius:10px;padding:14px 18px;margin:1.1em 0;border:1px solid var(--line);background:var(--soft)}
+.box>:first-child{margin-top:0}.box>:last-child{margin-bottom:0}
+.box.note{background:var(--notebg);border-color:transparent}
+.box.good{background:var(--goodbg);border-color:transparent}
+.box.warn{background:var(--warnbg);border-color:transparent}
+.box.bad{background:var(--badbg);border-color:transparent}
+.box b.t{display:block;margin-bottom:.3em}
+ul,ol{padding-left:1.35em;margin:.5em 0}
+li{margin:.25em 0}
+nav.toc{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:1.2em 0}
+nav.toc ol{columns:2;column-gap:2em;margin:.3em 0}
+nav.toc a{text-decoration:none}
+.tablewrap{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 55%,transparent)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+figure{margin:1.1em 0;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px}
+figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;background:#fff}
+figcaption{font-size:.88rem;color:var(--muted);margin-top:.6em;line-height:1.5}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin:1.1em 0}
+.figs figure{margin:0}
+.w40{max-width:420px;margin-left:auto;margin-right:auto}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--notebg);color:var(--note);margin-right:6px;white-space:nowrap}
+.pill.good{background:var(--goodbg);color:var(--good)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.card{border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:14px 18px 8px;margin:1.3em 0;background:var(--bg)}
+.card.base{border-left-color:var(--good)}
+.card h3{margin:.1em 0 .5em}
+.card dl{display:grid;grid-template-columns:150px 1fr;gap:.35em 14px;margin:.6em 0}
+.card dt{font-weight:600;color:var(--muted)}
+.card dd{margin:0}
+.card dd p{margin:.15em 0}
+@media (max-width:640px){
+  .card dl{grid-template-columns:1fr}
+  .card dt{margin-top:.5em}
+  nav.toc ol{columns:1}
+}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.small{font-size:.88rem;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+@media print{
+  main{max-width:none;padding:0}
+  figure,.card,.box,table{break-inside:avoid}
+  nav.toc{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<h1>Review tài liệu “Jesse Livermore Fibo” và bộ chiến lược đọc biểu đồ</h1>
+<p class="lead">Đã đọc toàn bộ 76 trang và đối chiếu từng hình minh họa. Phần 4 là bộ chiến lược rút ra; các phần trước giải thích vì sao tôi chọn như vậy và chỗ nào cần dè chừng.</p>
+<div class="meta">
+Nguồn: <span class="mono">Jesse Livermore Fibo.pdf</span> (76 trang, xuất từ Word ngày 26/07/2018, tên người tạo file: Huy Nguyen).<br>
+Nội dung gốc: chat của một lớp học Telegram, 10/05–09/06/2018, giảng viên dùng bút danh “Jesse Livermore J.L”.<br>
+Ngày review: 15/12/2026. Hình trong bản này là ảnh cắt từ chính PDF, dùng để đối chiếu.
+</div>
+</header>
+
+<div class="box note">
+<b class="t">Tóm tắt trong 30 giây</b>
+<ul>
+<li><b>Tài liệu là một hệ thống ít công cụ cho crypto năm 2018:</b> cấu trúc Dow (xu thế cấp 1, cấp 2) → EMA 34 &amp; 89 trên H4 để lọc xu hướng → Fibonacci (retracement đo độ hồi, extension đặt mục tiêu) → phân kỳ/hội tụ MACD làm đèn cảnh báo → kế hoạch vốn và kỷ luật.</li>
+<li><b>Không phải sách về mẫu nến.</b> Không có doji, nhấn chìm, pin bar. “Nến” chỉ được dùng ở vài chỗ: nến đóng cửa trên/dưới EMA, bỏ râu nến quá dài khi kéo Fibo, và ý rằng logic đúng trên mọi khung. Chi tiết ở mục 3.4.</li>
+<li><b>Đáng giá nhất:</b> phần quản trị rủi ro và kỷ luật. <b>Yếu nhất:</b> không có thống kê nào; ví dụ minh họa đều được chọn sau khi đã biết kết quả.</li>
+<li><b>Đây không phải phương pháp của nhà đầu cơ Jesse Livermore thật.</b> Đó chỉ là bút danh của giảng viên (Telegram @JesselivermoreREAL).</li>
+<li><b>Kết quả:</b> hai nền tảng và sáu chiến lược ở Phần 4, kèm bảng tình huống, danh sách kiểm tra trước khi vào lệnh và cách kiểm chứng. Chính tài liệu cũng đòi kiểm nghiệm tối thiểu 6 tháng trước khi tin một hệ thống.</li>
+</ul>
+</div>
+
+<nav class="toc">
+<b>Mục lục</b>
+<ol>
+<li><a href="#p1">Tài liệu có gì</a></li>
+<li><a href="#p2">Review từng bài, kèm hình</a></li>
+<li><a href="#p3">Đánh giá phản biện</a></li>
+<li><a href="#p4"><b>Bộ chiến lược đọc biểu đồ</b></a></li>
+<li><a href="#p5">Cách kiểm chứng</a></li>
+<li><a href="#pa">Phụ lục</a></li>
+</ol>
+</nav>
+
+<!-- ===================== 1 ===================== -->
+<h2 id="p1">1. Tài liệu có gì</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Trang</th><th>Phần</th><th>Nội dung chính</th></tr></thead>
+<tbody>
+<tr><td>1–2</td><td>Lộ trình và kỷ luật</td><td>7 bài học; hệ thống là một chuỗi quy tắc nhàm chán, cắt lỗ và chốt lời phải thành thói quen.</td></tr>
+<tr><td>2–22</td><td>Bài 1: Fibonacci</td><td>Retracement (trang 3–9), Extension (trang 10–22), kèm bài tập học viên và lời sửa của giảng viên.</td></tr>
+<tr><td>23–31</td><td>Bài 2: Đường EMA</td><td>EMA là “cản động”, EMA 34/89, vùng giá trị, vì sao không dùng giao cắt.</td></tr>
+<tr><td>32–36</td><td>Bài 3: Phân kỳ – hội tụ</td><td>MACD/RSI, khung H4, sóng 3 và 5 của Elliott.</td></tr>
+<tr><td>36–37</td><td>Bài 4: Xây dựng hệ thống</td><td>Tiêu chuẩn của một hệ thống và bản ráp mẫu.</td></tr>
+<tr><td>37–42</td><td>Bài 5: 2 EMA + đa khung</td><td>H4 lọc xu hướng, M15/H1 tìm điểm vào.</td></tr>
+<tr><td>43–56</td><td>Bài 6: Gom – xả hàng</td><td>Dấu hiệu nhận biết, hỏi đáp, bài học bình quân giá (DCA) với vàng.</td></tr>
+<tr><td>56–65</td><td>Bài 7: Kế hoạch và kỷ luật</td><td>Bảng thắng/thua theo 10 lệnh, chia vốn, nhật ký, chốt 50% và dời dừng lỗ.</td></tr>
+<tr><td>66–76</td><td>Ví dụ cuối và tư duy</td><td>STEEM, NULS, ETHBTC, BTC tháng 6/2018, sóng Elliott, tư duy xác suất.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Khoảng 44 trang có biểu đồ (TradingView, MetaTrader, vài ảnh chụp màn hình điện thoại). Phần lớn là biểu đồ do giảng viên hoặc học viên tự vẽ rồi dán vào chat.</p>
+
+<!-- ===================== 2 ===================== -->
+<h2 id="p2">2. Review từng bài, kèm hình</h2>
+
+<h3>2.1 Kỷ luật và tư duy hệ thống (trang 1–2, 56–65, 73–76)</h3>
+<ul>
+<li>Hệ thống giao dịch là một chuỗi quy tắc lặp lại, thường nhàm chán. Cắt lỗ và chốt lời phải thành phản xạ, vì phá quy tắc chính là nguồn gốc của sai lầm.</li>
+<li>Cần luyện nhiều năm để thành phản xạ; trong thời gian đó đừng đi tìm “chén thánh”, chỉ lặp lại một bộ công cụ và sửa lỗi.</li>
+<li>Mọi thứ là xác suất. Việc của trader là kiểm soát rủi ro, không phải đoán đúng.</li>
+</ul>
+<div class="box good"><b class="t">Nhận xét</b>Đây là phần bền nhất của tài liệu: nó đúng dù EMA 34/89 hay Fibo có hiệu quả hay không. Giọng chat có nhiều đoạn khoe thành tích và lời lẽ thô; nên lọc lấy quy tắc, bỏ phần còn lại.</div>
+
+<h3>2.2 Fibonacci Retracement: đo độ hồi của xu thế cấp 2 (trang 2–9)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li>Dãy 0 1 1 2 3 5 8 13 21 34 55 89 144… và các tỷ lệ suy ra từ nó. Retracement dùng 0 – 23.6 – 38.2 – 50 – 61.8 – 76.4 – 100. Các công cụ Fibo khác (fan, arcs, time zone…) bị bỏ qua vì cho là vô ích.</li>
+<li>Bản chất của Fibo retracement chỉ là hỗ trợ/kháng cự được chia theo tỷ lệ. Cách “kéo càng nhiều đỉnh đáy, nơi các mức chồng nhau là cản mạnh” bị coi là tư duy sai.</li>
+<li><b>Dùng để đo tâm lý:</b> nhịp hồi chỉ lấy lại khoảng 38% quãng giảm nghĩa là phe mua yếu, phe bán còn mạnh.</li>
+<li><b>Vẽ đúng phải dựa trên lý thuyết Dow:</b> kéo trên xu thế cấp 1 (C1) để đo xu thế cấp 2 (C2) hồi về bao nhiêu. Phải chờ điểm xoay rõ rồi mới vẽ; nếu giá đi tiếp thì kéo theo điểm mới.</li>
+<li><b>Cách đọc:</b> C2 hồi nông (từ nửa quãng trở xuống) rồi C1 đi tiếp thì đà mạnh; C2 hồi sâu hơn một nửa thì đà tiếp theo yếu; nếu hồi gần hết quãng thì C2 có thể trở thành C1 mới, lúc đó đừng ra quyết định.</li>
+<li>Fibo là “cản” và cản có thể gãy. Đó là vùng tranh chấp của hai phe, không phải chỗ để “múc”. Sideway nghĩa là đang ở trong C2. Râu nến quá dài thì bỏ qua, phân vân thì vẽ cả hai phiên bản.</li>
+</ul>
+
+<h4>Hình minh họa nói gì</h4>
+<div class="figs">
+<figure><img src="hinh/p004_1.jpg" alt="BTCUSDT H1 với Fibo retracement, giá hồi tới nhãn 0.618 rồi giảm tiếp"><figcaption>Trang 4: BTCUSDT H1. Fibo kéo từ đỉnh ≈10012 (nhãn 0) xuống đáy ≈8957 (nhãn 1). Nhịp hồi dừng đúng nhãn 0.618 (≈9365), tức mới lấy lại khoảng 38% quãng giảm. Sau đó giá phá đáy.</figcaption></figure>
+<figure><img src="hinh/p005_1.jpg" alt="BTCUSDT với chú thích C1, C2 và Fibo"><figcaption>Trang 5: cùng cách vẽ, có đánh dấu C1 (nhịp giảm) và C2 (nhịp hồi). C2 chỉ chạm nhãn 0.618, giảng viên kết luận phe mua yếu, đà giảm có thể mạnh. Giá thủng đáy và rơi về ≈8920.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p006_2.jpg" alt="ETHUSDT D1 với Fibo, nhịp giảm dừng ở 0.5"><figcaption>Trang 6: ETHUSDT D1 trong xu thế tăng (nhãn 0 ở đáy ≈595, nhãn 1 ở đỉnh ≈843). Nhịp giảm chỉ về vùng 0.5 rồi nến ngày đóng cửa, nên phe bán chưa thắng thế và đà giảm không mạnh.</figcaption></figure>
+<figure><img src="hinh/p007_1.jpg" alt="ADAUSDT H1 đánh số sóng 1 và 2 theo Dow, kèm Fibo"><figcaption>Trang 7: ADAUSDT H1. Đánh số 1 (nhịp chính) và 2 (nhịp hồi) theo Dow rồi mới kéo Fibo. Kịch bản đưa ra: giá hồi nông lên ≈0.3068 (nhãn 0.786, khoảng một phần tư quãng giảm).</figcaption></figure>
+</div>
+<figure class="w40"><img src="hinh/p006_1.jpg" alt="Sơ đồ A-F hỏi cách xác định điểm kéo Fibo"><figcaption>Trang 6: học viên hỏi điểm neo cho đoạn E. Giảng viên trả lời: kéo từ đáy D lên đỉnh C (mỗi nhịp chính mới có một lần kéo riêng, không kéo lại từ A).</figcaption></figure>
+
+<div class="box warn"><b class="t">Nhận xét</b>
+<ul>
+<li><b>Điểm hay:</b> biến Fibo từ “máy báo mức bật” thành thước đo sức mạnh của nhịp hồi so với xu thế chính. Không ai bắt bạn mua ngay tại mức Fibo.</li>
+<li><b>Dễ nhầm hướng kéo:</b> lời văn nói “C1 tăng thì kéo từ trên xuống, C1 giảm thì kéo từ dưới lên”, còn các hình của chính giảng viên (trang 4, 5, 7) lại kéo xuôi chiều xu thế, nhãn 0 nằm ở đầu sóng C1. Hai cách cho cùng kết luận nhưng nhãn đảo ngược nhau; xem bảng quy đổi ở phụ lục B và dùng <i>độ hồi %</i> thay vì nhãn.</li>
+<li><b>Điểm neo mang tính chủ quan:</b> nhiều bài của học viên bị giảng viên sửa là vẽ sai điểm xoay, và lời sửa luôn là “học lại Dow”.</li>
+<li>Câu “Fibonacci là công cụ duy nhất đo được tâm lý thị trường” là khẳng định quá mạnh, tài liệu không đưa dữ liệu. Coi nó là một quy tắc kinh nghiệm cần kiểm chứng.</li>
+</ul></div>
+
+<h3>2.3 Fibonacci Extension: mục tiêu chốt lời (trang 10–22, thêm 31, 66–67, 70–72)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li>Dùng khi xu thế cấp 1 tiếp diễn, tức C2 đã phá đỉnh C1 trước đó. Mục đích là đo mục tiêu chốt lời; kiểu tìm điểm chốt lời nhạy theo tỷ lệ 61.8 – 100 – 161.8 – 261.8 – 361.8 – 461.8.</li>
+<li>Trên TradingView chọn <b>Trend-Based Fib Extension</b>, bỏ các mức rối mắt (0.236, 0.382, 0.5, 0.786). Ba điểm neo: đầu C1, cuối C1, cuối C2. Chỉ vẽ sau khi giá đã phá đỉnh C1, và chỉ vẽ một lần cho cả chu kỳ tại điểm xoay của sóng lớn.</li>
+<li>Mục tiêu chốt: 100, 161.8 và 261.8. Có coin chạy tới 461.8 mới đảo chiều nhưng phổ biến vẫn là 161.8 và 261.8. Ăn được tới 161.8 hay 261.8 đã là đáng.</li>
+<li><b>Cảnh báo lặp đi lặp lại:</b> extension dùng để chốt lời, không phải để bắt đảo chiều. Đừng thấy chạm Fibo là nhảy vào ngược xu thế; nếu giá xuyên 261.8 về 361.8, 461.8 thì “bể nợ”. Giảng viên kể năm 2012–2013 thắng liên tiếp nhờ công cụ này, rồi quá tự tin nên một năm sau thua nặng.</li>
+</ul>
+
+<h4>Hình minh họa nói gì</h4>
+<div class="figs">
+<figure><img src="hinh/p011_1.jpg" alt="Vàng khung ngày với FE 61.8, 100, 161.8, 261.8"><figcaption>Trang 11: vàng khung ngày (công cụ FE của MetaTrader). Sau khi xu thế giảm đảo chiều quanh FE 61.8, giá lên 161.8 rồi 261.8 (thanh cam) thì quay đầu giảm.</figcaption></figure>
+<figure><img src="hinh/p012_2.jpg" alt="Chuỗi vàng 2013 đảo chiều liên tiếp ở FE 261.8"><figcaption>Trang 12: các đợt tiếp theo trên vàng (2013 đến đầu 2014) lần lượt đảo chiều ở 261.8 của từng đợt. Đây là chuỗi trùng khớp do tác giả chọn để minh họa, nhìn lại sau khi đã biết kết quả.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p013_1.jpg" alt="ADABTC D1 chạm 2.618 rồi giảm"><figcaption>Trang 13: ADABTC D1. Extension với 1 ≈0.0000508, 1.618 ≈0.0000671, 2.618 ≈0.0000936. Giá chạm 2.618 (hộp xanh) rồi giảm dài.</figcaption></figure>
+<figure><img src="hinh/p014_1.jpg" alt="ETHUSDT giảm về 1.618 rồi tăng"><figcaption>Trang 14: ETHUSDT giảm về đúng 1.618 (≈399) rồi tăng đảo chiều.</figcaption></figure>
+<figure><img src="hinh/p014_2.jpg" alt="BTCUSDT H4 lên 1.618 rồi giảm mạnh"><figcaption>Trang 14: BTCUSDT H4 lên đúng 1.618 (≈10042) rồi giảm mạnh về ≈8400.</figcaption></figure>
+<figure><img src="hinh/p015_1.jpg" alt="Menu TradingView chọn Trend-Based Fib Extension"><figcaption>Trang 15: chọn công cụ <b>Trend-Based Fib Extension</b> trong menu vẽ của TradingView.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p017_2.jpg" alt="BNBBTC kế hoạch mua 40% ở 1.618 và 60% ở 2.618"><figcaption>Trang 17: học viên dùng extension để đoán đáy (mua 40% ở 1.618, 60% ở 2.618). Giảng viên chỉ nhận xét “1.618 chưa qua mà đã vẽ tới 2.618 là hơi sớm”, rồi ngay sau đó nhắc: extension để chốt lời, không để bắt đáy hay đảo chiều.</figcaption></figure>
+<figure><img src="hinh/p067_1.jpg" alt="NULSBTC giá vượt xa 2.618 tới 4.236"><figcaption>Trang 67: NULSBTC H4. Vùng mua ≈0.00035 sau khi phá trendline giảm, dừng lỗ dưới ≈0.000317. Giá chạm 1.618 (≈0.000411), lùi lại, rồi vượt hẳn 2.618 và 3.618. Mục tiêu không phải điểm đảo chiều.</figcaption></figure>
+</div>
+
+<div class="box warn"><b class="t">Nhận xét</b>
+<ul>
+<li>Các hình “đảo chiều đúng mốc” đều là ví dụ nhìn lại. Với ≥10 mức (61.8, 100, 161.8, 261.8, 361.8, 461.8…), giá lúc nào cũng nằm gần một mức nào đó, nên rất dễ “trúng”. Cần đo xem extension có chính xác hơn mức đặt ngẫu nhiên hay không; tài liệu chỉ nói “theo thống kê độ chính xác cao” mà không đưa số.</li>
+<li>Ví dụ NULS ở trên là bằng chứng tốt nhất trong chính tài liệu rằng mốc extension không phải điểm đảo chiều. Chốt toàn bộ ở 161.8 sẽ bỏ lỡ cú chạy tiếp; chia phần chốt (50% rồi dời dừng lỗ) cân bằng hơn.</li>
+<li>Phần dùng đúng nhất, cũng là phần giảng viên nhấn mạnh: <b>extension để đặt TP theo xu hướng, chia thành nhiều phần</b>.</li>
+</ul></div>
+
+<h3>2.4 EMA 34 &amp; 89: cản động và “vùng giá trị” (trang 23–31)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li>MA là cản động; Fibo, trendline, hỗ trợ/kháng cự là cản tĩnh. Cả hai phải dùng cùng nhau.</li>
+<li>Giá dưới MA là giảm (không canh mua; thị trường cho bán khống thì canh bán). Giá trên MA là tăng (canh mua). MA đi ngang là sideway, nên đứng ngoài. Giá đi quá xa MA thường quay về (vùng giá trị). MA luôn chậm hơn giá.</li>
+<li><b>Mẹo cốt lõi (trang 23):</b> trong xu thế tăng, giá lao xuống thủng MA nhưng không khẳng định được xu thế giảm, rồi đóng cửa lại trên MA, thì thường tăng tiếp mạnh và có thể phá đỉnh cũ. Chiều giảm làm ngược lại.</li>
+<li>Điểm vào theo vùng giá trị cho lệnh sớm hơn và dừng lỗ ngắn hơn so với chờ phá trendline hay phá cản Dow. Nhược điểm: “chết” khi đi ngang. Dính dừng lỗ 3 lần liên tiếp thì ngừng và quan sát.</li>
+<li>Dùng EMA (không dùng SMA) vì SMA chậm hơn nữa. Chọn 34 và 89 vì là số Fibonacci và gắn với số sóng trong chu kỳ Elliott. Hoạt động ở H1–H4–D1, tốt nhất ở H4.</li>
+<li><b>Không dùng giao cắt 34/89 làm tín hiệu đảo chiều:</b> khi hai đường cắt nhau thì giá đã chạy rất xa.</li>
+<li>Giá nằm giữa hai EMA: chưa dạy, nhưng khi được hỏi, giảng viên đáp chờ giá lao lên trên EMA 89 (trang 37). Giảng viên cũng dùng 3 đường EMA 34 theo close, high, low (trang 32) nhưng hẹn giảng sau.</li>
+</ul>
+
+<h4>Hình minh họa nói gì</h4>
+<div class="figs">
+<figure><img src="hinh/p024_1.jpg" alt="BTCUSDT H1 kịch bản tăng với vùng mua và dừng lỗ"><figcaption>Trang 24: kịch bản tăng. Giá phá đỉnh, hồi lao xuống dưới EMA nhưng không giữ được đà giảm, nên vùng mua là lúc giá quay lại trên EMA; dừng lỗ dưới đáy nhịp hồi; sau đó phá đỉnh cũ và lên ≈9000.</figcaption></figure>
+<figure><img src="hinh/p024_2.jpg" alt="BTCUSDT H1 kịch bản giảm với điểm bán khống"><figcaption>Trang 24: kịch bản giảm. Giá hồi lên phá được EMA nhưng không duy trì đà tăng, điểm bán khống là khi quay lại dưới EMA; đáy cũ bị phá, giá về ≈8200.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p026_1.jpg" alt="ETHBTC bám EMA 89 đi lên, các hộp là lần chạm EMA"><figcaption>Trang 26: ETHBTC bám EMA 89 đi lên; mỗi hộp xanh là một lần chạm EMA 89 rồi bật lên. Giảng viên: “cứ chạm EMA 89 bật lên”.</figcaption></figure>
+<figure><img src="hinh/p029_1.jpg" alt="BTC H4 thủng EMA, ngoi lên không giữ được rồi rơi sâu"><figcaption>Trang 29: BTC H4. Giá thủng xuống dưới EMA, ngoi lên lại không giữ được rồi rơi sâu (khung đỏ). Đây là ví dụ cho ý “thủng rồi không lấy lại được” ở chiều ngược lại.</figcaption></figure>
+</div>
+
+<div class="box warn"><b class="t">Nhận xét</b>
+<ul>
+<li><b>Điểm hay:</b> một bộ lọc “không đánh ngược xu thế” rất đơn giản, nhất quán, dễ làm theo. Nhiều ví dụ trong tài liệu cho thấy bộ lọc này giúp tránh các cú mua đáy sớm.</li>
+<li>Lý do chọn 34/89 (Fibonacci, Elliott) mang tính biểu tượng. Tài liệu không so sánh với 20/50/100/200 (mà chính giảng viên nói “cả thế giới dạy”), nên chưa có cơ sở nói 34/89 tốt hơn.</li>
+<li>Không có tiêu chí bằng số cho “EMA đi ngang” hay “giá kẹt giữa hai EMA”; phải tự định nghĩa trước khi kiểm chứng.</li>
+<li>Các ví dụ bật EMA 89 đều là đoạn xu thế đẹp. Tài liệu thừa nhận cách này “chết” khi đi ngang nhưng không cho biết tần suất.</li>
+</ul></div>
+
+<h3>2.5 Phân kỳ và hội tụ (trang 32–36)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li><b>Phân kỳ:</b> giá lập đỉnh mới nhưng MACD (phần trên 0) hoặc RSI không lập đỉnh mới. Người mua đã bớt hào hứng ở giá cao nhưng chưa chốt lời, nên giá chưa giảm. Đây là cảnh báo đừng mua thêm dù giá đã phá cản. <b>Hội tụ</b> là ngược lại (phần dưới 0, giá lập đáy mới nhưng MACD đáy cao hơn).</li>
+<li>Chính xác nhất ở H4; nhìn cột histogram cho tín hiệu nhanh hơn đường. Thường dùng để xác định sóng 3 và sóng 5 của Elliott (chu kỳ tăng: phân kỳ; chu kỳ giảm: hội tụ).</li>
+<li>Giảng viên chỉ dùng phân kỳ/hội tụ đơn giản, không dùng loại “ẩn”, không nhập thêm nhiều thứ.</li>
+<li>Câu chốt: <b>hội tụ không có nghĩa giá sẽ tăng</b>; vẫn lấy Dow và MA làm nền. Mùa giảm đừng lội ngược sóng; muốn bắt đảo chiều thì mới xem hội tụ.</li>
+</ul>
+<div class="figs">
+<figure><img src="hinh/p032_1.jpg" alt="BTC phân kỳ ở đỉnh 20000"><figcaption>Trang 32: BTC ở đỉnh ≈20000 (cuối 2017). Giá lập đỉnh mới nhưng đỉnh MACD thấp hơn (hai vòng tròn): phân kỳ trước nhịp giảm mạnh.</figcaption></figure>
+<figure><img src="hinh/p033_1.jpg" alt="BTC hội tụ ở đáy 6000"><figcaption>Trang 33: BTC ở đáy ≈6000 (đầu 2018). Giá thấp hơn nhưng đáy MACD cao hơn: hội tụ, sau đó giá hồi lên.</figcaption></figure>
+<figure><img src="hinh/p036_1.jpg" alt="WANBTC H4 có hội tụ nhưng giá vẫn giảm"><figcaption>Trang 36: WANBTC H4 (học viên). Có hội tụ với MACD và RSI nhưng giá vẫn rơi mạnh. Giảng viên: hội tụ không bảo đảm giá tăng.</figcaption></figure>
+</div>
+<div class="box warn"><b class="t">Nhận xét</b>Hai hình đầu là ví dụ đẹp; hình thứ ba là phản ví dụ nằm ngay trong tài liệu. Dùng như đèn cảnh báo là hợp lý; dùng như tín hiệu vào lệnh thì tài liệu cũng nói là không đủ. Không có số lần đúng/sai.</div>
+
+<h3>2.6 Hệ thống giao dịch và đa khung thời gian (trang 36–42)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li><b>Bốn tiêu chuẩn của một hệ thống:</b> nhìn vào biết xu hướng (tăng, giảm hay đi ngang); có điểm vào, dừng lỗ, chốt lời; xác suất thắng lớn hơn 1 (tỷ lệ số lệnh thắng/thua) cùng RR tối thiểu 1:1, tốt hơn là 1:2; kiểm nghiệm và kiếm tiền ổn định ít nhất 6 tháng.</li>
+<li><b>Bản ráp mẫu:</b> xu hướng = EMA 34/89; điểm vào = vùng giá trị EMA, hành vi giá, phá cản Dow hoặc phá trendline; dừng lỗ = hỗ trợ gần nhất; chốt lời = % kỳ vọng (3–5–10%) hoặc Fibo extension hoặc vùng cản cũ hoặc RR 1:1–1:2; thêm MACD/RSI để cảnh báo phân kỳ.</li>
+<li><b>Đa khung:</b> khung chính H4; khung vào lệnh M15 hoặc H1. Không đánh ngược EMA 34/89 trên H4, và cũng không đánh ngược EMA trên khung vào lệnh. H4 trên EMA mà H1 dưới EMA thì đứng ngoài; ngược lại cũng vậy.</li>
+<li><b>Quy trình:</b> quét các chart H4 trước, loại mã nằm dưới EMA; mã nằm trên thì chuyển M15/H1, chờ giá vòng lên và có nến đóng cửa trên EMA 34/89 rồi mới vào.</li>
+</ul>
+<div class="figs">
+<figure><img src="hinh/p041_1.jpg" alt="EOSBTC H4 giá trên EMA"><figcaption>Trang 41: EOSBTC H4. Giá nằm trên EMA 34/89 (EMA 89 là đường dày) nên xu thế tăng; chuyển sang M15 để xem điểm vào.</figcaption></figure>
+<figure><img src="hinh/p041_2.jpg" alt="EOSBTC M15 giá vượt lên trên EMA 34 và 89"><figcaption>Trang 41: EOSBTC M15. Giá vượt lên trên EMA 34/89 (vùng giá trị) thì mua; dừng lỗ ở khu vực mà giá nằm dưới EMA, nơi người dạy bảo đứng ngoài.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p042_1.jpg" alt="BTCUSD kịch bản giảm, H4 dưới EMA, M15 điểm bán khống"><figcaption>Trang 42: kịch bản giảm trên BTCUSD. H4 (phải) nằm dưới EMA; M15 (trái) chỉ canh bán khống khi giá hồi lên chạm EMA rồi quay xuống (các hộp cam).</figcaption></figure>
+<figure><img src="hinh/p042_2.jpg" alt="BTCUSD kịch bản tăng, H4 trên EMA, M15 bật lên trên EMA"><figcaption>Trang 42: kịch bản tăng. H4 (phải) trên EMA; M15 (trái) mua khi giá bật lên trên EMA 34–89; vùng SL dưới đáy.</figcaption></figure>
+</div>
+<div class="box warn"><b class="t">Nhận xét</b>
+<ul>
+<li>Quy trình từ trên xuống (lọc H4, vào ở khung nhỏ) là cốt lõi tốt nhất của cả hệ thống.</li>
+<li>“Hành vi giá” xuất hiện nhiều lần nhưng chỉ có một định nghĩa rõ: sau khi phá cản (kể cả phá EMA), giá có xu hướng quay về thử lại ngưỡng vừa phá rồi đi tiếp xu thế. Không có định nghĩa nào khác.</li>
+<li>“Xác suất chiến thắng &gt; 1” thực chất là tỷ lệ số lệnh thắng/thua &gt; 1 (từ 6/10 trở lên). Mục 3.3 giải thích vì sao nên theo dõi thêm RR.</li>
+</ul></div>
+
+<h3>2.7 Gom hàng và xả hàng (trang 43–56)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li><b>Dấu hiệu xả:</b> trên H1/H4 có phân kỳ, rồi các vùng kháng cự sau thấp hơn kháng cự trước và các hỗ trợ sau thấp hơn hỗ trợ trước. <b>Dấu hiệu gom:</b> hội tụ, kèm hỗ trợ sau cao hơn và kháng cự sau cao hơn. Cần ít nhất 2 điểm (2 đáy, 2 đỉnh). Nếu hội tụ mà đáy sau vẫn thấp hơn đáy trước thì không phải gom, và “múc vào rất dễ lỗ”.</li>
+<li>Vẫn phải chờ phá một kháng cự theo Dow rồi mới hành động. “Dow vẫn là nền tảng.”</li>
+<li>Giá phản ánh trung thực nhất. Tin tức chỉ dùng cho hai việc: đẩy giá (thường là tin đồn) hoặc xả hàng ở cuối sóng (lúc đó xuất hiện phân kỳ). Ví dụ XRP: tín hiệu gom từ ≈71, lên ≈100, rồi tin được niêm yết thì giảm sâu.</li>
+<li><b>Bài học bình quân giá (DCA):</b> không bình quân giá xuống ở xu thế giảm. Ví dụ vàng 1900 → 1500 “hỗ trợ mạnh, cả thiên hạ lao vào mua”, khi gãy thì các lệnh dừng lỗ kích hoạt hàng loạt và giá rơi tới ≈1048. Bình quân giá tăng (ốp thêm khi phá cản) có thể, nhưng cần tâm lý vững và chịu dừng lỗ liên tục.</li>
+<li>Đang giữ hàng mà Dow chuyển giảm thì cắt, rồi chờ dấu hiệu gom mới vào lại.</li>
+</ul>
+<div class="figs">
+<figure><img src="hinh/p044_1.jpg" alt="ADXBTC các kháng cự và hỗ trợ sau thấp dần: xả hàng"><figcaption>Trang 44: ADXBTC (xả hàng). Các kháng cự sau thấp hơn kháng cự trước, các hỗ trợ sau thấp hơn hỗ trợ trước, giá dưới EMA.</figcaption></figure>
+<figure><img src="hinh/p044_2.jpg" alt="Minh họa gom hàng với MACD hội tụ và đáy cao dần"><figcaption>Trang 44: minh họa gom hàng. MACD hội tụ (đáy sau cao hơn), hỗ trợ và kháng cự sau cao dần; sau đó giá bứt lên.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p046_1.jpg" alt="CMTBTC H4 đi lên dọc dải EMA, RSI đáy cao dần"><figcaption>Trang 46: CMTBTC H4. Giá đi lên dọc dải EMA 34 (ba đường close/high/low) và EMA 89 (đỏ); RSI lập đáy cao dần; các hộp là nhịp hồi về vùng giá trị. Học viên thấy giống mẫu gom hàng, giảng viên đồng ý.</figcaption></figure>
+<figure><img src="hinh/p050_2.jpg" alt="ETHBTC sau gom lên cao rồi đỉnh thấp dần, bị xả"><figcaption>Trang 50: ETHBTC. Sau pha gom, giá lên cao rồi đỉnh sau thấp dần kèm MACD yếu. Học viên nhận ra “gom xong xả luôn”, giảng viên xác nhận “đang bị xả”.</figcaption></figure>
+</div>
+<figure class="w40"><img src="hinh/p051_1.jpg" alt="QLCBTC H4 xả hàng kéo dài"><figcaption>Trang 51: QLCBTC H4. Xả kéo dài: kháng cự và hỗ trợ lần lượt thấp dần, giá luôn dưới EMA 34/89. Giảng viên: ai bình quân giá ở đây là “ngu người”.</figcaption></figure>
+<div class="box warn"><b class="t">Nhận xét</b>
+<ul>
+<li>Khái niệm “cá gom/xả” chỉ là suy diễn. Không ai chứng minh được ai đang mua hay bán. Điều tài liệu thực sự dạy là một <b>mô tả cấu trúc giá</b> (đáy cao dần và hội tụ so với đỉnh thấp dần và phân kỳ), dùng được mà không cần tin vào “cá”.</li>
+<li>Bài học DCA là phần rất đáng giá, nhưng nhớ đây là kinh nghiệm cá nhân của giảng viên.</li>
+<li>Ví dụ XRP và GNT được chọn khi đã biết giá chạy thế nào. Trang 70 có một trường hợp gom vỡ (BTC tháng 6/2018), xem mục 2.9.</li>
+</ul></div>
+
+<h3>2.8 Kế hoạch vốn và kỷ luật (trang 56–65)</h3>
+<h4>Tài liệu dạy gì</h4>
+<ul>
+<li><b>Chuẩn bị:</b> bản đồ (kế hoạch), công cụ (hệ thống và kiến thức), áo giáp (quản lý vốn và kỷ luật), dũng khí và kinh nghiệm (tâm lý).</li>
+<li><b>Quy trình mỗi sáng:</b> quét một loạt chart. Bật Dow và EMA ở H4, chuyển M15/H1 tìm điểm vào, vẽ trendline và Fibo. Dừng lỗ xa thì giảm khối lượng. Trước khi vào lệnh nghĩ tới kịch bản thua trước.</li>
+<li><b>Thua 2–3 lệnh liên tiếp trên một altcoin</b> thì coi là sideway: đứng ngoài nghỉ ngơi. Ghi nhật ký sau mỗi lần phá kỷ luật và cả những lệnh thắng.</li>
+<li><b>Ví dụ tài khoản 10.000$:</b> kỳ vọng 10%/tháng (1000$), chịu lỗ tối đa 5% (500$), tức RR 1:2. Một tháng 10 lệnh, mỗi lệnh dùng 10% vốn (1000$), thắng +100$, thua −50$. Nếu dừng lỗ quá xa thì giảm khối lượng, ví dụ dừng lỗ cách 10% thì vào 500$ để vẫn chỉ mất 50$.</li>
+<li>Chốt 50% khi có lãi rồi dời dừng lỗ về điểm vào; đặt cảnh báo giá thay vì nhìn chart liên tục; hạn mức lỗ/lãi trong ngày rồi nghỉ; tài khoản càng lớn thì % mỗi lệnh càng nhỏ; chưa chơi nổi crypto thì đừng sang forex.</li>
+</ul>
+
+<h4>Bảng 10 lệnh trong tài liệu (trang 58), đã tính lại</h4>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Thắng / thua</th><th class="num">Lãi gộp</th><th class="num">Lỗ gộp</th><th class="num">Ròng</th><th class="num">% vốn</th><th>Tài liệu đánh giá</th></tr></thead>
+<tbody>
+<tr><td>9 / 1</td><td class="num">+900</td><td class="num">−50</td><td class="num">+850</td><td class="num">8.5%</td><td>đạt chuẩn</td></tr>
+<tr><td>8 / 2</td><td class="num">+800</td><td class="num">−100</td><td class="num">+700</td><td class="num">7%</td><td>đạt chuẩn</td></tr>
+<tr><td>7 / 3</td><td class="num">+700</td><td class="num">−150</td><td class="num">+550</td><td class="num">5.5%</td><td>đạt chuẩn (mức thực tế kỳ vọng)</td></tr>
+<tr><td>6 / 4</td><td class="num">+600</td><td class="num">−200</td><td class="num">+400</td><td class="num">4%</td><td>đạt chuẩn (mức thực tế kỳ vọng)</td></tr>
+<tr><td>5 / 5</td><td class="num">+500</td><td class="num">−250</td><td class="num">+250</td><td class="num">2.5%</td><td>bỏ</td></tr>
+<tr><td>4 / 6</td><td class="num">+400</td><td class="num">−300</td><td class="num">+100</td><td class="num">1%</td><td>bỏ</td></tr>
+<tr><td>3 / 7</td><td class="num">+300</td><td class="num">−350</td><td class="num">−50</td><td class="num">−0.5%</td><td>bỏ</td></tr>
+<tr><td>2 / 8</td><td class="num">+200</td><td class="num">−400</td><td class="num">−200</td><td class="num">−2%</td><td>bỏ</td></tr>
+<tr><td>1 / 9</td><td class="num">+100</td><td class="num">−450</td><td class="num">−350</td><td class="num">−3.5%</td><td>bỏ</td></tr>
+<tr><td>0 / 10</td><td class="num">0</td><td class="num">−500</td><td class="num">−500</td><td class="num">−5%</td><td>bỏ (mức lỗ tối đa của tháng)</td></tr>
+</tbody>
+</table>
+</div>
+<div class="box note"><b class="t">Điều rút ra từ bảng (tính của tôi)</b>
+Với RR 1:2, hòa vốn nằm ở khoảng 3.3 lệnh thắng trên 10 (tức tỷ lệ thắng ≈33%). Bảng cho thấy 3 thắng thì lỗ 50$, 4 thắng thì lãi 100$. Công thức kỳ vọng mỗi lệnh (đơn vị R = mức lỗ 1 lệnh): <code>E = tỷ lệ thắng × RR − tỷ lệ thua × 1</code>. Ví dụ thắng 60%, RR 1:2: E = 0.6×2 − 0.4 = +0.8R mỗi lệnh, tương ứng 400$ ở 10 lệnh/tháng (trùng dòng 6/4 của bảng).</div>
+
+<h3>2.9 Các ví dụ cuối và tư duy (trang 66–76)</h3>
+<ul>
+<li><b>STEEM, NULS:</b> trọn bộ vùng mua + dừng lỗ + mục tiêu extension (xem hình dưới). <b>ETHBTC:</b> sau khi bám EMA 89 đi lên suốt mùa hè, chính chart này bị gãy EMA và được giảng viên vẽ kịch bản giảm.</li>
+<li><b>BTC tháng 6/2018:</b> giảng viên liên tục dùng trendline, vùng giá trị EMA và Fibo extension để báo kịch bản về 5.6k–5.8k. Học viên đưa ra kịch bản “hội tụ gom hàng” và tự thừa nhận “vỡ mô hình”. Giảng viên: chỉ cần áp dụng vùng giá trị EMA là thấy hiểu hàng.</li>
+<li><b>Elliott:</b> giảng viên vẽ sóng I–V cho BTC nhưng tự nói đã bỏ Elliott từ lâu, chỉ dùng EMA, Fibo, trend, vì tất cả chỉ là xác suất.</li>
+<li><b>Tư duy cuối:</b> chén thánh là kỷ luật; đừng đổi hệ thống liên tục; đừng cố bắt đỉnh bắt đáy; thị trường giảm là đứng ngoài. Trang 75–76 chép một đoạn nói về giai đoạn “không thành thạo một cách có ý thức”: người mới thử đủ chỉ báo, đổi hệ thống hằng ngày và đòi “chén thánh”.</li>
+</ul>
+<div class="figs">
+<figure><img src="hinh/p066_1.jpg" alt="STEEM với vùng múc, dừng lỗ và mục tiêu 1.618"><figcaption>Trang 66: STEEM. Vùng “múc” quanh EMA (≈0.00037), dừng lỗ ≈0.00033, mục tiêu 1.618 ≈0.000461. Giá lên đúng mốc rồi đảo chiều; giảng viên nói vẽ xong để đó, lâu lâu mở lại thấy giá chạy như kịch bản.</figcaption></figure>
+<figure><img src="hinh/p031_2.jpg" alt="ONTBTC kế hoạch: vùng mua, dừng lỗ, mục tiêu 1 và 2"><figcaption>Trang 31: ONTBTC, trọn bộ “MA + Fibo”. Vùng mua ≈0.00092–0.00094, dừng lỗ dưới ≈0.00082, mục tiêu 1 ≈0.0011 (1.618), mục tiêu 2 ≈0.00127 (2.618). Ước tính từ hình: RR khoảng 1:1.5 đến mục tiêu 1 và 1:3 đến mục tiêu 2, dừng lỗ cách khoảng 12%.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><img src="hinh/p070_1.jpg" alt="BTCUSDT D1 thủng trendline, về quanh extension 2.618"><figcaption>Trang 70: BTCUSDT D1. Sau khi thủng trendline hỗ trợ tăng, giá về ≈6700 quanh extension 2.618 (≈6832); giảng viên nói còn có thể về 5.6k–5.8k (quanh 3.618 ≈5854).</figcaption></figure>
+<figure><img src="hinh/p072_1.jpg" alt="BTC sóng Elliott và hai Fibo extension chồng nhau quanh 5.6k-5.7k"><figcaption>Trang 72: sóng Elliott của BTC và hai Fibo extension (sóng lớn và sóng nhỏ) chồng nhau quanh 5.6k–5.7k. Giảng viên dùng vùng trùng nhau làm mục tiêu và nói đây không phải nhịp hồi mà là cú giảm tiếp.</figcaption></figure>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2 id="p3">3. Đánh giá phản biện</h2>
+
+<h3>3.1 Điểm mạnh</h3>
+<ul>
+<li><b>Bộ công cụ gọn, một logic xuyên suốt</b> (Dow, EMA, Fibo, phân kỳ). Không chồng chất chỉ báo.</li>
+<li><b>Quy trình từ trên xuống:</b> H4 lọc, H1/M15 vào lệnh, luôn tránh đánh ngược xu thế.</li>
+<li><b>Quản trị rủi ro bằng con số:</b> dừng lỗ trước khi vào, giảm khối lượng khi dừng lỗ xa, dừng sau 3 lần dính dừng lỗ, chốt 50% rồi dời dừng lỗ về hòa vốn, hạn mức ngày/tháng, nhật ký, không bình quân giá xuống.</li>
+<li><b>Fibo được dùng hợp lý:</b> retracement để đo sức mạnh nhịp hồi, extension để chia phần chốt lời; không phải “chạm Fibo là mua”.</li>
+<li><b>Thừa nhận sai:</b> “mọi thứ là xác suất”, kể lại lần thua đau (Fibo năm 2013, bình quân giá vàng).</li>
+<li><b>Đòi kiểm nghiệm:</b> tối thiểu 6 tháng và ghi nhật ký.</li>
+</ul>
+
+<h3>3.2 Điểm yếu và rủi ro</h3>
+<ul>
+<li><span class="pill bad">Không có thống kê</span>Không có tỷ lệ thắng, drawdown hay số lệnh. Ví dụ đều chọn sau khi đã biết kết quả (thiên lệch hậu kiến, thiên lệch người sống sót).</li>
+<li><span class="pill bad">Quá nhiều mức Fibo</span>Từ 23.6 đến 461.8, giá lúc nào cũng gần một mức nào đó nên rất dễ “trúng” do ngẫu nhiên.</li>
+<li><span class="pill warn">Chủ quan</span>Xác định C1/C2, điểm xoay, râu nến đều do mắt người. Các bài sửa của giảng viên cho thấy học viên liên tục vẽ sai điểm neo.</li>
+<li><span class="pill warn">Lý do mang tính biểu tượng</span>Liên hệ 34/89 ↔ Elliott ↔ Fibonacci không phải bằng chứng rằng EMA 34/89 tốt hơn các chu kỳ khác.</li>
+<li><span class="pill warn">Bối cảnh hẹp</span>Crypto năm 2018, thị trường chuyển từ tăng sang giảm; nhiều ví dụ là cặp ALT/BTC. Phí, trượt giá, thanh khoản altcoin không được nhắc. Chưa thấy kiểm tra ở thị trường hoặc giai đoạn khác.</li>
+<li><span class="pill warn">Giọng quảng bá</span>Những câu như “ngày kiếm 100–200$ dễ thôi”, “thắng như chẻ tre” là lời chat, không phải kết quả đã kiểm chứng. Một lời khuyên liều (“thấy kèo sáng thì all-in”, trang 39) mâu thuẫn với chính kế hoạch vốn.</li>
+<li><span class="pill">Chi tiết bị hẹn</span>Dải 3 EMA close/high/low, giá nằm giữa hai EMA đều được hẹn giảng sau.</li>
+</ul>
+
+<h3>3.3 Chỗ mâu thuẫn hoặc mơ hồ cần chốt trước khi dùng</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vấn đề</th><th>Tài liệu nói gì</th><th>Cách tôi xử lý</th></tr></thead>
+<tbody>
+<tr><td>Hướng kéo Fibo retracement</td><td>Lời: C1 tăng kéo từ trên xuống, C1 giảm kéo từ dưới lên. Hình: kéo xuôi chiều xu thế (nhãn 0 ở đầu C1).</td><td>Dùng <b>độ hồi %</b> của C2 so với C1, không dùng nhãn. Bảng quy đổi ở phụ lục B.</td></tr>
+<tr><td>76.4 hay 78.6</td><td>Văn bản ghi 76.4; công cụ TradingView mặc định 78.6.</td><td>Chọn một mức và giữ nguyên khi kiểm chứng.</td></tr>
+<tr><td>“Xác suất chiến thắng &gt; 1”</td><td>Số lệnh thắng/thua &gt; 1 (từ 6/10) với RR ≥ 1:1; nhưng ở RR 1:2 chỉ cần thắng khoảng 4/10 là có lãi.</td><td>Theo dõi cả tỷ lệ thắng, RR trung bình và <b>kỳ vọng mỗi lệnh</b>, không chỉ một con số.</td></tr>
+<tr><td>“Không đánh ngược EMA H4” và “mua vùng 71 khi hội tụ”</td><td>Hai chế độ cùng tồn tại: theo xu hướng và bắt đảo chiều sớm.</td><td>Tách thành A/B (thuận EMA) và C (sớm: giảm khối lượng; hoặc chờ xác nhận).</td></tr>
+<tr><td>“Thấy kèo sáng thì all-in”</td><td>Mâu thuẫn với kế hoạch 10% vốn/lệnh và lỗ cố định 50$.</td><td>Luôn dùng quy tắc rủi ro cố định mỗi lệnh.</td></tr>
+<tr><td>Điểm vào: vùng giá trị EMA hay phá cản Dow</td><td>Cả hai đều được dạy, không nói khi nào chọn cái nào.</td><td>Coi là hai kịch bản riêng (A và B), ghi rõ kịch bản trong nhật ký.</td></tr>
+<tr><td>Chốt lời: % kế hoạch, extension hay RR</td><td>Cả ba được liệt kê.</td><td>Chọn trước khi vào lệnh, ưu tiên extension hoặc cản gần nhất, kiểm tra RR ≥ 1:1.</td></tr>
+<tr><td>Râu nến “quá dài”</td><td>Bỏ qua nếu quá dài (flash dump/pump), phân vân thì vẽ cả hai.</td><td>Định nghĩa “quá dài” bằng số (ví dụ bội số của ATR) trước khi kiểm chứng.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.4 Tài liệu không có</h3>
+<ul>
+<li><b>Mẫu nến</b> (đảo chiều, tiếp diễn) và cách đọc thân–râu. Từ “nến” chỉ dùng cho: nến đóng cửa xác nhận, bỏ râu bất thường, và tính đúng trên mọi khung.</li>
+<li><b>Khối lượng giao dịch</b> như một tín hiệu. Chữ “volume” trong tài liệu chỉ là khối lượng lệnh của bạn.</li>
+<li><b>Thống kê hoặc backtest</b> cho bất kỳ quy tắc nào.</li>
+<li><b>Đòn bẩy, ký quỹ.</b> Chỉ có lời cảnh báo ngắn về forex, không có hướng dẫn.</li>
+<li><b>Phí, trượt giá, thanh khoản</b> của altcoin.</li>
+</ul>
+<div class="box note">Nếu bạn muốn học đọc nến theo nghĩa mẫu nến, cần nguồn khác, và cũng phải kiểm chứng như mọi quy tắc khác.</div>
+
+<!-- ===================== 4 ===================== -->
+<h2 id="p4">4. Bộ chiến lược đọc biểu đồ</h2>
+<p>Những gì dưới đây là tổng hợp từ tài liệu, đã gom các quy tắc rải rác thành một bộ nhất quán. Chỗ nào tôi thêm hoặc làm rõ so với tài liệu, tôi ghi “ý của tôi”. Đây là khung để <b>đọc biểu đồ và lập kế hoạch</b>, không phải lời hứa sinh lời.</p>
+<div class="box note"><b class="t">Bản dành cho AI agent</b>Cùng nội dung này đã được viết lại thành bộ skill dạng Markdown (chín skill, có script tính toán, mẫu báo cáo và tình huống kiểm tra) trong thư mục <code>bo-skill-doc-bieu-do/</code> cạnh tệp này. Bắt đầu từ <code>bo-skill-doc-bieu-do/README.md</code>.</div>
+
+<div class="box note"><b class="t">Cách dùng nến trong bộ này (đúng như tài liệu)</b>
+<ul>
+<li><b>Xác nhận bằng nến đóng cửa:</b> vào lệnh khi nến khung vào lệnh đóng cửa trên cả EMA 34 và 89 (trang 40); nến ngày chỉ đóng cửa ở mức 0.5 nghĩa là phe bán chưa thắng (trang 6).</li>
+<li><b>Râu nến bất thường:</b> bỏ qua khi kéo Fibo nếu quá dài; phân vân thì vẽ cả hai (trang 21, 31).</li>
+<li><b>Điểm xoay Dow</b> lấy theo đỉnh/đáy của cây nến.</li>
+<li><b>Logic đúng trên mọi khung</b> (trang 9), nhưng đã chọn khung nào thì chỉ nhìn khung đó.</li>
+</ul></div>
+
+<h3>4.1 Quy trình 6 bước</h3>
+<ol>
+<li><b>Xác định trạng thái trên H4</b> (nền tảng N1): tăng, giảm hay không rõ. Chỉ được chọn một trong ba: chỉ tìm lệnh mua / chỉ tìm lệnh bán (hoặc đứng ngoài nếu giao dịch spot) / đứng ngoài.</li>
+<li><b>Kiểm tra khung vào (H1 hoặc M15):</b> giá phải cùng phía EMA 34/89 với H4. Ngược thì đứng ngoài.</li>
+<li><b>Chọn kịch bản vào lệnh:</b> A (vùng giá trị EMA), B (phá cản và test lại) hoặc C (gom hàng xác nhận). Dùng D (độ hồi) để quyết định có tin nhịp hồi hay không.</li>
+<li><b>Đặt dừng lỗ</b> ở hỗ trợ gần nhất, rồi tính khối lượng theo mức lỗ cố định (nền tảng N2). Dừng lỗ xa thì giảm khối lượng.</li>
+<li><b>Đặt chốt lời</b> theo E (Fibo extension) hoặc cản/đỉnh cũ. RR tối thiểu 1:1, ưu tiên 1:2. Chia phần: chốt 50% ở mục tiêu 1, dời dừng lỗ về điểm vào.</li>
+<li><b>Giám sát và kỷ luật:</b> cắt khi giá đi sai kịch bản (không đợi chạm hết dừng lỗ nếu kịch bản đã vỡ, trang 61); dừng sau 3 lần dính dừng lỗ; nhìn đèn cảnh báo F; ghi nhật ký.</li>
+</ol>
+
+<h3>4.2 Hai nền tảng (luôn áp dụng)</h3>
+
+<section class="card base">
+<h3>N1. Lọc xu hướng từ trên xuống (H4 → H1/M15)</h3>
+<p><span class="pill good">Nền tảng</span><span class="pill">Cơ sở: khá chắc, nhưng “đi ngang” cần định nghĩa bằng số</span></p>
+<dl>
+<dt>Cách đọc</dt><dd>
+<p><b>Tăng:</b> giá trên cả EMA 34 và 89, EMA dốc lên, đỉnh và đáy cao dần (Dow). <b>Giảm:</b> giá dưới cả hai, đỉnh và đáy thấp dần. <b>Không rõ:</b> EMA đi ngang, giá kẹt giữa hai EMA, hoặc cắt qua lại EMA liên tục.</p></dd>
+<dt>Hành động</dt><dd>
+<p>Tăng → chỉ tìm lệnh mua. Giảm → không mua (spot: đứng ngoài; thị trường cho bán khống: tìm lệnh bán theo gương của A). Không rõ → đứng ngoài. Giá nằm giữa EMA 34 và 89 → chờ giá lên hẳn trên EMA 89.</p></dd>
+<dt>Đa khung</dt><dd>
+<p>H4 là khung chính; M15 hoặc H1 là khung vào. Cả hai cùng phải ở một phía EMA 34/89. H4 trên EMA mà H1 dưới EMA → đứng ngoài, chờ nến H1 đóng cửa trở lại trên EMA.</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 37, 40–42; hình EOSBTC và BTCUSD ở mục 2.6.</p></dd>
+<dt>Ý của tôi</dt><dd><p>Tự định nghĩa trước “EMA đi ngang” (ví dụ độ lệch của EMA 89 trong N nến nhỏ hơn một ngưỡng) và “xu thế tăng” (đỉnh, đáy theo cỡ swing bao nhiêu), rồi giữ nguyên khi kiểm chứng.</p></dd>
+</dl>
+</section>
+
+<section class="card base">
+<h3>N2. Kế hoạch vốn và quy tắc đứng ngoài</h3>
+<p><span class="pill good">Nền tảng</span><span class="pill good">Cơ sở: chắc nhất trong tài liệu</span></p>
+<dl>
+<dt>Quy tắc số</dt><dd>
+<ul>
+<li>Trước khi vào lệnh: có điểm vào, dừng lỗ, chốt lời; RR tối thiểu 1:1, ưu tiên 1:2; nghĩ tới kịch bản thua và mức thua.</li>
+<li>Mức lỗ cố định mỗi lệnh. Ví dụ tài liệu: tài khoản 10.000$, lỗ 50$ mỗi lệnh (tức 0.5% vốn, do tôi quy đổi), lãi mục tiêu 100$; tối đa 10 lệnh/tháng; lỗ tối đa 5%/tháng.</li>
+<li><b>Khối lượng = mức lỗ ($) ÷ khoảng cách dừng lỗ (%).</b> Dừng lỗ xa 10% thì vào 500$ thay vì 1000$.</li>
+<li>Chốt 50% ở mục tiêu 1 rồi dời dừng lỗ về điểm vào.</li>
+<li>Hạn mức ngày (ví dụ thua hoặc thắng một mức đặt trước thì nghỉ); nhật ký sau mỗi lần phá kỷ luật.</li>
+</ul></dd>
+<dt>Đứng ngoài khi</dt><dd>
+<ul>
+<li>Dính dừng lỗ 3 lần liên tiếp trên một mã (hoặc thua 2–3 lệnh liên tiếp trên một altcoin): coi là sideway.</li>
+<li>Giá giữa EMA 34/89, EMA phẳng, H4 và khung vào ngược nhau.</li>
+<li>Xu thế giảm: không bình quân giá xuống; cắt khi Dow gãy, chờ dấu hiệu gom mới vào lại.</li>
+</ul></dd>
+<dt>Lưu ý</dt><dd><p>Lỗ tính theo đồng tiền bạn dùng để tính vốn (ví dụ ví dụ trang 35: vốn tính bằng USD thì cắt khi USD hụt 3%, dù cặp ALT/BTC chỉ lỗ 1%). Bỏ qua câu “thấy kèo sáng thì all-in” (trang 39): nó mâu thuẫn với chính các quy tắc trên.</p></dd>
+</dl>
+</section>
+
+<h3>4.3 Sáu chiến lược</h3>
+
+<section class="card">
+<h3>A. Vào lệnh tại “vùng giá trị” EMA 34/89</h3>
+<p><span class="pill">Theo xu hướng</span><span class="pill warn">Cơ sở: trung bình, chết khi đi ngang</span></p>
+<dl>
+<dt>Điều kiện</dt><dd><p>N1 báo Tăng (hoặc Giảm nếu có bán khống) trên H4; khung vào có nhịp hồi về EMA 34/89.</p></dd>
+<dt>Cách đọc</dt><dd><p>Giá lao xuống thủng EMA nhưng không giữ được đà giảm, đóng cửa lại phía trên EMA: phe mua giữ được vùng giá trị, khả năng tiếp tục tăng và phá đỉnh cũ. Chiều giảm làm gương.</p></dd>
+<dt>Vào lệnh</dt><dd><p>Khi nến khung vào đóng cửa trên cả EMA 34 và EMA 89 sau nhịp hồi.</p></dd>
+<dt>Dừng lỗ</dt><dd><p>Dưới hỗ trợ gần nhất (đáy nhịp hồi).</p></dd>
+<dt>Chốt lời</dt><dd><p>Theo E hoặc đỉnh cũ; RR tối thiểu 1:1.</p></dd>
+<dt>Vô hiệu khi</dt><dd><p>EMA phẳng, giá cắt EMA liên tục, hoặc đã dính 3 dừng lỗ liên tiếp. Không dùng giao cắt 34/89 làm tín hiệu.</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 24, 26, 41–42.</p></dd>
+</dl>
+</section>
+
+<section class="card">
+<h3>B. Phá cản theo Dow rồi mua/bán theo xu thế</h3>
+<p><span class="pill">Theo xu hướng</span><span class="pill warn">Cơ sở: trung bình</span></p>
+<dl>
+<dt>Điều kiện</dt><dd><p>Có C1 rõ, C2 điều chỉnh xong, giá phá đỉnh C1 trước đó (hoặc phá trendline giảm).</p></dd>
+<dt>Cách đọc</dt><dd><p>Sau khi phá cản, giá có xu hướng quay về thử lại ngưỡng vừa phá (hoặc EMA) rồi đi tiếp: đó là định nghĩa duy nhất rõ ràng của “hành vi giá” trong tài liệu.</p></dd>
+<dt>Vào lệnh</dt><dd><p>Tại ngưỡng cản cũ đã thành hỗ trợ hoặc vùng EMA khi nến đóng cửa giữ được. Vào ngay khi phá thì dừng lỗ sẽ xa: giảm khối lượng.</p></dd>
+<dt>Dừng lỗ</dt><dd><p>Dưới hỗ trợ gần nhất (đáy C2 hoặc vùng cản cũ).</p></dd>
+<dt>Chốt lời</dt><dd><p>Fibo extension (chiến lược E), chia phần.</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 17 (REQBTC), 31 (ONTBTC), 66 (STEEM), 67 (NULSBTC).</p></dd>
+<dt>Lưu ý</dt><dd><p>Kèo kiểu này phải giữ nhiều ngày (NULS: ít nhất 5 ngày), không hợp với lướt M1/M5.</p></dd>
+</dl>
+</section>
+
+<section class="card">
+<h3>C. Gom hàng xác nhận (đảo chiều sớm)</h3>
+<p><span class="pill warn">Rủi ro cao hơn</span><span class="pill warn">Cơ sở: thấp–trung bình</span></p>
+<dl>
+<dt>Điều kiện</dt><dd><p>Sau chuỗi giảm: trên H1/H4 có hội tụ (giá đáy mới, MACD đáy cao hơn) <b>và</b> ít nhất 2 đáy cao dần cùng 2 đỉnh cao dần. Đáy sau vẫn thấp hơn đáy trước thì không phải gom.</p></dd>
+<dt>Hành động</dt><dd>
+<p><b>Phiên bản an toàn:</b> đưa vào danh sách theo dõi; chỉ mua khi phá một kháng cự theo Dow và giá lên trên EMA 89 (đúng quy tắc không đánh ngược). <b>Phiên bản sớm</b> (như ví dụ XRP vùng 71): vào nhỏ, dừng lỗ dưới đáy cao dần gần nhất.</p></dd>
+<dt>Chốt lời</dt><dd><p>E hoặc kháng cự cũ.</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 44–46, 48–50.</p></dd>
+<dt>Cảnh báo</dt><dd><p>Hội tụ không bảo đảm giá tăng: WANBTC (trang 36) và kịch bản gom của BTC tháng 6/2018 (trang 70) đều vỡ.</p></dd>
+</dl>
+</section>
+
+<section class="card">
+<h3>D. Đo độ hồi bằng Fibo retracement (bộ lọc sức mạnh)</h3>
+<p><span class="pill">Bộ lọc</span><span class="pill warn">Cơ sở: trung bình, cần kiểm chứng</span></p>
+<dl>
+<dt>Điều kiện</dt><dd><p>Xác định được C1 bằng Dow, có điểm xoay rõ. Chưa thấy đỉnh/đáy rõ thì chưa vẽ.</p></dd>
+<dt>Cách đọc</dt><dd>
+<p>Đo C2 lấy lại bao nhiêu % quãng C1:</p>
+<ul>
+<li><b>≤ 50%:</b> nhịp hồi nông, xu thế C1 còn khỏe. Ưu tiên A hoặc B theo hướng C1.</li>
+<li><b>Từ trên 50% tới khoảng 76%:</b> hồi sâu, đà đi tiếp yếu. Giảm khối lượng hoặc đứng ngoài.</li>
+<li><b>Gần hết hoặc quá điểm đầu C1:</b> C2 có thể thành C1 mới. Không ra quyết định, chờ cấu trúc Dow mới.</li>
+</ul></dd>
+<dt>Nguyên tắc</dt><dd><p>Mức Fibo là vùng tranh chấp, không phải chỗ “múc”. Chờ nến đóng cửa xác nhận. Không chồng nhiều Fibo để tìm “cản mạnh”.</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 4–8 (hình ở mục 2.2). Bảng quy đổi nhãn ở phụ lục B.</p></dd>
+</dl>
+</section>
+
+<section class="card">
+<h3>E. Đặt mục tiêu và chốt lời bằng Fibo extension</h3>
+<p><span class="pill">Thoát lệnh</span><span class="pill warn">Cơ sở: dùng để chia phần thì ổn, đừng tin như điểm đảo chiều</span></p>
+<dl>
+<dt>Điều kiện vẽ</dt><dd><p>C1 hình thành → C2 điều chỉnh → giá <b>phá đỉnh C1</b>. Chỉ khi đó mới vẽ, và chỉ một lần cho cả chu kỳ (tại điểm xoay của sóng lớn).</p></dd>
+<dt>Cách vẽ</dt><dd><p>TradingView: <b>Trend-Based Fib Extension</b>. Ba điểm: đầu C1, cuối C1, cuối C2. Bỏ các mức 0.236, 0.382, 0.5, 0.786 cho đỡ rối.</p></dd>
+<dt>Mục tiêu</dt><dd><p>100%, 161.8%, 261.8% (hiếm khi tới 361.8–461.8). Ví dụ chia phần: 50% ở mục tiêu 1 rồi dời dừng lỗ về điểm vào; phần còn lại giữ tới mục tiêu 2.</p></dd>
+<dt>Kiểm tra</dt><dd><p>RR từ điểm vào tới mục tiêu 1 phải ≥ 1:1.</p></dd>
+<dt>Cảnh báo</dt><dd><p>Không dùng để bắt đảo chiều: giá có thể xuyên qua (NULS, trang 67). Hai Fibo (sóng lớn và sóng nhỏ) trùng nhau thì vùng đó nhạy hơn (BTC 5.6k–5.7k, trang 72).</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 11–16, 31, 66–67, 70, 72.</p></dd>
+</dl>
+</section>
+
+<section class="card">
+<h3>F. Đèn cảnh báo: phân kỳ/hội tụ và cấu trúc xả hàng</h3>
+<p><span class="pill">Cảnh báo</span><span class="pill warn">Cơ sở: trung bình, chỉ là cảnh báo</span></p>
+<dl>
+<dt>Phân kỳ</dt><dd><p>Giá đỉnh mới, MACD (trên 0) không có đỉnh mới trên H4 → đừng mua thêm dù giá phá cản; đang có lãi thì siết dừng lỗ hoặc chốt dần.</p></dd>
+<dt>Cấu trúc xả</dt><dd><p>Đỉnh sau thấp hơn đỉnh trước và đáy sau thấp hơn đáy trước, thường sau một pha phân kỳ → tránh mua; đang giữ hàng mà Dow gãy thì cắt.</p></dd>
+<dt>Hội tụ</dt><dd><p>Chỉ để theo dõi (chuyển sang C). Chưa phải lệnh mua.</p></dd>
+<dt>Nguyên tắc</dt><dd><p>Phân kỳ không có nghĩa giá sẽ giảm; hội tụ không có nghĩa giá sẽ tăng. Dow và EMA vẫn là nền tảng. MACD (12, 26, 9) hoặc RSI là đủ.</p></dd>
+<dt>Minh họa</dt><dd><p>Trang 32–36, 44, 50–51.</p></dd>
+</dl>
+</section>
+
+<h3>4.4 Bảng tình huống → hành động</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Tình huống</th><th>Làm gì</th><th>Trang</th></tr></thead>
+<tbody>
+<tr><td>H4 giá trên EMA 34/89 và khung vào cũng trên EMA</td><td>Tìm điểm vào theo A hoặc B</td><td>37, 40</td></tr>
+<tr><td>H4 trên EMA nhưng H1/M15 dưới EMA</td><td>Đứng ngoài; chờ nến khung nhỏ đóng cửa lại trên EMA 34/89</td><td>40</td></tr>
+<tr><td>H4 giá dưới EMA 34 và 89</td><td>Không mua. Spot: đứng ngoài, theo dõi dấu hiệu gom (C). Có bán khống: canh bán theo gương của A</td><td>23, 25, 40</td></tr>
+<tr><td>Giá nằm giữa EMA 34 và EMA 89</td><td>Chờ giá lên hẳn trên EMA 89</td><td>37</td></tr>
+<tr><td>EMA đi ngang, giá cắt EMA liên tục</td><td>Sideway: đứng ngoài</td><td>23</td></tr>
+<tr><td>Dính dừng lỗ 3 lần liên tiếp trên một mã</td><td>Coi là sideway: nghỉ, quan sát</td><td>25, 42, 57</td></tr>
+<tr><td>Giá phá đỉnh C1 sau nhịp C2</td><td>Kịch bản B; vẽ Fibo extension một lần; chia phần chốt lời</td><td>10, 15</td></tr>
+<tr><td>C2 hồi ≤ 50% quãng C1</td><td>Xu thế cũ còn khỏe; ưu tiên A/B cùng hướng C1</td><td>5–6</td></tr>
+<tr><td>C2 hồi từ trên 50% tới khoảng 76%</td><td>Xu thế cũ yếu; giảm khối lượng hoặc đứng ngoài</td><td>6</td></tr>
+<tr><td>C2 hồi gần hết hoặc qua điểm đầu C1</td><td>C2 có thể thành C1 mới; không quyết định, chờ cấu trúc Dow mới</td><td>8</td></tr>
+<tr><td>Phân kỳ MACD trên H4 sau đợt tăng</td><td>Không mua mới; siết dừng lỗ hoặc chốt dần; chờ Dow xác nhận đảo chiều</td><td>32–33, 55</td></tr>
+<tr><td>Hội tụ + ≥2 đáy cao dần + ≥2 đỉnh cao dần</td><td>Đưa vào danh sách theo dõi; mua khi phá một kháng cự (C)</td><td>45, 50</td></tr>
+<tr><td>Giá chạm mục tiêu Fibo extension</td><td>Chốt phần theo kế hoạch (ví dụ 50%), dời dừng lỗ về hòa vốn; không bắt đảo chiều</td><td>16, 18, 63</td></tr>
+<tr><td>Đang giữ hàng mà giá phá hỗ trợ (Dow gãy)</td><td>Cắt; chờ dấu hiệu gom mới vào lại; không bình quân giá xuống</td><td>52–54, 61</td></tr>
+<tr><td>Dừng lỗ quá xa</td><td>Giảm khối lượng cho vừa mức lỗ cố định</td><td>57, 59</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>4.5 Danh sách kiểm tra trước khi bấm lệnh</h3>
+<ol>
+<li>H4: giá trên hay dưới EMA 34 &amp; 89? Hướng lệnh có thuận không?</li>
+<li>Khung vào (H1/M15) có cùng phía EMA không?</li>
+<li>C1 và điểm xoay đã rõ chưa? C2 hồi bao nhiêu %?</li>
+<li>Kịch bản là A, B hay C? Đã có nến đóng cửa xác nhận chưa?</li>
+<li>Dừng lỗ ở hỗ trợ gần nhất; khoảng cách bao nhiêu %?</li>
+<li>Khối lượng = mức lỗ cố định ÷ khoảng cách dừng lỗ.</li>
+<li>Chốt lời ở đâu (extension hoặc cản)? RR ≥ 1:1, tốt hơn 1:2?</li>
+<li>Có phân kỳ ngược hướng trên H4 không?</li>
+<li>Nếu thua lệnh này, tôi mất bao nhiêu và tâm lý có ổn không?</li>
+<li>Mã này đã dính 3 dừng lỗ liên tiếp chưa? Đã chạm hạn mức ngày/tháng chưa? Nếu rồi thì không vào.</li>
+</ol>
+
+<!-- ===================== 5 ===================== -->
+<h2 id="p5">5. Cách kiểm chứng</h2>
+<p>Chính tài liệu đòi hệ thống phải được kiểm nghiệm tối thiểu 6 tháng và tuân thủ tuyệt đối. Gợi ý cách làm (phần đề xuất là ý của tôi):</p>
+<ol>
+<li><b>Chốt tham số trước và không đổi:</b> EMA 34/89 (nguồn close); khung H4 + H1 hoặc M15; cỡ swing xác định C1/C2; định nghĩa “EMA đi ngang”; định nghĩa “râu quá dài”; mức Fibo dùng (chọn 76.4 hay 78.6).</li>
+<li><b>Vẽ lại trên dữ liệu quá khứ</b> (đề xuất): mở 30–50 điểm ngẫu nhiên trên H4 của nhiều mã và nhiều giai đoạn (cả tăng, giảm, đi ngang), áp dụng quy trình và ghi kết quả giả định.</li>
+<li><b>Giao dịch thử nhỏ hoặc demo</b> trong ít nhất 3–6 tháng (tài liệu đòi 6 tháng), mỗi lệnh rủi ro rất nhỏ.</li>
+<li><b>Nhật ký mỗi lệnh:</b> ngày, mã, khung, kịch bản (A–F), điểm vào/dừng lỗ/chốt lời, RR dự kiến, khối lượng, lý do vào, kết quả, có phá kỷ luật không.</li>
+<li><b>Số liệu cần theo dõi theo từng kịch bản:</b> số lệnh, tỷ lệ thắng, RR trung bình, kỳ vọng mỗi lệnh, drawdown tối đa, số lần dừng lỗ liên tiếp dài nhất.</li>
+</ol>
+
+<!-- ===================== A ===================== -->
+<h2 id="pa">Phụ lục</h2>
+
+<h3>A. Các mức Fibonacci trong tài liệu</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Công cụ</th><th>Mức</th></tr></thead>
+<tbody>
+<tr><td>Retracement</td><td>0 – 23.6 – 38.2 – 50 – 61.8 – 76.4 (TradingView: 78.6) – 100</td></tr>
+<tr><td>Extension</td><td>61.8 – 100 – 161.8 – 261.8 – 361.8 – 461.8 (hay dùng nhất: 100, 161.8, 261.8)</td></tr>
+<tr><td>Dãy số</td><td>0 1 1 2 3 5 8 13 21 <b>34</b> 55 <b>89</b> 144 (34 và 89 là hai chu kỳ EMA)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>B. Quy đổi nhãn Fibo ↔ độ hồi</h3>
+<p>Quy ước “vẽ xuôi chiều xu thế” (nhãn 0 ở đầu C1, nhãn 1 ở cuối C1), như các hình ở trang 4, 5, 7. Khi đó <b>độ hồi = 1 − nhãn</b>.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Nhãn Fibo trên chart</th><th>Độ hồi của C2 so với C1</th><th>Cách đọc theo tài liệu</th></tr></thead>
+<tbody>
+<tr><td>0.786 (≈76.4)</td><td class="num">≈ 21–24%</td><td>Hồi rất yếu, phe còn lại áp đảo</td></tr>
+<tr><td>0.618</td><td class="num">38.2%</td><td>Hồi yếu (ví dụ BTC trang 4–5)</td></tr>
+<tr><td>0.5</td><td class="num">50%</td><td>Ranh giới cân bằng, “vùng quan trọng”</td></tr>
+<tr><td>0.382</td><td class="num">61.8%</td><td>Hồi sâu; đà tiếp theo của xu thế cũ không mạnh</td></tr>
+<tr><td>0.236</td><td class="num">76.4%</td><td>Rất sâu; C2 có thể thành C1</td></tr>
+<tr><td>0</td><td class="num">100%</td><td>Đã quay về điểm đầu C1: xu thế đổi</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Nếu vẽ ngược chiều (nhãn 0 ở cuối C1), nhãn chính là độ hồi và không cần đổi. Cách an toàn nhất là luôn ghi “độ hồi %” vào nhật ký.</p>
+
+<h3>C. Ví dụ tính khối lượng</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vốn</th><th>Mức lỗ chấp nhận</th><th>Dừng lỗ cách điểm vào</th><th>Khối lượng cần vào</th></tr></thead>
+<tbody>
+<tr><td class="num">10.000$</td><td class="num">50$ (0.5%)</td><td class="num">5%</td><td class="num">1.000$</td></tr>
+<tr><td class="num">10.000$</td><td class="num">50$ (0.5%)</td><td class="num">10%</td><td class="num">500$ (đúng ví dụ trang 59)</td></tr>
+<tr><td class="num">10.000$</td><td class="num">50$ (0.5%)</td><td class="num">12%</td><td class="num">≈ 417$</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>D. Thuật ngữ</h3>
+<ul>
+<li><b>C1 / C2:</b> xu thế cấp 1 (xu thế chính) / xu thế cấp 2 (nhịp điều chỉnh) theo lý thuyết Dow.</li>
+<li><b>Vùng giá trị (MA):</b> vùng quanh EMA mà giá hay quay về rồi tiếp tục xu thế.</li>
+<li><b>SL / TP:</b> dừng lỗ / chốt lời. <b>RR:</b> tỷ lệ lời trên lỗ dự kiến của một lệnh. <b>DCA:</b> bình quân giá.</li>
+<li><b>H4 / H1 / M15:</b> khung 4 giờ / 1 giờ / 15 phút.</li>
+</ul>
+
+<hr>
+<p class="small">Bản review này do Claude soạn dựa trên việc đọc tài liệu, nhằm mục đích học và tham khảo. Không phải lời khuyên đầu tư.</p>
+
+</main>
+</body>
+</html>

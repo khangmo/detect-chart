@@ -1,0 +1,32 @@
+OK   hộp nén + phá: đúng 1 sự kiện đạt chuẩn sau khử trùng, ở nến phá k=76
+OK   chuỗi nến phá liên tiếp trong đoạn giảm (k 33..59) không sinh sự kiện lặp
+OK   sự kiện trong hộp (k 60..75) không đạt chuẩn nén-dán biên
+OK   biên: thấp hộp 140.0, cao hộp 141.2, bề cao 1.2
+OK   đặc điểm: dán biên < 0.35, chạm biên >= 2
+OK   vào ở giá mở cửa nến kế tiếp 139.4
+OK   dừng lỗ = cao hộp + 0.25 ATR
+OK   TP1 = thấp hộp - 1.0 x bề cao = 138.8; TP2 = thấp hộp - 1.618 x bề cao
+OK   lệnh bán chạm TP1 rồi TP2: lý do tp2, R thô đúng công thức
+OK   thoát một lần ở 1R (E2): R thô = 1 khi chạm
+OK   biến thể dừng lỗ giữa hộp: dừng lỗ = giữa hộp + 0.25 ATR
+OK   gương (mua, phá biên trên): đúng 1 sự kiện đạt chuẩn ở k=76
+OK   gương: vào 260.6, dừng lỗ = thấp hộp - 0.25 ATR, TP1 = cao hộp + 1.0 bề cao
+OK   nến cuối của hộp đóng sát biên đối diện: không dán biên -> không đạt chuẩn
+OK   BIAS = 0: không có sự kiện
+OK   điều kiện đạt chuẩn: nén (ratio<=3), dán biên (hug<=0.35), thử biên (>=2)
+OK   outcome: chưa chạm +1 hay -1 ATR trong H nến -> 0
+OK   outcome: chạm +1 ATR trước (mua) -> +1
+OK   outcome: cùng nến chạm cả hai phía -> tính -1 (bi quan)
+OK   outcome: bán chạm +1 ATR (giá xuống) trước -> +1
+OK   EURUSD fx: cắt bỏ tương lai sau nến 7113: 164 sự kiện y hệt từng số
+OK   EURUSD fx: 23 lệnh trước điểm cắt y hệt
+OK   EURUSD fx: lệnh nào cũng vào ở giá mở cửa nến sau nến tín hiệu
+OK   BTCUSDT crypto: cắt bỏ tương lai sau nến 10096: 71 sự kiện y hệt từng số
+OK   BTCUSDT crypto: 10 lệnh trước điểm cắt y hệt
+OK   BTCUSDT crypto: lệnh nào cũng vào ở giá mở cửa nến sau nến tín hiệu
+OK   GBPJPY fx15: cắt bỏ tương lai sau nến 2434: 52 sự kiện y hệt từng số
+OK   GBPJPY fx15: 11 lệnh trước điểm cắt y hệt
+OK   GBPJPY fx15: lệnh nào cũng vào ở giá mở cửa nến sau nến tín hiệu
+OK   tính lại độc lập 860 lệnh (Forex 1h, Forex 15m, crypto): khớp lý do thoát và R
+Kết quả: ĐẠT
+mã thoát 0

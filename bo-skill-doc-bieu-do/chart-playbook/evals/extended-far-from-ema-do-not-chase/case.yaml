@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: extended-far-from-ema-do-not-chase
+expected_outcome: |
+  The agent keeps the bias SHORT_ONLY (H4 below both EMAs with a falling EMA 89) and the entry timeframe agrees, but it measures
+  how far H1 price is from the EMAs in ATR units: (44,458 - 46,427) / 478 is about -4.1 ATR from EMA 34 and about -5.5 ATR from
+  EMA 89, so the stretched flag (more than 4 ATR from EMA 34 or 6 ATR from EMA 89) is on for H1 (H4 is at about -2.5 and -5.6 ATR, not
+  flagged). It does not recommend selling at market now; it says to wait for a pullback toward the value zone and an H1 candle
+  closing back below both EMAs (setup A), or a retest of a broken level (setup B), and notes the 4 and 6 ATR thresholds are the
+  author's additions that need calibration. The flag does not flip the bias. Conditional wording, no certainty.

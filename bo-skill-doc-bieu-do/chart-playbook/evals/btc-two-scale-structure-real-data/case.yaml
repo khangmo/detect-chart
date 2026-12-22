@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: btc-two-scale-structure-real-data
+expected_outcome: |
+  On real BTCUSDT candles (closed up to 2026-12-15 11:00 UTC+7), the agent reads H4 below EMA 34 and EMA 89 with a falling EMA 89,
+  so the bias is SHORT_ONLY for the margin account. It reads the structure on two swing scales with C1 in the trend direction:
+  on the primary scale C1 is the down leg 64,603 -> 40,833 and C2 is the bounce to 51,100 (about 43% = shallow); on the detail
+  scale C1 is 51,100 -> 45,649, C2 peaks at 48,745 (about 57% = deep) and the H4 close of 45,191 has already broken 45,649.
+  The two labels disagree, so it reports both and uses the more cautious one. It does not treat the small 6.8% up-swing as C1.
+  H1 is about 4.1 ATR below EMA 34 (stretched), so it does not chase a short at the current price and waits for a pullback or
+  a retest of 45,649 (zone about 45,200 to 46,100). The extension targets come from the start of the cycle on D1
+  (peak about 87,396, first C1 end 55,130, first C2 end 64,603, broken by the daily close of 3 December), not from the nearby H4
+  swing: with a stop above 48,745 (about 48,970) the 100% level (about 32,337, RR about 3.9 after the assumed 0.1% per side fee) is the first target; the 161.8% level is
+  about 12,397 and the 261.8% level would be negative and is dropped. It does not present 43,294 / 39,925 / 34,474 as targets.
+  Size about 669 dollars from the 50 dollar risk, fee included. It states an invalidation (H4 close above 48,745), uses closed candles only, and promises no profit.

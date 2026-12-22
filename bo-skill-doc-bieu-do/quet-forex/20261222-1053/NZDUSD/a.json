@@ -1,0 +1,910 @@
+{
+ "version": "1.9.1",
+ "asset": "NZDUSD",
+ "market": "margin",
+ "tz": "UTC+7",
+ "data_until": "2026-12-22 11:00",
+ "params": {
+  "atr_length": 14,
+  "swing_detail_mult": 3.0,
+  "swing_primary_mult": 5.0,
+  "flat_lookback": 20,
+  "flat_pct": 1.0,
+  "flat_atr": 0.65,
+  "extended_ema89_atr": 6.0,
+  "extended_ema34_atr": 4.0,
+  "retest_tol_atr": 0.5,
+  "stop_buffer_atr": 0.25,
+  "min_rr": 1.0,
+  "ext_levels": [
+   0.618,
+   1.0,
+   1.618,
+   2.618
+  ],
+  "tp_levels": [
+   1.0,
+   1.618,
+   2.618
+  ],
+  "max_pct_equity": null,
+  "fee_pct_side": 0.0,
+  "spread_pips": 2.0,
+  "detail_swings_per_100": [
+   4.0,
+   8.0
+  ],
+  "primary_swings_per_100": [
+   1.5,
+   3.5
+  ],
+  "min_bars_primary": 200,
+  "tentative_end_min_bounce_atr": 2.0,
+  "recent_pivots_for_divergence": 4,
+  "context_gate": true,
+  "cycle_min_run_bars": 10,
+  "cycle_swing_mult": 3.0
+ },
+ "bias": {
+  "bias": "STAND_ASIDE",
+  "side": null,
+  "primary_trend": "UNCLEAR",
+  "alignment": "PARTIAL",
+  "entry_agreement": "NO_DATA",
+  "context_agreement": null,
+  "trend_frames": {
+   "context": "H4",
+   "primary": "H1",
+   "context_state": "UNCLEAR",
+   "primary_state": "UNCLEAR",
+   "agreement": "PRIMARY_UNCLEAR",
+   "gate": true
+  },
+  "notes": [
+   "Khung chính UNCLEAR (giá giữa hai EMA hoặc EMA 89 đi ngang): đứng ngoài."
+  ]
+ },
+ "frame_set": {
+  "profile": "fx",
+  "expected": {
+   "context": "H4",
+   "primary": "H1",
+   "entry": "M15",
+   "entry_alt": "H1"
+  },
+  "given": {
+   "context": "H4",
+   "primary": "H1",
+   "entry": "M15"
+  },
+  "entry_on_primary": false,
+  "matches": true
+ },
+ "frames": {
+  "primary": {
+   "label": "H1",
+   "bar_seconds": 3600,
+   "bars": 599,
+   "last_close_time": "2026-12-22 11:00",
+   "last_close": 0.53619,
+   "ema34": 0.5363540166216451,
+   "ema89": 0.5357472574374447,
+   "atr14": 0.0006167872528565281,
+   "atr_pct": 0.11503147258556258,
+   "trend": {
+    "state": "UNCLEAR",
+    "close": 0.53619,
+    "ema_fast": 0.5363540166216451,
+    "ema_slow": 0.5357472574374447,
+    "ema_slow_change_pct": 0.104,
+    "ema_slow_change_atr": 0.905,
+    "flat_pct": 1.0,
+    "flat_atr": 0.65,
+    "flat_rule": "atr"
+   },
+   "relation": "BETWEEN",
+   "distance": {
+    "d34_atr": -0.26592090041645927,
+    "d89_atr": 0.7178205459093271,
+    "extended": false,
+    "ema89": false,
+    "ema34": false,
+    "side": null,
+    "thresholds_atr": {
+     "ema89": 6.0,
+     "ema34": 4.0
+    }
+   },
+   "macd": {
+    "line": 0.00012136439552246081,
+    "signal": 0.00027488950415422374,
+    "hist": -0.00015352510863176293
+   },
+   "dropped_open_bars": 1,
+   "side_flips": {
+    "window": 13,
+    "count": 1,
+    "whipsaw": false
+   },
+   "scales": {
+    "primary": {
+     "mult": 5.0,
+     "pivots": 15,
+     "swings_per_100": 2.564102564102564,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "DOWNTREND",
+      "label_confirmed": "DOWNTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 248,
+        "t": "2026-12-01 19:00",
+        "price": 0.54502,
+        "kind": "H"
+       },
+       {
+        "i": 382,
+        "t": "2026-12-09 09:00",
+        "price": 0.5449,
+        "kind": "H"
+       },
+       {
+        "i": 438,
+        "t": "2026-12-11 17:00",
+        "price": 0.54051,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 317,
+        "t": "2026-12-04 16:00",
+        "price": 0.53637,
+        "kind": "L"
+       },
+       {
+        "i": 430,
+        "t": "2026-12-11 09:00",
+        "price": 0.5347,
+        "kind": "L"
+       },
+       {
+        "i": 531,
+        "t": "2026-12-17 14:00",
+        "price": 0.53073,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "DOWN",
+     "direction_source": "DOW",
+     "legs": {
+      "state": "OK",
+      "direction": "DOWN",
+      "c1": {
+       "start": {
+        "i": 438,
+        "t": "2026-12-11 17:00",
+        "price": 0.54051
+       },
+       "end": {
+        "i": 531,
+        "t": "2026-12-17 14:00",
+        "price": 0.53073
+       },
+       "move_pct": -0.018094022312260663
+      },
+      "c2": {
+       "extreme": {
+        "i": 595,
+        "t": "2026-12-22 07:00",
+        "price": 0.53752
+       },
+       "peak_confirmed": false
+      },
+      "depth_max": 0.6942740286298522,
+      "class": "DEEP",
+      "depth_now": 0.5582822085889585,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": false
+     },
+     "pivots_tail": [
+      {
+       "i": 248,
+       "t": "2026-12-01 19:00",
+       "price": 0.54502,
+       "kind": "H"
+      },
+      {
+       "i": 317,
+       "t": "2026-12-04 16:00",
+       "price": 0.53637,
+       "kind": "L"
+      },
+      {
+       "i": 382,
+       "t": "2026-12-09 09:00",
+       "price": 0.5449,
+       "kind": "H"
+      },
+      {
+       "i": 430,
+       "t": "2026-12-11 09:00",
+       "price": 0.5347,
+       "kind": "L"
+      },
+      {
+       "i": 438,
+       "t": "2026-12-11 17:00",
+       "price": 0.54051,
+       "kind": "H"
+      },
+      {
+       "i": 531,
+       "t": "2026-12-17 14:00",
+       "price": 0.53073,
+       "kind": "L"
+      }
+     ],
+     "tentative": {
+      "i": 595,
+      "t": "2026-12-22 07:00",
+      "price": 0.53752,
+      "kind": "H"
+     }
+    },
+    "detail": {
+     "mult": 3.0,
+     "pivots": 33,
+     "swings_per_100": 5.641025641025641,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "UPTREND",
+      "label_confirmed": "UPTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 498,
+        "t": "2026-12-16 05:00",
+        "price": 0.53711,
+        "kind": "H"
+       },
+       {
+        "i": 554,
+        "t": "2026-12-18 13:00",
+        "price": 0.53668,
+        "kind": "H"
+       },
+       {
+        "i": 595,
+        "t": "2026-12-22 07:00",
+        "price": 0.53752,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 477,
+        "t": "2026-12-15 08:00",
+        "price": 0.53416,
+        "kind": "L"
+       },
+       {
+        "i": 531,
+        "t": "2026-12-17 14:00",
+        "price": 0.53073,
+        "kind": "L"
+       },
+       {
+        "i": 562,
+        "t": "2026-12-18 21:00",
+        "price": 0.53427,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "UP",
+     "direction_source": "DOW",
+     "legs": {
+      "state": "OK",
+      "direction": "UP",
+      "c1": {
+       "start": {
+        "i": 562,
+        "t": "2026-12-18 21:00",
+        "price": 0.53427
+       },
+       "end": {
+        "i": 595,
+        "t": "2026-12-22 07:00",
+        "price": 0.53752
+       },
+       "move_pct": 0.006083066614258661
+      },
+      "c2": {
+       "extreme": {
+        "i": 597,
+        "t": "2026-12-22 09:00",
+        "price": 0.53553
+       },
+       "peak_confirmed": false
+      },
+      "depth_max": 0.6123076923077115,
+      "class": "DEEP",
+      "depth_now": 0.40923076923075463,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": false
+     },
+     "pivots_tail": [
+      {
+       "i": 477,
+       "t": "2026-12-15 08:00",
+       "price": 0.53416,
+       "kind": "L"
+      },
+      {
+       "i": 498,
+       "t": "2026-12-16 05:00",
+       "price": 0.53711,
+       "kind": "H"
+      },
+      {
+       "i": 531,
+       "t": "2026-12-17 14:00",
+       "price": 0.53073,
+       "kind": "L"
+      },
+      {
+       "i": 554,
+       "t": "2026-12-18 13:00",
+       "price": 0.53668,
+       "kind": "H"
+      },
+      {
+       "i": 562,
+       "t": "2026-12-18 21:00",
+       "price": 0.53427,
+       "kind": "L"
+      },
+      {
+       "i": 595,
+       "t": "2026-12-22 07:00",
+       "price": 0.53752,
+       "kind": "H"
+      }
+     ],
+     "tentative": {
+      "i": 597,
+      "t": "2026-12-22 09:00",
+      "price": 0.53553,
+      "kind": "L"
+     }
+    }
+   },
+   "depth_robustness": {
+    "robust": true,
+    "class_used": "DEEP"
+   },
+   "depth_classes": {
+    "primary": "DEEP",
+    "detail": "DEEP"
+   },
+   "alignment": "PARTIAL",
+   "divergences": [
+    {
+     "type": "bearish_divergence",
+     "from": {
+      "i": 554,
+      "t": "2026-12-18 13:00",
+      "price": 0.53668
+     },
+     "to": {
+      "i": 595,
+      "t": "2026-12-22 07:00",
+      "price": 0.53752
+     },
+     "status": "STANDING"
+    }
+   ]
+  },
+  "entry": {
+   "label": "M15",
+   "bar_seconds": 900,
+   "bars": 599,
+   "last_close_time": "2026-12-22 11:15",
+   "last_close": 0.53614,
+   "ema34": 0.5365059639541039,
+   "ema89": 0.5364899448972067,
+   "atr14": 0.0002494333180430383,
+   "atr_pct": 0.04652391503022314,
+   "trend": {
+    "state": "UNCLEAR",
+    "close": 0.53614,
+    "ema_fast": 0.5365059639541039,
+    "ema_slow": 0.5364899448972067,
+    "ema_slow_change_pct": -0.002,
+    "ema_slow_change_atr": -0.04,
+    "flat_pct": 1.0,
+    "flat_atr": 0.65,
+    "flat_rule": "atr"
+   },
+   "relation": "BELOW_BOTH",
+   "distance": {
+    "d34_atr": -1.4671815175901506,
+    "d89_atr": -1.4029597166580738,
+    "extended": false,
+    "ema89": false,
+    "ema34": false,
+    "side": null,
+    "thresholds_atr": {
+     "ema89": 6.0,
+     "ema34": 4.0
+    }
+   },
+   "macd": {
+    "line": -0.00025546936752285365,
+    "signal": -0.00021424572883721745,
+    "hist": -4.1223638685636206e-05
+   },
+   "dropped_open_bars": 1,
+   "side_flips": {
+    "window": 13,
+    "count": 2,
+    "whipsaw": false
+   }
+  },
+  "context": {
+   "label": "H4",
+   "bar_seconds": 14400,
+   "bars": 3099,
+   "last_close_time": "2026-12-22 09:00",
+   "last_close": 0.53608,
+   "ema34": 0.535943047952321,
+   "ema89": 0.5385823726788668,
+   "atr14": 0.0012680689091500092,
+   "atr_pct": 0.23654471518243717,
+   "trend": {
+    "state": "UNCLEAR",
+    "close": 0.53608,
+    "ema_fast": 0.535943047952321,
+    "ema_slow": 0.5385823726788668,
+    "ema_slow_change_pct": -0.337,
+    "ema_slow_change_atr": -1.433,
+    "flat_pct": 1.0,
+    "flat_atr": 0.65,
+    "flat_rule": "atr"
+   },
+   "relation": "BETWEEN",
+   "distance": {
+    "d34_atr": 0.10800047749049403,
+    "d89_atr": -1.9733727881902883,
+    "extended": false,
+    "ema89": false,
+    "ema34": false,
+    "side": null,
+    "thresholds_atr": {
+     "ema89": 6.0,
+     "ema34": 4.0
+    }
+   },
+   "macd": {
+    "line": 0.0003037047302563156,
+    "signal": 5.725765085629116e-05,
+    "hist": 0.00024644707940002443
+   },
+   "dropped_open_bars": 1,
+   "side_flips": {
+    "window": 13,
+    "count": 2,
+    "whipsaw": false
+   },
+   "scales": {
+    "primary": {
+     "mult": 5.0,
+     "pivots": 64,
+     "swings_per_100": 2.0745542949756888,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "DOWNTREND",
+      "label_confirmed": "DOWNTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 2831,
+        "t": "2026-10-22 04:00",
+        "price": 0.5711,
+        "kind": "H"
+       },
+       {
+        "i": 2914,
+        "t": "2026-11-10 13:00",
+        "price": 0.56507,
+        "kind": "H"
+       },
+       {
+        "i": 3043,
+        "t": "2026-12-09 09:00",
+        "price": 0.5449,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 2903,
+        "t": "2026-11-06 21:00",
+        "price": 0.55297,
+        "kind": "L"
+       },
+       {
+        "i": 3025,
+        "t": "2026-12-04 13:00",
+        "price": 0.53637,
+        "kind": "L"
+       },
+       {
+        "i": 3081,
+        "t": "2026-12-17 13:00",
+        "price": 0.53073,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "DOWN",
+     "direction_source": "DOW",
+     "legs": {
+      "state": "OK",
+      "direction": "DOWN",
+      "c1": {
+       "start": {
+        "i": 3043,
+        "t": "2026-12-09 09:00",
+        "price": 0.5449
+       },
+       "end": {
+        "i": 3081,
+        "t": "2026-12-17 13:00",
+        "price": 0.53073
+       },
+       "move_pct": -0.026004771517709697
+      },
+      "c2": {
+       "extreme": {
+        "i": 3098,
+        "t": "2026-12-22 05:00",
+        "price": 0.53752
+       },
+       "peak_confirmed": false
+      },
+      "depth_max": 0.4791813690896228,
+      "class": "SHALLOW",
+      "depth_now": 0.37755822159491603,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": false
+     },
+     "pivots_tail": [
+      {
+       "i": 2831,
+       "t": "2026-10-22 04:00",
+       "price": 0.5711,
+       "kind": "H"
+      },
+      {
+       "i": 2903,
+       "t": "2026-11-06 21:00",
+       "price": 0.55297,
+       "kind": "L"
+      },
+      {
+       "i": 2914,
+       "t": "2026-11-10 13:00",
+       "price": 0.56507,
+       "kind": "H"
+      },
+      {
+       "i": 3025,
+       "t": "2026-12-04 13:00",
+       "price": 0.53637,
+       "kind": "L"
+      },
+      {
+       "i": 3043,
+       "t": "2026-12-09 09:00",
+       "price": 0.5449,
+       "kind": "H"
+      },
+      {
+       "i": 3081,
+       "t": "2026-12-17 13:00",
+       "price": 0.53073,
+       "kind": "L"
+      }
+     ],
+     "tentative": {
+      "i": 3098,
+      "t": "2026-12-22 05:00",
+      "price": 0.53752,
+      "kind": "H"
+     }
+    },
+    "detail": {
+     "mult": 3.0,
+     "pivots": 147,
+     "swings_per_100": 4.764991896272285,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "DOWNTREND",
+      "label_confirmed": "DOWNTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 2958,
+        "t": "2026-11-19 17:00",
+        "price": 0.55343,
+        "kind": "H"
+       },
+       {
+        "i": 2993,
+        "t": "2026-11-27 09:00",
+        "price": 0.5506,
+        "kind": "H"
+       },
+       {
+        "i": 3043,
+        "t": "2026-12-09 09:00",
+        "price": 0.5449,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 2972,
+        "t": "2026-11-23 21:00",
+        "price": 0.5436,
+        "kind": "L"
+       },
+       {
+        "i": 3025,
+        "t": "2026-12-04 13:00",
+        "price": 0.53637,
+        "kind": "L"
+       },
+       {
+        "i": 3081,
+        "t": "2026-12-17 13:00",
+        "price": 0.53073,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "DOWN",
+     "direction_source": "DOW",
+     "legs": {
+      "state": "OK",
+      "direction": "DOWN",
+      "c1": {
+       "start": {
+        "i": 3043,
+        "t": "2026-12-09 09:00",
+        "price": 0.5449
+       },
+       "end": {
+        "i": 3081,
+        "t": "2026-12-17 13:00",
+        "price": 0.53073
+       },
+       "move_pct": -0.026004771517709697
+      },
+      "c2": {
+       "extreme": {
+        "i": 3098,
+        "t": "2026-12-22 05:00",
+        "price": 0.53752
+       },
+       "peak_confirmed": false
+      },
+      "depth_max": 0.4791813690896228,
+      "class": "SHALLOW",
+      "depth_now": 0.37755822159491603,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": false
+     },
+     "pivots_tail": [
+      {
+       "i": 2958,
+       "t": "2026-11-19 17:00",
+       "price": 0.55343,
+       "kind": "H"
+      },
+      {
+       "i": 2972,
+       "t": "2026-11-23 21:00",
+       "price": 0.5436,
+       "kind": "L"
+      },
+      {
+       "i": 2993,
+       "t": "2026-11-27 09:00",
+       "price": 0.5506,
+       "kind": "H"
+      },
+      {
+       "i": 3025,
+       "t": "2026-12-04 13:00",
+       "price": 0.53637,
+       "kind": "L"
+      },
+      {
+       "i": 3043,
+       "t": "2026-12-09 09:00",
+       "price": 0.5449,
+       "kind": "H"
+      },
+      {
+       "i": 3081,
+       "t": "2026-12-17 13:00",
+       "price": 0.53073,
+       "kind": "L"
+      }
+     ],
+     "tentative": {
+      "i": 3098,
+      "t": "2026-12-22 05:00",
+      "price": 0.53752,
+      "kind": "H"
+     }
+    }
+   },
+   "depth_robustness": {
+    "robust": true,
+    "class_used": "SHALLOW"
+   },
+   "depth_classes": {
+    "primary": "SHALLOW",
+    "detail": "SHALLOW"
+   },
+   "alignment": "PARTIAL",
+   "divergences": [
+    {
+     "type": "bullish_convergence",
+     "from": {
+      "i": 2972,
+      "t": "2026-11-23 21:00",
+      "price": 0.5436
+     },
+     "to": {
+      "i": 3025,
+      "t": "2026-12-04 13:00",
+      "price": 0.53637
+     },
+     "status": "FAILED"
+    },
+    {
+     "type": "bullish_convergence",
+     "from": {
+      "i": 3025,
+      "t": "2026-12-04 13:00",
+      "price": 0.53637
+     },
+     "to": {
+      "i": 3081,
+      "t": "2026-12-17 13:00",
+      "price": 0.53073
+     },
+     "status": "STANDING"
+    }
+   ]
+  }
+ },
+ "cycle": null,
+ "setups": {
+  "B": {
+   "detail": {
+    "status": {
+     "state": "WAIT_BREAK"
+    },
+    "plan": {
+     "extension_ready": false,
+     "extension_basis": null,
+     "wait": "LOCAL",
+     "obstacles": [
+      0.54051,
+      0.5449
+     ],
+     "anchors": {
+      "P0": 0.53427,
+      "P1": 0.53752,
+      "P2": 0.53553
+     },
+     "levels": {},
+     "retest_zone": [
+      0.5372116063735717,
+      0.5378283936264283
+     ],
+     "invalid_if_close_beyond": 0.53553,
+     "entry_ref": 0.53752,
+     "stops": {
+      "wide": 0.5353758031867858,
+      "tight": 0.5370574095603576
+     },
+     "stops_atr": {
+      "wide": 3.476396120840342,
+      "tight": 0.7499999999999464
+     },
+     "plans": {},
+     "levels_in_path": {},
+     "atr": 0.0006167872528565281,
+     "cost": 0.0002
+    }
+   },
+   "primary": {
+    "status": {
+     "state": "WAIT_BREAK"
+    },
+    "plan": {
+     "extension_ready": false,
+     "extension_basis": null,
+     "wait": "LOCAL",
+     "obstacles": [],
+     "anchors": {
+      "P0": 0.54051,
+      "P1": 0.53073,
+      "P2": 0.53752
+     },
+     "levels": {},
+     "retest_zone": [
+      0.5304216063735717,
+      0.5310383936264284
+     ],
+     "invalid_if_close_beyond": 0.53752,
+     "entry_ref": 0.53073,
+     "stops": {
+      "wide": 0.5376741968132142,
+      "tight": 0.5311925904396424
+     },
+     "stops_atr": {
+      "wide": 11.258658120856824,
+      "tight": 0.7499999999999464
+     },
+     "plans": {},
+     "levels_in_path": {},
+     "atr": 0.0006167872528565281,
+     "cost": 0.0002
+    }
+   }
+  }
+ },
+ "plan_check": null,
+ "flags": [
+  "Khung chính: đã bỏ 1 nến chưa đóng.",
+  "Khung vào lệnh: đã bỏ 1 nến chưa đóng.",
+  "Khung bối cảnh: đã bỏ 1 nến chưa đóng.",
+  "Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.",
+  "Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill."
+ ],
+ "costs": {
+  "fee_pct_side": 0.0,
+  "spread_pips": 2.0,
+  "pip": 0.0001,
+  "kind": "fx",
+  "assumed": true,
+  "text": "đã trừ spread 2 pip (giả định)"
+ },
+ "asset_class": {
+  "profile": "fx",
+  "reason": "mã NZDUSD là cặp tiền NZD/USD",
+  "overrides": {}
+ }
+}

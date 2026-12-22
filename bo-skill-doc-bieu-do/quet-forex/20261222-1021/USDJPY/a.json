@@ -1,0 +1,868 @@
+{
+ "version": "1.9.1",
+ "asset": "USDJPY",
+ "market": "margin",
+ "tz": "UTC+7",
+ "data_until": "2026-12-22 10:00",
+ "params": {
+  "atr_length": 14,
+  "swing_detail_mult": 3.0,
+  "swing_primary_mult": 5.0,
+  "flat_lookback": 20,
+  "flat_pct": 1.0,
+  "flat_atr": 0.65,
+  "extended_ema89_atr": 6.0,
+  "extended_ema34_atr": 4.0,
+  "retest_tol_atr": 0.5,
+  "stop_buffer_atr": 0.25,
+  "min_rr": 1.0,
+  "ext_levels": [
+   0.618,
+   1.0,
+   1.618,
+   2.618
+  ],
+  "tp_levels": [
+   1.0,
+   1.618,
+   2.618
+  ],
+  "max_pct_equity": null,
+  "fee_pct_side": 0.0,
+  "spread_pips": 2.0,
+  "detail_swings_per_100": [
+   4.0,
+   8.0
+  ],
+  "primary_swings_per_100": [
+   1.5,
+   3.5
+  ],
+  "min_bars_primary": 200,
+  "tentative_end_min_bounce_atr": 2.0,
+  "recent_pivots_for_divergence": 4,
+  "context_gate": true,
+  "cycle_min_run_bars": 10,
+  "cycle_swing_mult": 3.0
+ },
+ "bias": {
+  "bias": "STAND_ASIDE",
+  "side": null,
+  "primary_trend": "UNCLEAR",
+  "alignment": "PARTIAL",
+  "entry_agreement": "NO_DATA",
+  "context_agreement": null,
+  "trend_frames": {
+   "context": "H4",
+   "primary": "H1",
+   "context_state": "UP",
+   "primary_state": "UNCLEAR",
+   "agreement": "PRIMARY_UNCLEAR",
+   "gate": true
+  },
+  "notes": [
+   "Khung chính UNCLEAR (giá giữa hai EMA hoặc EMA 89 đi ngang): đứng ngoài. Giá nằm cùng phía cả hai EMA nhưng EMA 89 chỉ đổi -0.00% (-0.00 ATR) trong 20 nến, dưới ngưỡng phẳng 0.65 ATR."
+  ]
+ },
+ "frame_set": {
+  "profile": "fx",
+  "expected": {
+   "context": "H4",
+   "primary": "H1",
+   "entry": "M15",
+   "entry_alt": "H1"
+  },
+  "given": {
+   "context": "H4",
+   "primary": "H1",
+   "entry": "M15"
+  },
+  "entry_on_primary": false,
+  "matches": true
+ },
+ "frames": {
+  "primary": {
+   "label": "H1",
+   "bar_seconds": 3600,
+   "bars": 599,
+   "last_close_time": "2026-12-22 10:00",
+   "last_close": 161.758,
+   "ema34": 161.66561363306565,
+   "ema89": 161.664484975799,
+   "atr14": 0.14057825787460346,
+   "atr_pct": 0.08690652572027563,
+   "trend": {
+    "state": "UNCLEAR",
+    "close": 161.758,
+    "ema_fast": 161.66561363306565,
+    "ema_slow": 161.664484975799,
+    "ema_slow_change_pct": -0.0,
+    "ema_slow_change_atr": -0.004,
+    "flat_pct": 1.0,
+    "flat_atr": 0.65,
+    "flat_rule": "atr"
+   },
+   "relation": "ABOVE_BOTH",
+   "distance": {
+    "d34_atr": 0.657188162174924,
+    "d89_atr": 0.6652168380434239,
+    "extended": false,
+    "ema89": false,
+    "ema34": false,
+    "side": null,
+    "thresholds_atr": {
+     "ema89": 6.0,
+     "ema34": 4.0
+    }
+   },
+   "macd": {
+    "line": 0.026012013690007052,
+    "signal": 0.019076232683964484,
+    "hist": 0.006935781006042568
+   },
+   "dropped_open_bars": 1,
+   "side_flips": {
+    "window": 13,
+    "count": 6,
+    "whipsaw": true
+   },
+   "scales": {
+    "primary": {
+     "mult": 5.0,
+     "pivots": 11,
+     "swings_per_100": 1.8803418803418803,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "UPTREND",
+      "label_confirmed": "UPTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 325,
+        "t": "2026-12-04 18:00",
+        "price": 161.166,
+        "kind": "H"
+       },
+       {
+        "i": 403,
+        "t": "2026-12-10 02:00",
+        "price": 161.682,
+        "kind": "H"
+       },
+       {
+        "i": 519,
+        "t": "2026-12-17 00:00",
+        "price": 162.264,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 360,
+        "t": "2026-12-08 07:00",
+        "price": 160.142,
+        "kind": "L"
+       },
+       {
+        "i": 409,
+        "t": "2026-12-10 08:00",
+        "price": 160.73,
+        "kind": "L"
+       },
+       {
+        "i": 556,
+        "t": "2026-12-18 13:00",
+        "price": 160.774,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "UP",
+     "direction_source": "DOW",
+     "legs": {
+      "state": "OK",
+      "direction": "UP",
+      "c1": {
+       "start": {
+        "i": 556,
+        "t": "2026-12-18 13:00",
+        "price": 160.774
+       },
+       "end": {
+        "i": 578,
+        "t": "2026-12-21 13:00",
+        "price": 161.934
+       },
+       "move_pct": 0.00721509696841527
+      },
+      "c2": {
+       "extreme": {
+        "i": 583,
+        "t": "2026-12-21 18:00",
+        "price": 161.41
+       },
+       "peak_confirmed": false
+      },
+      "depth_max": 0.4517241379310366,
+      "class": "SHALLOW",
+      "depth_now": 0.15172413793102435,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": true
+     },
+     "pivots_tail": [
+      {
+       "i": 325,
+       "t": "2026-12-04 18:00",
+       "price": 161.166,
+       "kind": "H"
+      },
+      {
+       "i": 360,
+       "t": "2026-12-08 07:00",
+       "price": 160.142,
+       "kind": "L"
+      },
+      {
+       "i": 403,
+       "t": "2026-12-10 02:00",
+       "price": 161.682,
+       "kind": "H"
+      },
+      {
+       "i": 409,
+       "t": "2026-12-10 08:00",
+       "price": 160.73,
+       "kind": "L"
+      },
+      {
+       "i": 519,
+       "t": "2026-12-17 00:00",
+       "price": 162.264,
+       "kind": "H"
+      },
+      {
+       "i": 556,
+       "t": "2026-12-18 13:00",
+       "price": 160.774,
+       "kind": "L"
+      }
+     ],
+     "tentative": {
+      "i": 578,
+      "t": "2026-12-21 13:00",
+      "price": 161.934,
+      "kind": "H"
+     }
+    },
+    "detail": {
+     "mult": 3.0,
+     "pivots": 29,
+     "swings_per_100": 4.957264957264957,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "RANGE",
+      "label_confirmed": "RANGE",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 519,
+        "t": "2026-12-17 00:00",
+        "price": 162.264,
+        "kind": "H"
+       },
+       {
+        "i": 542,
+        "t": "2026-12-17 23:00",
+        "price": 161.666,
+        "kind": "H"
+       },
+       {
+        "i": 578,
+        "t": "2026-12-21 13:00",
+        "price": 161.934,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 496,
+        "t": "2026-12-16 01:00",
+        "price": 161.661,
+        "kind": "L"
+       },
+       {
+        "i": 538,
+        "t": "2026-12-17 19:00",
+        "price": 161.04,
+        "kind": "L"
+       },
+       {
+        "i": 556,
+        "t": "2026-12-18 13:00",
+        "price": 160.774,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": null,
+     "direction_source": null,
+     "legs": {
+      "state": "NO_DIRECTION"
+     },
+     "pivots_tail": [
+      {
+       "i": 496,
+       "t": "2026-12-16 01:00",
+       "price": 161.661,
+       "kind": "L"
+      },
+      {
+       "i": 519,
+       "t": "2026-12-17 00:00",
+       "price": 162.264,
+       "kind": "H"
+      },
+      {
+       "i": 538,
+       "t": "2026-12-17 19:00",
+       "price": 161.04,
+       "kind": "L"
+      },
+      {
+       "i": 542,
+       "t": "2026-12-17 23:00",
+       "price": 161.666,
+       "kind": "H"
+      },
+      {
+       "i": 556,
+       "t": "2026-12-18 13:00",
+       "price": 160.774,
+       "kind": "L"
+      },
+      {
+       "i": 578,
+       "t": "2026-12-21 13:00",
+       "price": 161.934,
+       "kind": "H"
+      }
+     ],
+     "tentative": {
+      "i": 583,
+      "t": "2026-12-21 18:00",
+      "price": 161.41,
+      "kind": "L"
+     }
+    }
+   },
+   "depth_robustness": {
+    "robust": true,
+    "class_used": "SHALLOW"
+   },
+   "depth_classes": {
+    "primary": "SHALLOW"
+   },
+   "alignment": "PARTIAL",
+   "divergences": [
+    {
+     "type": "bullish_convergence",
+     "from": {
+      "i": 538,
+      "t": "2026-12-17 19:00",
+      "price": 161.04
+     },
+     "to": {
+      "i": 556,
+      "t": "2026-12-18 13:00",
+      "price": 160.774
+     },
+     "status": "STANDING"
+    }
+   ]
+  },
+  "entry": {
+   "label": "M15",
+   "bar_seconds": 900,
+   "bars": 599,
+   "last_close_time": "2026-12-22 10:15",
+   "last_close": 161.727,
+   "ema34": 161.69879420685695,
+   "ema89": 161.67337693576508,
+   "atr14": 0.06858000180960402,
+   "atr_pct": 0.04240479438164563,
+   "trend": {
+    "state": "UNCLEAR",
+    "close": 161.727,
+    "ema_fast": 161.69879420685695,
+    "ema_slow": 161.67337693576508,
+    "ema_slow_change_pct": 0.013,
+    "ema_slow_change_atr": 0.303,
+    "flat_pct": 1.0,
+    "flat_atr": 0.65,
+    "flat_rule": "atr"
+   },
+   "relation": "ABOVE_BOTH",
+   "distance": {
+    "d34_atr": 0.41128306209972465,
+    "d89_atr": 0.7819052613004925,
+    "extended": false,
+    "ema89": false,
+    "ema34": false,
+    "side": null,
+    "thresholds_atr": {
+     "ema89": 6.0,
+     "ema34": 4.0
+    }
+   },
+   "macd": {
+    "line": 0.018891826593630867,
+    "signal": 0.01716703259116789,
+    "hist": 0.001724794002462976
+   },
+   "dropped_open_bars": 1,
+   "side_flips": {
+    "window": 13,
+    "count": 2,
+    "whipsaw": false
+   }
+  },
+  "context": {
+   "label": "H4",
+   "bar_seconds": 14400,
+   "bars": 3021,
+   "last_close_time": "2026-12-22 09:00",
+   "last_close": 161.759,
+   "ema34": 161.61144674752765,
+   "ema89": 161.14113974112465,
+   "atr14": 0.3081942866405554,
+   "atr_pct": 0.19052682486943875,
+   "trend": {
+    "state": "UP",
+    "close": 161.759,
+    "ema_fast": 161.61144674752765,
+    "ema_slow": 161.14113974112465,
+    "ema_slow_change_pct": 0.176,
+    "ema_slow_change_atr": 0.922,
+    "flat_pct": 1.0,
+    "flat_atr": 0.65,
+    "flat_rule": "atr"
+   },
+   "relation": "ABOVE_BOTH",
+   "distance": {
+    "d34_atr": 0.47876699493921854,
+    "d89_atr": 2.004775187789074,
+    "extended": false,
+    "ema89": false,
+    "ema34": false,
+    "side": null,
+    "thresholds_atr": {
+     "ema89": 6.0,
+     "ema34": 4.0
+    }
+   },
+   "macd": {
+    "line": 0.012579702500460144,
+    "signal": 0.00723608920324808,
+    "hist": 0.005343613297212064
+   },
+   "dropped_open_bars": 1,
+   "side_flips": {
+    "window": 13,
+    "count": 5,
+    "whipsaw": true
+   },
+   "scales": {
+    "primary": {
+     "mult": 5.0,
+     "pivots": 58,
+     "swings_per_100": 1.9288327236448288,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "UPTREND",
+      "label_confirmed": "UPTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 2728,
+        "t": "2026-10-14 20:00",
+        "price": 158.95,
+        "kind": "H"
+       },
+       {
+        "i": 2859,
+        "t": "2026-11-13 13:00",
+        "price": 160.188,
+        "kind": "H"
+       },
+       {
+        "i": 3000,
+        "t": "2026-12-16 21:00",
+        "price": 162.264,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 2664,
+        "t": "2026-09-30 08:00",
+        "price": 156.37,
+        "kind": "L"
+       },
+       {
+        "i": 2766,
+        "t": "2026-10-23 04:00",
+        "price": 156.072,
+        "kind": "L"
+       },
+       {
+        "i": 2892,
+        "t": "2026-11-21 01:00",
+        "price": 158.408,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "UP",
+     "direction_source": "EMA",
+     "legs": {
+      "state": "OK",
+      "direction": "UP",
+      "c1": {
+       "start": {
+        "i": 2892,
+        "t": "2026-11-21 01:00",
+        "price": 158.408
+       },
+       "end": {
+        "i": 3000,
+        "t": "2026-12-16 21:00",
+        "price": 162.264
+       },
+       "move_pct": 0.024342204939144636
+      },
+      "c2": {
+       "extreme": {
+        "i": 3010,
+        "t": "2026-12-18 13:00",
+        "price": 160.774
+       },
+       "peak_confirmed": false
+      },
+      "depth_max": 0.3864107883817428,
+      "class": "SHALLOW",
+      "depth_now": 0.13096473029046185,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": true
+     },
+     "pivots_tail": [
+      {
+       "i": 2642,
+       "t": "2026-09-24 20:00",
+       "price": 159.036,
+       "kind": "H"
+      },
+      {
+       "i": 2664,
+       "t": "2026-09-30 08:00",
+       "price": 156.37,
+       "kind": "L"
+      },
+      {
+       "i": 2728,
+       "t": "2026-10-14 20:00",
+       "price": 158.95,
+       "kind": "H"
+      },
+      {
+       "i": 2766,
+       "t": "2026-10-23 04:00",
+       "price": 156.072,
+       "kind": "L"
+      },
+      {
+       "i": 2859,
+       "t": "2026-11-13 13:00",
+       "price": 160.188,
+       "kind": "H"
+      },
+      {
+       "i": 2892,
+       "t": "2026-11-21 01:00",
+       "price": 158.408,
+       "kind": "L"
+      }
+     ],
+     "tentative": {
+      "i": 3000,
+      "t": "2026-12-16 21:00",
+      "price": 162.264,
+      "kind": "H"
+     }
+    },
+    "detail": {
+     "mult": 3.0,
+     "pivots": 149,
+     "swings_per_100": 4.955104755570336,
+     "swings_in_target": true,
+     "sequence": {
+      "label": "UPTREND",
+      "label_confirmed": "UPTREND",
+      "provisional": false,
+      "highs": [
+       {
+        "i": 2884,
+        "t": "2026-11-19 17:00",
+        "price": 159.97,
+        "kind": "H"
+       },
+       {
+        "i": 2939,
+        "t": "2026-12-02 17:00",
+        "price": 161.478,
+        "kind": "H"
+       },
+       {
+        "i": 3000,
+        "t": "2026-12-16 21:00",
+        "price": 162.264,
+        "kind": "H"
+       }
+      ],
+      "lows": [
+       {
+        "i": 2892,
+        "t": "2026-11-21 01:00",
+        "price": 158.408,
+        "kind": "L"
+       },
+       {
+        "i": 2960,
+        "t": "2026-12-08 05:00",
+        "price": 160.142,
+        "kind": "L"
+       },
+       {
+        "i": 3010,
+        "t": "2026-12-18 13:00",
+        "price": 160.774,
+        "kind": "L"
+       }
+      ]
+     },
+     "direction": "UP",
+     "direction_source": "EMA",
+     "legs": {
+      "state": "OK",
+      "direction": "UP",
+      "c1": {
+       "start": {
+        "i": 2960,
+        "t": "2026-12-08 05:00",
+        "price": 160.142
+       },
+       "end": {
+        "i": 3000,
+        "t": "2026-12-16 21:00",
+        "price": 162.264
+       },
+       "move_pct": 0.013250739968278242
+      },
+      "c2": {
+       "extreme": {
+        "i": 3010,
+        "t": "2026-12-18 13:00",
+        "price": 160.774
+       },
+       "peak_confirmed": true
+      },
+      "depth_max": 0.7021677662582465,
+      "class": "DEEP",
+      "depth_now": 0.23798303487277123,
+      "beyond_c1_end_now": false,
+      "broken_by_close": false,
+      "break": null,
+      "c2_exceeds_c1": false,
+      "c1_end_provisional": false
+     },
+     "pivots_tail": [
+      {
+       "i": 2884,
+       "t": "2026-11-19 17:00",
+       "price": 159.97,
+       "kind": "H"
+      },
+      {
+       "i": 2892,
+       "t": "2026-11-21 01:00",
+       "price": 158.408,
+       "kind": "L"
+      },
+      {
+       "i": 2939,
+       "t": "2026-12-02 17:00",
+       "price": 161.478,
+       "kind": "H"
+      },
+      {
+       "i": 2960,
+       "t": "2026-12-08 05:00",
+       "price": 160.142,
+       "kind": "L"
+      },
+      {
+       "i": 3000,
+       "t": "2026-12-16 21:00",
+       "price": 162.264,
+       "kind": "H"
+      },
+      {
+       "i": 3010,
+       "t": "2026-12-18 13:00",
+       "price": 160.774,
+       "kind": "L"
+      }
+     ],
+     "tentative": {
+      "i": 3016,
+      "t": "2026-12-21 13:00",
+      "price": 161.934,
+      "kind": "H"
+     }
+    }
+   },
+   "depth_robustness": {
+    "robust": false,
+    "class_used": "DEEP"
+   },
+   "depth_classes": {
+    "primary": "SHALLOW",
+    "detail": "DEEP"
+   },
+   "alignment": "AGREE",
+   "divergences": [
+    {
+     "type": "bearish_divergence",
+     "from": {
+      "i": 2939,
+      "t": "2026-12-02 17:00",
+      "price": 161.478
+     },
+     "to": {
+      "i": 3000,
+      "t": "2026-12-16 21:00",
+      "price": 162.264
+     },
+     "status": "STANDING"
+    }
+   ]
+  }
+ },
+ "cycle": {
+  "state": "CONFIRMED",
+  "direction": "UP",
+  "frame": "H4",
+  "role": "context",
+  "truncated": false,
+  "p0": {
+   "i": 2566,
+   "t": "2026-09-08 08:00",
+   "price": 152.881
+  },
+  "p1": {
+   "i": 2642,
+   "t": "2026-09-24 20:00",
+   "price": 159.036
+  },
+  "p2": {
+   "i": 2766,
+   "t": "2026-10-23 04:00",
+   "price": 156.072
+  },
+  "break": {
+   "i": 2848,
+   "t": "2026-11-11 17:00",
+   "price": 159.553
+  },
+  "levels": {
+   "0.618": 159.87579,
+   "1.0": 162.227,
+   "1.618": 166.03079,
+   "2.618": 172.18579
+  },
+  "reached": [
+   "0.618",
+   "1.0"
+  ]
+ },
+ "setups": {
+  "B": {
+   "detail": {
+    "state": "NO_DIRECTION"
+   },
+   "primary": {
+    "status": {
+     "state": "WAIT_BREAK"
+    },
+    "plan": {
+     "extension_ready": false,
+     "extension_basis": null,
+     "wait": "LOCAL",
+     "obstacles": [
+      162.264
+     ],
+     "anchors": {
+      "P0": 160.774,
+      "P1": 161.934,
+      "P2": 161.41
+     },
+     "levels": {},
+     "retest_zone": [
+      161.8637108710627,
+      162.0042891289373
+     ],
+     "invalid_if_close_beyond": 161.41,
+     "entry_ref": 161.934,
+     "stops": {
+      "wide": 161.37485543553134,
+      "tight": 161.82856630659404
+     },
+     "stops_atr": {
+      "wide": 3.977461187258508,
+      "tight": 0.7500000000000265
+     },
+     "plans": {},
+     "levels_in_path": {},
+     "atr": 0.14057825787460346,
+     "cost": 0.02
+    }
+   }
+  }
+ },
+ "plan_check": null,
+ "flags": [
+  "Khung chính: đã bỏ 1 nến chưa đóng.",
+  "Khung vào lệnh: đã bỏ 1 nến chưa đóng.",
+  "Khung bối cảnh: đã bỏ 1 nến chưa đóng.",
+  "Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.",
+  "Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill."
+ ],
+ "costs": {
+  "fee_pct_side": 0.0,
+  "spread_pips": 2.0,
+  "pip": 0.01,
+  "kind": "fx",
+  "assumed": true,
+  "text": "đã trừ spread 2 pip (giả định)"
+ },
+ "asset_class": {
+  "profile": "fx",
+  "reason": "mã USDJPY là cặp tiền USD/JPY",
+  "overrides": {}
+ }
+}

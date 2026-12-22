@@ -1,0 +1,73 @@
+# AUDNZD · nến ĐÃ ĐÓNG đến 2026-12-22 10:00 (UTC+7) · H4 bối cảnh · H1 chính · M15 vào lệnh · thị trường: margin
+hồ sơ tham số: fx (mã AUDNZD là cặp tiền AUD/NZD) · EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến · không đặt trần % vốn/lệnh
+phí: RR và khối lượng đã trừ spread 2 pip (giả định) (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)
+BIAS = LONG_ONLY  (EMA khung chính: UP; EMA so với chuỗi đỉnh-đáy: PARTIAL; khung vào: AGREE; bối cảnh: UNCLEAR)
+xu hướng chính (bối cảnh + chính): MỚI MỘT KHUNG XÁC NHẬN (H4 UNCLEAR + H1 UP): khung bối cảnh chưa rõ hướng
+  - EMA có hướng nhưng chuỗi đỉnh-đáy ở thang chính chưa đồng nhất (PARTIAL): thận trọng, đọc kỹ thang chi tiết trước khi tin hướng này.
+  - Khung bối cảnh H4 chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang): xu hướng chính mới được một khung (H1) xác nhận, thận trọng hơn.
+
+== H1 (khung chính) · 599 nến · nến cuối đóng 2026-12-22 10:00 ==
+giá 1.2107 · EMA34 1.2083 · EMA89 1.2072 (0.081%/20 nến = +0.65 ATR) · ATR14 0.0014886362 (0.12%) · vị trí: ABOVE_BOTH · EMA: UP
+khoảng cách: EMA34 +1.6 ATR · EMA89 +2.4 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 7.7565614e-05 · line 0.00048672522 · signal 0.00040915961
+-- thang chính (5×ATR · 6 điểm xoay, 1.0/100 nến) --
+  cấu trúc Dow: RANGE · hướng dùng: UP (nguồn EMA)
+  đỉnh: 1.2266 → 1.2192 → 1.2295 · đáy: 1.2083 → 1.2021 → 1.1973 · đang chạy: đỉnh tạm 1.2111
+  C1 (tăng 2.3%): 2026-11-25 17:00 1.2021 → 2026-12-04 08:00 1.2295
+  C2: cực trị 2026-12-16 05:00 1.1973 (đỉnh C2 đã xác nhận); độ hồi tối đa 117.6% → REVERSAL_RISK; hiện tại 68.7%
+  C2 vượt cả điểm đầu C1: C2 có thể đã thành C1 mới, không dùng setup B.
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 1.2295)
+-- thang chi tiết (3×ATR · 18 điểm xoay, 3.1/100 nến) --
+  cấu trúc Dow: UPTREND (tạm thời; chỉ tính điểm đã xác nhận là RANGE) · hướng dùng: UP (nguồn EMA)
+  đỉnh: 1.2180 → 1.2108 → 1.2111 · đáy: 1.2108 → 1.1973 → 1.2065 · đang chạy: đỉnh tạm 1.2111
+  C1 (tăng 1.1%): 2026-12-16 05:00 1.1973 → 2026-12-21 15:00 1.2108
+  C2: cực trị 2026-12-22 05:00 1.2065 (đỉnh C2 đã xác nhận); độ hồi tối đa 32.0% → SHALLOW; hiện tại 1.0%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 1.2108)
+độ hồi hai thang: chính REVERSAL_RISK, chi tiết SHALLOW → KHÁC NHAU, dùng nhãn thận trọng REVERSAL_RISK
+phân kỳ/hội tụ MACD (thang chi tiết, 4 điểm xoay gần nhất): không có
+
+== M15 (khung vào lệnh) · 599 nến · nến cuối đóng 2026-12-22 10:15 ==
+giá 1.2105 · EMA34 1.2092 · EMA89 1.2087 (0.024%/20 nến = +0.29 ATR) · ATR14 0.00096754658 (0.08%) · vị trí: ABOVE_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 +1.4 ATR · EMA89 +1.9 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+giá đổi phía so với hai EMA 4 lần trong 13 nến đóng cửa cuối → dấu hiệu đi ngang quanh EMA [DOC tr.23, 25]: chưa phải lúc vào lệnh theo EMA, cân nhắc đứng ngoài (cờ này chỉ để biết, không đổi BIAS)
+MACD hist 0.00022763566 · line 0.0004746399 · signal 0.00024700424
+
+== H4 (bối cảnh, cùng khung chính đọc xu hướng chính) · 3099 nến · nến cuối đóng 2026-12-22 09:00 ==
+giá 1.2097 · EMA34 1.2072 · EMA89 1.2109 (-0.184%/20 nến = -0.79 ATR) · ATR14 0.002826294 (0.23%) · vị trí: BETWEEN · EMA: UNCLEAR
+khoảng cách: EMA34 +0.9 ATR · EMA89 -0.4 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 0.00053998214 · line 0.00074392601 · signal 0.00020394387
+-- thang chính (5×ATR · 36 điểm xoay, 1.2/100 nến) --
+  cấu trúc Dow: DOWNTREND · hướng dùng: DOWN (nguồn DOW)
+  đỉnh: 1.2494 → 1.2602 → 1.2295 · đáy: 1.2266 → 1.2021 → 1.1973 · đang chạy: đáy tạm 1.1973
+  C1 (giảm 2.6%): 2026-12-04 05:00 1.2295 → 2026-12-16 05:00 1.1973 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-21 13:00 1.2108 (C2 còn đang chạy); độ hồi tối đa 42.0% → SHALLOW; hiện tại 38.4%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa dưới 1.1973)
+-- thang chi tiết (3×ATR · 106 điểm xoay, 3.4/100 nến) --
+  cấu trúc Dow: RANGE · hướng dùng: None (nguồn None)
+  đỉnh: 1.2602 → 1.2192 → 1.2295 · đáy: 1.2083 → 1.2021 → 1.1973 · đang chạy: đỉnh tạm 1.2108
+  C1/C2: NO_DIRECTION (không xác định được)
+độ hồi hai thang: chính SHALLOW → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-11-23 21:00 1.2192 → 2026-12-04 05:00 1.2295 [STANDING]
+
+== Chu kỳ tăng trên khung H4: neo Fibo extension (vẽ một lần từ đầu chu kỳ) ==
+  P0 đáy chu kỳ 1.1973 (2026-12-16 05:00)
+  C1 đầu chu kỳ chưa hoàn tất (giá chưa hồi ngược đủ 3 ATR): chưa kéo extension.
+
+== Setup ==
+A (vùng giá trị EMA, khung vào, hướng LONG): WAIT_PULLBACK (đã ở cùng phía xu thế 8 nến liên tiếp, chưa có nhịp hồi về EMA)
+B thang chi tiết: WAIT_BREAK
+  neo P0 1.1973 · P1 1.2108 · P2 1.2065 · vô hiệu nếu đóng cửa vượt 1.2065
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 1.2108 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+B thang chính: INVALID_C2_EXCEEDS_C1
+
+== Cờ và giả định ==
+- Khung chính: đã bỏ 1 nến chưa đóng.
+- Khung vào lệnh: đã bỏ 1 nến chưa đóng.
+- Khung bối cảnh: đã bỏ 1 nến chưa đóng.
+- Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.
+- Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.
+- Thang chính (khung H1): 1.0 điểm xoay/100 nến, ngoài khoảng 1.5-3.5; cân nhắc chỉnh hệ số ATR.
+- Thang chi tiết (khung H1): 3.1 điểm xoay/100 nến, ngoài khoảng 4.0-8.0; cân nhắc chỉnh hệ số ATR.
+- Độ hồi hai thang cho nhãn khác nhau: chính=REVERSAL_RISK, chi tiết=SHALLOW → dùng nhãn thận trọng REVERSAL_RISK.
+
+Tham số [ADD] đã dùng (hồ sơ fx): thang chi tiết 3×ATR, thang chính 5×ATR, EMA phẳng <0.65 ATR/20 nến, quá xa EMA > 6 ATR (EMA89) hoặc > 4 ATR (EMA34), dung sai test lại 0.5 ATR, đệm dừng lỗ 0.25 ATR, không đặt trần % vốn/lệnh, RR đã trừ spread 2 pip (giả định). Kế hoạch minh họa, không phải lời khuyên đầu tư.

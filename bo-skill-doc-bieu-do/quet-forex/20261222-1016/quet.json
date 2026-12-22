@@ -1,0 +1,729 @@
+{
+ "version": "1.9.1",
+ "meta": {
+  "data_until": "2026-12-22 10:15",
+  "tz": "UTC+7",
+  "market": "margin",
+  "stale": 0,
+  "spread_text": "2 pip mặc định khứ hồi",
+  "generated": "2026-12-22 10:19"
+ },
+ "rows": [
+  {
+   "pair": "GBPNZD",
+   "name": "GBP/NZD*",
+   "stage": "NEAR",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h giảm · 1h giảm → đồng thuận",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "PULLED_BACK",
+     "stage": "NEAR",
+     "text": "A: đang hồi 4 nến (cực trị 2.38214); chờ một nến 15m đóng cửa dưới cả hai EMA (EMA34 2.38016, EMA89 2.38177); hủy nếu đóng cửa trên đỉnh swing 2.38585",
+     "plan": null
+    },
+    {
+     "setup": "B",
+     "state": "BROKEN",
+     "stage": "WATCH",
+     "text": "B: đã phá 2.38787 (33 nến trước); chờ giá quay lại vùng test 2.38649–2.38925 rồi một nến 1h đóng cửa giữ dưới 2.38787",
+     "plan": null
+    }
+   ],
+   "blockers": [],
+   "warnings": [
+    "giá đổi phía so với hai EMA 3 lần trong 13 nến ở khung 15m: dấu hiệu đi ngang quanh EMA, cân nhắc đứng ngoài"
+   ],
+   "reason": "",
+   "waiting": "A: đang hồi 4 nến (cực trị 2.38214); chờ một nến 15m đóng cửa dưới cả hai EMA (EMA34 2.38016, EMA89 2.38177); hủy nếu đóng cửa trên đỉnh swing 2.38585 · B: đã phá 2.38787 (33 nến trước); chờ giá quay lại vùng test 2.38649–2.38925 rồi một nến 1h đóng cửa giữ dưới 2.38787",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "dù nến kích hoạt đóng cửa ngay tại mốc EMA (điểm vào tốt nhất có thể) cũng không có phương án dừng lỗ nào nằm đúng phía, từ 1 ATR khung chính và cho RR ≥ 1 sau phí, hoặc điểm cuối C1 đã bị vượt mà chưa có mức extension",
+   "price": 2.38099,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A+B · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\GBPNZD\\a.json",
+    "report": "quet-forex/20261222-1016\\GBPNZD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\GBPNZD"
+   }
+  },
+  {
+   "pair": "USDCAD",
+   "name": "USD/CAD",
+   "stage": "WATCH",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h chưa rõ · 1h giảm → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "WAIT_PULLBACK",
+     "stage": "WATCH",
+     "text": "A: giá đã ở cùng phía xu thế 47 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.43794, EMA89 1.43931) rồi một nến 15m đóng cửa lại phía xu thế",
+     "plan": null
+    }
+   ],
+   "blockers": [
+    "C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới"
+   ],
+   "warnings": [
+    "khung bối cảnh 4h chưa rõ hướng: xu hướng chính mới một khung xác nhận",
+    "EMA có hướng nhưng chuỗi đỉnh-đáy ở thang chính chưa đồng nhất (PARTIAL): thận trọng"
+   ],
+   "reason": "",
+   "waiting": "A: giá đã ở cùng phía xu thế 47 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.43794, EMA89 1.43931) rồi một nến 15m đóng cửa lại phía xu thế · hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "price": 1.43777,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\USDCAD\\a.json",
+    "report": "quet-forex/20261222-1016\\USDCAD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\USDCAD"
+   }
+  },
+  {
+   "pair": "EURCAD",
+   "name": "EUR/CAD*",
+   "stage": "WATCH",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h giảm · 1h giảm → đồng thuận",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "WAIT_PULLBACK",
+     "stage": "WATCH",
+     "text": "A: giá đã ở cùng phía xu thế 39 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.53787, EMA89 1.53944) rồi một nến 15m đóng cửa lại phía xu thế",
+     "plan": null
+    },
+    {
+     "setup": "B",
+     "state": "TRIGGER",
+     "stage": "BLOCKED",
+     "text": "B: nến 1h vừa đóng cửa kích hoạt (cách đây 20 phút) nhưng không vào được: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+     "plan": null
+    }
+   ],
+   "blockers": [
+    "C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới"
+   ],
+   "warnings": [],
+   "reason": "",
+   "waiting": "A: giá đã ở cùng phía xu thế 39 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.53787, EMA89 1.53944) rồi một nến 15m đóng cửa lại phía xu thế · B: nến 1h vừa đóng cửa kích hoạt (cách đây 20 phút) nhưng không vào được: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới · hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "price": 1.53646,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A+B · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURCAD\\a.json",
+    "report": "quet-forex/20261222-1016\\EURCAD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURCAD"
+   }
+  },
+  {
+   "pair": "EURCHF",
+   "name": "EUR/CHF*",
+   "stage": "WATCH",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h chưa rõ · 1h giảm → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "WAIT_PULLBACK",
+     "stage": "WATCH",
+     "text": "A: giá đã ở cùng phía xu thế 45 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 0.92661, EMA89 0.92704) rồi một nến 15m đóng cửa lại phía xu thế",
+     "plan": null
+    },
+    {
+     "setup": "B",
+     "state": "BROKEN",
+     "stage": "WATCH",
+     "text": "B: đã phá 0.92900 (35 nến trước); chờ giá quay lại vùng test 0.92851–0.92949 rồi một nến 1h đóng cửa giữ dưới 0.92900",
+     "plan": null
+    }
+   ],
+   "blockers": [
+    "C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới"
+   ],
+   "warnings": [
+    "khung bối cảnh 4h chưa rõ hướng: xu hướng chính mới một khung xác nhận",
+    "EMA có hướng nhưng chuỗi đỉnh-đáy ở thang chính chưa đồng nhất (PARTIAL): thận trọng"
+   ],
+   "reason": "",
+   "waiting": "A: giá đã ở cùng phía xu thế 45 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 0.92661, EMA89 0.92704) rồi một nến 15m đóng cửa lại phía xu thế · B: đã phá 0.92900 (35 nến trước); chờ giá quay lại vùng test 0.92851–0.92949 rồi một nến 1h đóng cửa giữ dưới 0.92900 · hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "price": 0.92617,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A+B · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURCHF\\a.json",
+    "report": "quet-forex/20261222-1016\\EURCHF\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURCHF"
+   }
+  },
+  {
+   "pair": "GBPAUD",
+   "name": "GBP/AUD*",
+   "stage": "WATCH",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h chưa rõ · 1h giảm → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "WAIT_PULLBACK",
+     "stage": "WATCH",
+     "text": "A: giá đã ở cùng phía xu thế 42 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.96818, EMA89 1.97040) rồi một nến 15m đóng cửa lại phía xu thế",
+     "plan": null
+    }
+   ],
+   "blockers": [
+    "C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới"
+   ],
+   "warnings": [
+    "khung bối cảnh 4h chưa rõ hướng: xu hướng chính mới một khung xác nhận",
+    "EMA có hướng nhưng chuỗi đỉnh-đáy ở thang chính chưa đồng nhất (PARTIAL): thận trọng"
+   ],
+   "reason": "",
+   "waiting": "A: giá đã ở cùng phía xu thế 42 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.96818, EMA89 1.97040) rồi một nến 15m đóng cửa lại phía xu thế · hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "hiện đang bị chặn bởi: C2 hồi quá 76.4% quãng C1 (rủi ro đảo chiều): chưa ra quyết định, chờ cấu trúc Dow mới",
+   "price": 1.96691,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\GBPAUD\\a.json",
+    "report": "quet-forex/20261222-1016\\GBPAUD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\GBPAUD"
+   }
+  },
+  {
+   "pair": "GBPCAD",
+   "name": "GBP/CAD*",
+   "stage": "WATCH",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h giảm · 1h giảm → đồng thuận",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "WAIT_PULLBACK",
+     "stage": "WATCH",
+     "text": "A: giá đã ở cùng phía xu thế 42 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.83591, EMA89 1.83855) rồi một nến 15m đóng cửa lại phía xu thế",
+     "plan": null
+    },
+    {
+     "setup": "B",
+     "state": "BROKEN",
+     "stage": "WATCH",
+     "text": "B: đã phá 1.83860 (10 nến trước); chờ giá quay lại vùng test 1.83765–1.83955 rồi một nến 1h đóng cửa giữ dưới 1.83860",
+     "plan": null
+    }
+   ],
+   "blockers": [
+    "giá quá xa EMA ở khung 15m (EMA34 -2.9 ATR, EMA89 -6.2 ATR): không đuổi, chờ hồi về vùng giá trị"
+   ],
+   "warnings": [
+    "giá đổi phía so với hai EMA 3 lần trong 13 nến ở khung 1h: dấu hiệu đi ngang quanh EMA, cân nhắc đứng ngoài"
+   ],
+   "reason": "",
+   "waiting": "A: giá đã ở cùng phía xu thế 42 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.83591, EMA89 1.83855) rồi một nến 15m đóng cửa lại phía xu thế · B: đã phá 1.83860 (10 nến trước); chờ giá quay lại vùng test 1.83765–1.83955 rồi một nến 1h đóng cửa giữ dưới 1.83860 · hiện đang bị chặn bởi: giá quá xa EMA ở khung 15m (EMA34 -2.9 ATR, EMA89 -6.2 ATR): không đuổi, chờ hồi về vùng giá trị",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "hiện đang bị chặn bởi: giá quá xa EMA ở khung 15m (EMA34 -2.9 ATR, EMA89 -6.2 ATR): không đuổi, chờ hồi về vùng giá trị",
+   "price": 1.83357,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A+B · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\GBPCAD\\a.json",
+    "report": "quet-forex/20261222-1016\\GBPCAD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\GBPCAD"
+   }
+  },
+  {
+   "pair": "GBPCHF",
+   "name": "GBP/CHF*",
+   "stage": "WATCH",
+   "bias": "SHORT_ONLY",
+   "side": "SHORT",
+   "trend": "4h chưa rõ · 1h giảm → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [
+    {
+     "setup": "A",
+     "state": "WAIT_PULLBACK",
+     "stage": "WATCH",
+     "text": "A: giá đã ở cùng phía xu thế 46 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.10615, EMA89 1.10713) rồi một nến 15m đóng cửa lại phía xu thế",
+     "plan": null
+    },
+    {
+     "setup": "B",
+     "state": "INVALID",
+     "stage": null,
+     "text": "B đã hủy: phá hụt: đóng cửa lùi quá vùng test lại; chờ cấu trúc mới",
+     "plan": null
+    }
+   ],
+   "blockers": [],
+   "warnings": [
+    "khung bối cảnh 4h chưa rõ hướng: xu hướng chính mới một khung xác nhận"
+   ],
+   "reason": "",
+   "waiting": "A: giá đã ở cùng phía xu thế 46 nến liên tiếp, chưa hồi về EMA; chờ giá hồi về vùng hai EMA (EMA34 1.10615, EMA89 1.10713) rồi một nến 15m đóng cửa lại phía xu thế",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "dù giá hồi về EMA rồi nến kích hoạt đóng cửa ngay tại mốc EMA (điểm vào tốt nhất có thể) cũng không có phương án dừng lỗ nào nằm đúng phía, từ 1 ATR khung chính và cho RR ≥ 1 sau phí (dừng lỗ sát chưa biết vì chưa có nhịp hồi), hoặc điểm cuối C1 đã bị vượt mà chưa có mức extension",
+   "price": 1.10531,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: SHORT_ONLY · A · CHỜ",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\GBPCHF\\a.json",
+    "report": "quet-forex/20261222-1016\\GBPCHF\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\GBPCHF"
+   }
+  },
+  {
+   "pair": "EURUSD",
+   "name": "EUR/USD",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h giảm · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 1.06895,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURUSD\\a.json",
+    "report": "quet-forex/20261222-1016\\EURUSD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURUSD"
+   }
+  },
+  {
+   "pair": "GBPUSD",
+   "name": "GBP/USD",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h giảm · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 1.27541,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\GBPUSD\\a.json",
+    "report": "quet-forex/20261222-1016\\GBPUSD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\GBPUSD"
+   }
+  },
+  {
+   "pair": "USDJPY",
+   "name": "USD/JPY",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h tăng · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 161.727,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\USDJPY\\a.json",
+    "report": "quet-forex/20261222-1016\\USDJPY\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\USDJPY"
+   }
+  },
+  {
+   "pair": "AUDUSD",
+   "name": "AUD/USD",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": "LONG",
+   "trend": "4h chưa rõ · 1h tăng → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "EMA và chuỗi đỉnh-đáy ngược nhau",
+   "waiting": "EMA và chuỗi đỉnh-đáy ngược nhau",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.64863,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\AUDUSD\\a.json",
+    "report": "quet-forex/20261222-1016\\AUDUSD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\AUDUSD"
+   }
+  },
+  {
+   "pair": "USDCHF",
+   "name": "USD/CHF",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h tăng · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.86664,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\USDCHF\\a.json",
+    "report": "quet-forex/20261222-1016\\USDCHF\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\USDCHF"
+   }
+  },
+  {
+   "pair": "NZDUSD",
+   "name": "NZD/USD",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.5357,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\NZDUSD\\a.json",
+    "report": "quet-forex/20261222-1016\\NZDUSD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\NZDUSD"
+   }
+  },
+  {
+   "pair": "EURGBP",
+   "name": "EUR/GBP*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.83788,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURGBP\\a.json",
+    "report": "quet-forex/20261222-1016\\EURGBP\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURGBP"
+   }
+  },
+  {
+   "pair": "EURJPY",
+   "name": "EUR/JPY",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h giảm · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 172.84,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURJPY\\a.json",
+    "report": "quet-forex/20261222-1016\\EURJPY\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURJPY"
+   }
+  },
+  {
+   "pair": "EURAUD",
+   "name": "EUR/AUD*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": "SHORT",
+   "trend": "4h chưa rõ · 1h giảm → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "EMA và chuỗi đỉnh-đáy ngược nhau",
+   "waiting": "EMA và chuỗi đỉnh-đáy ngược nhau",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 1.64813,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURAUD\\a.json",
+    "report": "quet-forex/20261222-1016\\EURAUD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURAUD"
+   }
+  },
+  {
+   "pair": "EURNZD",
+   "name": "EUR/NZD*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 1.99503,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\EURNZD\\a.json",
+    "report": "quet-forex/20261222-1016\\EURNZD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\EURNZD"
+   }
+  },
+  {
+   "pair": "GBPJPY",
+   "name": "GBP/JPY",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h giảm · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 206.269,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\GBPJPY\\a.json",
+    "report": "quet-forex/20261222-1016\\GBPJPY\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\GBPJPY"
+   }
+  },
+  {
+   "pair": "AUDJPY",
+   "name": "AUD/JPY*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": "LONG",
+   "trend": "4h chưa rõ · 1h tăng → bối cảnh chưa rõ (mới một khung xác nhận)",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "EMA và chuỗi đỉnh-đáy ngược nhau",
+   "waiting": "EMA và chuỗi đỉnh-đáy ngược nhau",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 104.868,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\AUDJPY\\a.json",
+    "report": "quet-forex/20261222-1016\\AUDJPY\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\AUDJPY"
+   }
+  },
+  {
+   "pair": "AUDCAD",
+   "name": "AUD/CAD*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.93218,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\AUDCAD\\a.json",
+    "report": "quet-forex/20261222-1016\\AUDCAD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\AUDCAD"
+   }
+  },
+  {
+   "pair": "AUDCHF",
+   "name": "AUD/CHF*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.5619,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\AUDCHF\\a.json",
+    "report": "quet-forex/20261222-1016\\AUDCHF\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\AUDCHF"
+   }
+  },
+  {
+   "pair": "AUDNZD",
+   "name": "AUD/NZD*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 1.21053,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\AUDNZD\\a.json",
+    "report": "quet-forex/20261222-1016\\AUDNZD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\AUDNZD"
+   }
+  },
+  {
+   "pair": "NZDJPY",
+   "name": "NZD/JPY*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 86.611,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\NZDJPY\\a.json",
+    "report": "quet-forex/20261222-1016\\NZDJPY\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\NZDJPY"
+   }
+  },
+  {
+   "pair": "NZDCAD",
+   "name": "NZD/CAD*",
+   "stage": "OUT",
+   "bias": "STAND_ASIDE",
+   "side": null,
+   "trend": "4h chưa rõ · 1h chưa rõ → khung chính chưa rõ",
+   "setups": [],
+   "blockers": [],
+   "warnings": [],
+   "reason": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "waiting": "khung 1h chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang)",
+   "plan": null,
+   "chart_plan": null,
+   "chart_skip": "",
+   "price": 0.76991,
+   "last_time": "2026-12-22 10:15",
+   "age_hours": 0.08,
+   "headline": "KẾT LUẬN: STAND_ASIDE · KHÔNG CÓ SETUP · ĐỨNG NGOÀI",
+   "files": {
+    "analysis": "quet-forex/20261222-1016\\NZDCAD\\a.json",
+    "report": "quet-forex/20261222-1016\\NZDCAD\\bao-cao.txt",
+    "dir": "quet-forex/20261222-1016\\NZDCAD"
+   }
+  }
+ ]
+}

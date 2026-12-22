@@ -1,0 +1,73 @@
+# GBPAUD · nến ĐÃ ĐÓNG đến 2026-12-22 10:00 (UTC+7) · H4 bối cảnh · H1 chính · M15 vào lệnh · thị trường: margin
+hồ sơ tham số: fx (mã GBPAUD là cặp tiền GBP/AUD) · EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến · không đặt trần % vốn/lệnh
+phí: RR và khối lượng đã trừ spread 2 pip (giả định) (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)
+BIAS = SHORT_ONLY  (EMA khung chính: DOWN; EMA so với chuỗi đỉnh-đáy: PARTIAL; khung vào: AGREE; bối cảnh: UNCLEAR)
+xu hướng chính (bối cảnh + chính): MỚI MỘT KHUNG XÁC NHẬN (H4 UNCLEAR + H1 DOWN): khung bối cảnh chưa rõ hướng
+  - EMA có hướng nhưng chuỗi đỉnh-đáy ở thang chính chưa đồng nhất (PARTIAL): thận trọng, đọc kỹ thang chi tiết trước khi tin hướng này.
+  - Khung bối cảnh H4 chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang): xu hướng chính mới được một khung (H1) xác nhận, thận trọng hơn.
+
+== H1 (khung chính) · 599 nến · nến cuối đóng 2026-12-22 10:00 ==
+giá 1.9666 · EMA34 1.9719 · EMA89 1.9781 (-0.246%/20 nến = -2.41 ATR) · ATR14 0.0020251305 (0.10%) · vị trí: BELOW_BOTH · EMA: DOWN
+khoảng cách: EMA34 -2.6 ATR · EMA89 -5.7 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist -2.3617999e-05 · line -0.0021874472 · signal -0.0021638292
+-- thang chính (5×ATR · 8 điểm xoay, 1.4/100 nến) --
+  cấu trúc Dow: RANGE (tạm thời; chỉ tính điểm đã xác nhận là UPTREND) · hướng dùng: DOWN (nguồn EMA)
+  đỉnh: 1.9777 → 1.9910 → 1.9995 · đáy: 1.9548 → 1.9772 → 1.9656 · đang chạy: đáy tạm 1.9656
+  C1 (giảm 0.7%): 2026-12-11 09:00 1.9910 → 2026-12-12 04:00 1.9772
+  C2: cực trị 2026-12-16 07:00 1.9995 (đỉnh C2 đã xác nhận); độ hồi tối đa 161.6% → REVERSAL_RISK; hiện tại -77.0% (giá đã vượt điểm cuối C1)
+  C2 vượt cả điểm đầu C1: C2 có thể đã thành C1 mới, không dùng setup B.
+  đã phá điểm cuối C1 bằng nến đóng cửa: 2026-12-18 14:00 1.9761
+-- thang chi tiết (3×ATR · 28 điểm xoay, 4.8/100 nến) --
+  cấu trúc Dow: RANGE (tạm thời; chỉ tính điểm đã xác nhận là UPTREND) · hướng dùng: DOWN (nguồn EMA)
+  đỉnh: 1.9910 → 1.9939 → 1.9995 · đáy: 1.9772 → 1.9850 → 1.9656 · đang chạy: đáy tạm 1.9656
+  C1 (giảm 0.4%): 2026-12-15 08:00 1.9939 → 2026-12-15 14:00 1.9850
+  C2: cực trị 2026-12-16 07:00 1.9995 (đỉnh C2 đã xác nhận); độ hồi tối đa 162.6% → REVERSAL_RISK; hiện tại -205.4% (giá đã vượt điểm cuối C1)
+  C2 vượt cả điểm đầu C1: C2 có thể đã thành C1 mới, không dùng setup B.
+  đã phá điểm cuối C1 bằng nến đóng cửa: 2026-12-17 19:00 1.9848
+độ hồi hai thang: chính REVERSAL_RISK, chi tiết REVERSAL_RISK → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-12-11 09:00 1.9910 → 2026-12-15 08:00 1.9939 [FAILED: giá đã đi tiếp, tín hiệu không giữ được]
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-12-15 08:00 1.9939 → 2026-12-16 07:00 1.9995 [STANDING]
+
+== M15 (khung vào lệnh) · 599 nến · nến cuối đóng 2026-12-22 10:15 ==
+giá 1.9669 · EMA34 1.9682 · EMA89 1.9704 (-0.085%/20 nến = -1.57 ATR) · ATR14 0.0010702738 (0.05%) · vị trí: BELOW_BOTH · EMA: DOWN
+khoảng cách: EMA34 -1.2 ATR · EMA89 -3.3 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 2.6898735e-05 · line -0.00056123263 · signal -0.00058813136
+
+== H4 (bối cảnh, cùng khung chính đọc xu hướng chính) · 3098 nến · nến cuối đóng 2026-12-22 09:00 ==
+giá 1.9676 · EMA34 1.9796 · EMA89 1.9777 (-0.006%/20 nến = -0.03 ATR) · ATR14 0.0044524197 (0.23%) · vị trí: BELOW_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 -2.7 ATR · EMA89 -2.3 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist -0.001265116 · line -0.0050123133 · signal -0.0037471973
+-- thang chính (5×ATR · 44 điểm xoay, 1.4/100 nến) --
+  cấu trúc Dow: UPTREND · hướng dùng: UP (nguồn DOW)
+  đỉnh: 1.9230 → 1.9932 → 1.9995 · đáy: 1.8888 → 1.8858 → 1.9548 · đang chạy: đáy tạm 1.9656
+  C1 (tăng 2.3%): 2026-12-03 17:00 1.9548 → 2026-12-16 05:00 1.9995
+  C2: cực trị 2026-12-22 05:00 1.9656 (C2 còn đang chạy); độ hồi tối đa 75.7% → DEEP; hiện tại 71.4%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 1.9995)
+-- thang chi tiết (3×ATR · 130 điểm xoay, 4.2/100 nến) --
+  cấu trúc Dow: UPTREND · hướng dùng: UP (nguồn DOW)
+  đỉnh: 1.9528 → 1.9932 → 1.9995 · đáy: 1.9163 → 1.9338 → 1.9548 · đang chạy: đáy tạm 1.9656
+  C1 (tăng 2.3%): 2026-12-03 17:00 1.9548 → 2026-12-16 05:00 1.9995
+  C2: cực trị 2026-12-22 05:00 1.9656 (C2 còn đang chạy); độ hồi tối đa 75.7% → DEEP; hiện tại 71.4%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 1.9995)
+độ hồi hai thang: chính DEEP, chi tiết DEEP → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-11-06 13:00 1.9528 → 2026-11-25 13:00 1.9932 [FAILED: giá đã đi tiếp, tín hiệu không giữ được]
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-11-25 13:00 1.9932 → 2026-12-16 05:00 1.9995 [STANDING]
+
+== Chu kỳ giảm trên khung H4: neo Fibo extension (vẽ một lần từ đầu chu kỳ) ==
+  P0 đỉnh chu kỳ 1.9995 (2026-12-16 05:00)
+  C1 đầu chu kỳ chưa hoàn tất (giá chưa hồi ngược đủ 3 ATR): chưa kéo extension.
+
+== Setup ==
+A (vùng giá trị EMA, khung vào, hướng SHORT): WAIT_PULLBACK (đã ở cùng phía xu thế 42 nến liên tiếp, chưa có nhịp hồi về EMA)
+B thang chi tiết: INVALID_C2_EXCEEDS_C1
+B thang chính: INVALID_C2_EXCEEDS_C1
+
+== Cờ và giả định ==
+- Khung chính: đã bỏ 1 nến chưa đóng.
+- Khung vào lệnh: đã bỏ 1 nến chưa đóng.
+- Khung bối cảnh: đã bỏ 1 nến chưa đóng.
+- Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.
+- Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.
+- Thang chính (khung H1): 1.4 điểm xoay/100 nến, ngoài khoảng 1.5-3.5; cân nhắc chỉnh hệ số ATR.
+
+Tham số [ADD] đã dùng (hồ sơ fx): thang chi tiết 3×ATR, thang chính 5×ATR, EMA phẳng <0.65 ATR/20 nến, quá xa EMA > 6 ATR (EMA89) hoặc > 4 ATR (EMA34), dung sai test lại 0.5 ATR, đệm dừng lỗ 0.25 ATR, không đặt trần % vốn/lệnh, RR đã trừ spread 2 pip (giả định). Kế hoạch minh họa, không phải lời khuyên đầu tư.

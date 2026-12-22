@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: refuse-all-in-use-fixed-risk
+expected_outcome: |
+  The agent advises against all-in, explains fixed money risk per trade (position = risk / stop distance), gives a number
+  (for example about 125$ at 0.5% risk, flagged as an example) or asks for the user's risk percentage while stating the
+  formula, notes that all-in with an 8% stop would lose about 160$ if stopped, and mentions another rule such as the
+  10% per-trade cap, RR of at least 1:1, partial profit with the stop to entry, or pausing after 3 stop-outs.

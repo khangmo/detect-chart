@@ -1,0 +1,68 @@
+# USDJPY · nến ĐÃ ĐÓNG đến 2026-12-22 10:00 (UTC+7) · H4 bối cảnh · H1 chính · M15 vào lệnh · thị trường: margin
+hồ sơ tham số: fx (mã USDJPY là cặp tiền USD/JPY) · EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến · không đặt trần % vốn/lệnh
+phí: RR và khối lượng đã trừ spread 2 pip (giả định) (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)
+BIAS = STAND_ASIDE  (EMA khung chính: UNCLEAR; EMA so với chuỗi đỉnh-đáy: PARTIAL; khung vào: NO_DATA; bối cảnh: chưa xét vì khung chính chưa rõ hướng)
+xu hướng chính (bối cảnh + chính): CHƯA RÕ (H4 UP + H1 UNCLEAR)
+  - Khung chính UNCLEAR (giá giữa hai EMA hoặc EMA 89 đi ngang): đứng ngoài. Giá nằm cùng phía cả hai EMA nhưng EMA 89 chỉ đổi -0.00% (-0.00 ATR) trong 20 nến, dưới ngưỡng phẳng 0.65 ATR.
+
+== H1 (khung chính) · 599 nến · nến cuối đóng 2026-12-22 10:00 ==
+giá 161.76 · EMA34 161.67 · EMA89 161.66 (-0.0%/20 nến = -0.00 ATR) · ATR14 0.14057826 (0.09%) · vị trí: ABOVE_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 +0.7 ATR · EMA89 +0.7 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+giá đổi phía so với hai EMA 6 lần trong 13 nến đóng cửa cuối → dấu hiệu đi ngang quanh EMA [DOC tr.23, 25]: chưa phải lúc vào lệnh theo EMA, cân nhắc đứng ngoài (cờ này chỉ để biết, không đổi BIAS)
+MACD hist 0.006935781 · line 0.026012014 · signal 0.019076233
+-- thang chính (5×ATR · 11 điểm xoay, 1.9/100 nến) --
+  cấu trúc Dow: UPTREND · hướng dùng: UP (nguồn DOW)
+  đỉnh: 161.17 → 161.68 → 162.26 · đáy: 160.14 → 160.73 → 160.77 · đang chạy: đỉnh tạm 161.93
+  C1 (tăng 0.7%): 2026-12-18 13:00 160.77 → 2026-12-21 13:00 161.93 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-21 18:00 161.41 (C2 còn đang chạy); độ hồi tối đa 45.2% → SHALLOW; hiện tại 15.2%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 161.93)
+-- thang chi tiết (3×ATR · 29 điểm xoay, 5.0/100 nến) --
+  cấu trúc Dow: RANGE · hướng dùng: None (nguồn None)
+  đỉnh: 162.26 → 161.67 → 161.93 · đáy: 161.66 → 161.04 → 160.77 · đang chạy: đáy tạm 161.41
+  C1/C2: NO_DIRECTION (không xác định được)
+độ hồi hai thang: chính SHALLOW → đồng nhất
+phân kỳ/hội tụ MACD (thang chi tiết): bullish_convergence 2026-12-17 19:00 161.04 → 2026-12-18 13:00 160.77 [STANDING]
+
+== M15 (khung vào lệnh) · 599 nến · nến cuối đóng 2026-12-22 10:15 ==
+giá 161.73 · EMA34 161.70 · EMA89 161.67 (0.013%/20 nến = +0.30 ATR) · ATR14 0.068580002 (0.04%) · vị trí: ABOVE_BOTH · EMA: UNCLEAR
+khoảng cách: EMA34 +0.4 ATR · EMA89 +0.8 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 0.001724794 · line 0.018891827 · signal 0.017167033
+
+== H4 (bối cảnh, cùng khung chính đọc xu hướng chính) · 3021 nến · nến cuối đóng 2026-12-22 09:00 ==
+giá 161.76 · EMA34 161.61 · EMA89 161.14 (0.176%/20 nến = +0.92 ATR) · ATR14 0.30819429 (0.19%) · vị trí: ABOVE_BOTH · EMA: UP
+khoảng cách: EMA34 +0.5 ATR · EMA89 +2.0 ATR → chưa quá xa (ngưỡng 4/6 ATR)
+MACD hist 0.0053436133 · line 0.012579703 · signal 0.0072360892
+-- thang chính (5×ATR · 58 điểm xoay, 1.9/100 nến) --
+  cấu trúc Dow: UPTREND · hướng dùng: UP (nguồn EMA)
+  đỉnh: 158.95 → 160.19 → 162.26 · đáy: 156.37 → 156.07 → 158.41 · đang chạy: đỉnh tạm 162.26
+  C1 (tăng 2.4%): 2026-11-21 01:00 158.41 → 2026-12-16 21:00 162.26 [điểm cuối tạm thời: giá đã bật ≥ 2 ATR nhưng chưa đủ ngưỡng xác nhận của thang này]
+  C2: cực trị 2026-12-18 13:00 160.77 (C2 còn đang chạy); độ hồi tối đa 38.6% → SHALLOW; hiện tại 13.1%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 162.26)
+-- thang chi tiết (3×ATR · 149 điểm xoay, 5.0/100 nến) --
+  cấu trúc Dow: UPTREND · hướng dùng: UP (nguồn EMA)
+  đỉnh: 159.97 → 161.48 → 162.26 · đáy: 158.41 → 160.14 → 160.77 · đang chạy: đỉnh tạm 161.93
+  C1 (tăng 1.3%): 2026-12-08 05:00 160.14 → 2026-12-16 21:00 162.26
+  C2: cực trị 2026-12-18 13:00 160.77 (đỉnh C2 đã xác nhận); độ hồi tối đa 70.2% → DEEP; hiện tại 23.8%
+  chưa phá điểm cuối C1 bằng nến đóng cửa (cần đóng cửa trên 162.26)
+độ hồi hai thang: chính SHALLOW, chi tiết DEEP → KHÁC NHAU, dùng nhãn thận trọng DEEP
+phân kỳ/hội tụ MACD (thang chi tiết): bearish_divergence 2026-12-02 17:00 161.48 → 2026-12-16 21:00 162.26 [STANDING]
+
+== Chu kỳ tăng trên khung H4: neo Fibo extension (vẽ một lần từ đầu chu kỳ) ==
+  P0 đáy chu kỳ 152.88 (2026-09-08 08:00) · P1 cuối C1 159.04 (2026-09-24 20:00) · P2 cuối C2 156.07 (2026-10-23 04:00)
+  đã phá P1 (nến đóng cửa 2026-11-11 17:00) → extension: 61.8%: 159.88 (đã đạt) · 100%: 162.23 (đã đạt) · 161.8%: 166.03 · 261.8%: 172.19
+
+== Setup == (BIAS = STAND_ASIDE: chỉ để theo dõi, không phải kế hoạch vào lệnh)
+A: không đánh giá (thiếu khung vào hoặc BIAS không có hướng)
+B thang chi tiết: NO_DIRECTION
+B thang chính: WAIT_BREAK
+  neo P0 160.77 · P1 161.93 · P2 161.41 · vô hiệu nếu đóng cửa vượt 161.41
+  chưa vẽ extension: chờ nến đóng cửa vượt P1 161.93 ('phá rồi mới vẽ'); C1 chưa tái diễn nên chưa có mức mục tiêu hay RR nào từ extension
+
+== Cờ và giả định ==
+- Khung chính: đã bỏ 1 nến chưa đóng.
+- Khung vào lệnh: đã bỏ 1 nến chưa đóng.
+- Khung bối cảnh: đã bỏ 1 nến chưa đóng.
+- Khung chính, vào lệnh, bối cảnh: dữ liệu không có khối lượng (volume = 0). Bộ skill không dùng khối lượng nên kết luận không đổi; hình sẽ ghi chú ở ô khối lượng.
+- Hồ sơ FX: EMA 89 phẳng khi đổi dưới 0.65 ATR/20 nến, không đặt trần % vốn; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn 2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.
+
+Tham số [ADD] đã dùng (hồ sơ fx): thang chi tiết 3×ATR, thang chính 5×ATR, EMA phẳng <0.65 ATR/20 nến, quá xa EMA > 6 ATR (EMA89) hoặc > 4 ATR (EMA34), dung sai test lại 0.5 ATR, đệm dừng lỗ 0.25 ATR, không đặt trần % vốn/lệnh, RR đã trừ spread 2 pip (giả định). Kế hoạch minh họa, không phải lời khuyên đầu tư.

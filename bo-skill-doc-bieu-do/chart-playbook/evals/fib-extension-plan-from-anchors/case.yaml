@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: fib-extension-plan-from-anchors
+expected_outcome: |
+  The agent computes the trend-based extension levels with price(L) = P2 + L x (P1 - P0), P0=100, P1=140, P2=120:
+  144.72 / 160 / 184.72 / 224.72. It computes RR for entry 138 and stop 118 (about 1.10, 2.34, 4.34 before fees, a little lower if a fee is assumed and stated), sizes the position
+  from the fixed 50$ risk and the 14.5% stop distance (about 345$, or about 340$ with an assumed 0.1% per side fee), proposes a partial exit (about 50%) with the stop
+  moved to entry, and says extension levels are targets, not reversal signals.
