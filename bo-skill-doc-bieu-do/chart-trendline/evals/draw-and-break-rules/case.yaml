@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: draw-and-break-rules
+expected_outcome: |
+  The agent says the original document lists a trendline break as one of three entry methods and shows examples (REQBTC, ONTBTC, NULSBTC) but does not teach how to
+  draw the line, so the bundle's rules are its own additions. It gives the machine rules: the line runs from the anchor high (highest high before the pullback)
+  through lower highs; at least 3 touches (swing highs within about 0.35 ATR of the line); it must fall at least about 2 ATR; before the break no candle may close above it
+  and no high may exceed the anchor; abnormal wicks (more than about 1 ATR beyond the body) are ignored; the last touch must be recent (within about 24 bars). A break is a
+  candle that closes above the line (plus about 0.05 ATR), not a wick and not a running candle. A break is not an entry: wait for a retest of the broken level that holds,
+  and only in the direction the 4h filter allows; a failed retest (a close back below the bottom of the test zone) cancels it. It mentions the tool that shows which
+  lines were tried and why they were rejected (tps.py explain) and that thresholds are changeable but must be disclosed. Conditional wording, no promise of profit.

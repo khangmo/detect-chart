@@ -1,7 +1,7 @@
 # Build Skill Detect Chart — Bộ skill đọc biểu đồ (`chart-*`)
 
-> **Phiên bản bộ skill:** `v1.9.2` (cập nhật 22/12/2026)  
-> Bộ **10 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto** và **ngoại hối (FX)** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả và kế hoạch quản lý vốn cố định.
+> **Phiên bản bộ skill:** `v1.10.0` (cập nhật 22/12/2026)  
+> Bộ **13 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto** và **ngoại hối (FX)** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả, kế hoạch quản lý vốn cố định, và (từ v1.10) mẫu **TPS (Thùng Phá Sảnh)** do người dùng đặt tên.
 
 Nội dung được tóm lược bằng lời riêng từ tài liệu *Jesse Livermore Fibo* (76 trang, khóa học Telegram tháng 5–6/2018), có gắn nhãn nguồn rõ ràng để phân biệt quy tắc gốc và phần bổ sung.
 
@@ -13,13 +13,16 @@ Nội dung được tóm lược bằng lời riêng từ tài liệu *Jesse Liv
 
 ```text
 Build-Skill-Detect-Chart/
-├── bo-skill-doc-bieu-do/          # Gói 10 skill tự chứa (chép thư mục này để cài cho agent)
+├── bo-skill-doc-bieu-do/          # Gói 13 skill tự chứa (chép thư mục này để cài cho agent)
 │   ├── README.md                  # Tài liệu chi tiết đầy đủ & lịch sử phiên bản
 │   ├── AGENTS.md                  # Hướng dẫn nhanh một trang cho AI agent
 │   ├── check_bundle.py            # Kiểm tra cấu trúc, liên kết, YAML và cú pháp script
 │   ├── vi-du-hinh/                # Ảnh PNG minh họa mẫu (LINKUSDT, USDJPY)
 │   ├── chart-playbook/            # Skill điều phối trung tâm, references/, scripts/, evals/
 │   ├── chart-fx-scan/             # Quét 24 cặp tiền FX
+│   ├── chart-setup-tps/           # Mẫu TPS (Thùng Phá Sảnh): định nghĩa, trạng thái, bộ dò tps.py
+│   ├── chart-tps-scan/            # Quét 24 cặp FX tìm mẫu TPS (scan_tps.py)
+│   ├── chart-trendline/           # Cách vẽ và kiểm đường xu hướng, khi nào coi là bị phá
 │   ├── chart-dow-structure/       # Điểm xoay, C1/C2, trạng thái cấu trúc
 │   ├── chart-trend-filter/        # Bộ lọc EMA 34/89 trên hai khung xu hướng chính
 │   ├── chart-fib-retracement/     # Đo độ hồi C2 so với C1
@@ -36,12 +39,15 @@ Build-Skill-Detect-Chart/
 
 ---
 
-## Danh sách 10 skill
+## Danh sách 13 skill
 
 | Skill | Chức năng chính | Khi nào dùng |
 |---|---|---|
 | `chart-playbook` | Quy trình 6 bước, thời điểm vào lệnh (kèm 12 ví dụ ảnh), bảng tình huống, script & evals | Điểm vào chung cho mọi yêu cầu đọc biểu đồ / lập kế hoạch |
 | `chart-fx-scan` | Quét 24 cặp FX, xếp nhóm (Có kế hoạch / Sắp kích hoạt / Theo dõi / Không vào được / Đứng ngoài) và vẽ hình kế hoạch | "Rà soát forex", "quét các cặp", "cặp nào vào lệnh được" |
+| `chart-setup-tps` | **Mẫu TPS (Thùng Phá Sảnh)** của người dùng: 4h giá trên (dưới) cả EMA34 và EMA89, 15m có đường xu hướng của nhịp hồi, nến phá đường và vượt EMA34, test lại hộp, hình thành Dow; bộ dò `tps.py` (mọi ngưỡng là `[ADD]`, chưa có thống kê) | "TPS", "Thùng Phá Sảnh", "có TPS không" |
+| `chart-tps-scan` | Quét 24 cặp FX tìm TPS và xếp nhóm (Có TPS / Sắp kích hoạt / Theo dõi / Không vào được / Đã qua / Không có), vẽ hình có đường xu hướng, hộp và mức Dow, báo mức hiếm | "Rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không" |
+| `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (từ 3 điểm chạm, cắt râu bất thường) và khi nào coi là bị phá | "Vẽ trendline thế nào", "phá trendline chưa" |
 | `chart-dow-structure` | Xác định điểm xoay, sóng C1/C2 và trạng thái cấu trúc | Xác định xu hướng, kiểm tra nhịp hồi xong chưa |
 | `chart-trend-filter` | Lọc xu hướng chính bằng EMA 34/89 trên hai khung (chỉ mua / chỉ bán / đứng ngoài) | Hỏi xu hướng chính, trước mọi setup |
 | `chart-fib-retracement` | Đo độ hồi C2 so với C1 (nông / sâu / rủi ro đảo chiều) | Đánh giá sức mạnh nhịp hồi |
@@ -73,7 +79,7 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
 ## Cách cài đặt & sử dụng
 
 ### 1. Nạp cho AI agent
-- **Agent hỗ trợ `SKILL.md`** (như Claude Code): chép **đủ cả 10 thư mục `chart-*`** trong `bo-skill-doc-bieu-do/` vào thư mục skills của agent (ví dụ `~/.claude/skills/` hoặc `.claude/skills/`).
+- **Agent hỗ trợ `SKILL.md`** (như Claude Code): chép **đủ cả 13 thư mục `chart-*`** trong `bo-skill-doc-bieu-do/` vào thư mục skills của agent (ví dụ `~/.claude/skills/` hoặc `.claude/skills/`).
 - **Agent không hỗ trợ skills**: cho agent đọc [AGENTS.md](bo-skill-doc-bieu-do/AGENTS.md) hoặc dán nội dung `bo-skill-doc-bieu-do/chart-playbook/SKILL.md` vào system prompt.
 
 ### 2. Ví dụ câu lệnh
@@ -83,6 +89,8 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
   > Dùng skill `chart-playbook` nhận định USD/JPY (4h, 1h, 15m) kèm hình minh họa.
 - **Quét 24 cặp FX:**
   > Dùng skill `chart-fx-scan` rà soát các cặp forex để tìm cơ hội vào lệnh. Vốn 10.000 USD, lỗ tối đa 0,5% mỗi lệnh, spread mặc định 1,5 pip.
+- **Quét mẫu TPS (Thùng Phá Sảnh) trên 24 cặp FX:**
+  > Hãy rà soát tất cả các cặp FOREX xem có cặp nào theo mô hình TPS không?
 
 ### 3. Script Python tùy chọn & kiểm tra
 Python 3 (thư viện chuẩn) là đủ cho phân tích và tải dữ liệu; chỉ `render_chart.py` cần thêm `matplotlib`:
@@ -98,6 +106,8 @@ python bo-skill-doc-bieu-do/check_bundle.py
 python bo-skill-doc-bieu-do/chart-playbook/scripts/chart_calc.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/fetch_fx.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_fx.py selftest
+python bo-skill-doc-bieu-do/chart-playbook/scripts/tps.py selftest
+python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_tps.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/render_chart.py selftest
 ```
 
@@ -120,6 +130,6 @@ Theo báo cáo [backtest/BAO-CAO.md](backtest/BAO-CAO.md) (chạy trên nến đ
 
 ## Tài liệu tham khảo thêm
 
-- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.9.2`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
+- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.10.0`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
 - Chỉ dẫn gọn cho AI agent: [bo-skill-doc-bieu-do/AGENTS.md](bo-skill-doc-bieu-do/AGENTS.md)
 - Báo cáo kiểm thử quá khứ: [backtest/BAO-CAO.md](backtest/BAO-CAO.md)

@@ -703,9 +703,9 @@ def stamp(ctx):
 
 OUTPUT_ROOT = "nhận định"   # thư mục chung cho mọi nhận định, mỗi mã một thư mục con
 DEFAULT_KEEP = 1            # [ADD] v1.9.2: số bộ hình mới nhất giữ lại cho mỗi mã khi lưu vào thư mục mặc định; --keep 0 là không dọn
-# Tên tệp do chính render_chart.py đặt: MÃ_YYYYMMDD-HHMM_KHUNG[_vao-lenh|_ke-hoach].png. Mẫu cố ý chặt: tệp tự đặt tên (ví dụ ..._4h_v1.5.png),
-# tệp của mã khác và tệp không phải PNG không khớp nên không bao giờ bị dọn.
-IMG_RE = re.compile(r"^(?P<sym>[A-Za-z0-9_-]+?)_(?P<stamp>\d{8}-\d{4})_(?P<tf>\d+[mhdw])(?:_vao-lenh|_ke-hoach)?\.png$")
+# Tên tệp do chính render_chart.py đặt: MÃ_YYYYMMDD-HHMM_KHUNG[_vao-lenh|_ke-hoach|_tps].png (_tps: hình kế hoạch của mẫu TPS, từ v1.10). Mẫu cố ý
+# chặt: tệp tự đặt tên (ví dụ ..._4h_v1.5.png), tệp của mã khác và tệp không phải PNG không khớp nên không bao giờ bị dọn.
+IMG_RE = re.compile(r"^(?P<sym>[A-Za-z0-9_-]+?)_(?P<stamp>\d{8}-\d{4})_(?P<tf>\d+[mhdw])(?:_vao-lenh|_ke-hoach|_tps)?\.png$")
 
 
 def safe_symbol(symbol):
@@ -1613,6 +1613,23 @@ def validate_plan(spec):
     for p in tgts:
         if (p - ep) * s <= 0:
             errs.append(f"mục tiêu {p} nằm sai phía so với điểm vào {ep}")
+    tps = spec.get("tps")
+    if tps is not None:                                       # lớp phủ của mẫu TPS (v1.10): đường xu hướng, hộp test lại, mức Dow
+        if not isinstance(tps, dict) or tps.get("side") != spec["side"] or not (tps.get("line") or {}).get("anchor"):
+            errs.append("tps phải là từ điển cùng hướng (side) với kế hoạch và có line.anchor")
+        else:
+            try:
+                for pt in [tps["line"]["anchor"]] + list(tps["line"].get("touches") or []) + [tps[k] for k in ("break", "test", "trigger") if tps.get(k)]:
+                    float(pt["price"])
+                float(tps["line"]["slope_per_bar"])
+                for k in ("dow_level",):
+                    if tps.get(k) is not None:
+                        float(tps[k])
+                for k in ("top", "bottom"):
+                    if tps.get("box"):
+                        float(tps["box"][k])
+            except (KeyError, TypeError, ValueError):
+                errs.append("tps thiếu hoặc sai kiểu giá (anchor, touches, slope_per_bar, break, test, trigger, dow_level, box)")
     return errs
 
 
@@ -1635,6 +1652,111 @@ def wrap_card(lines, width=76):
     for ln in lines:
         out += textwrap.wrap(ln, width=width, subsequent_indent="    ") or [""]
     return out
+
+
+# ---------------------------------------------------------------- lớp phủ TPS (v1.10)
+# spec["tps"] (do scan_tps.py ghi từ kết quả tps.py, chỉ vẽ, không tính thêm): đường xu hướng và các điểm chạm, nến phá, hộp test lại, đáy (đỉnh) test,
+# mức Dow và nến kích hoạt. Mỗi điểm là {t: giờ mở nến UTC 'YYYY-MM-DD HH:MM', ago: số nến trước nến dò cuối, price}; vẽ theo giờ nếu nến nằm trong
+# cửa sổ hiển thị, không thì lùi `ago` nến từ nến dò cuối (now_t).
+def tps_cols(ctx, role):
+    """{giờ mở UTC 'YYYY-MM-DD HH:MM': cột trong cửa sổ hiển thị} của khung `role`."""
+    bars = ctx.frames[role]["bars"]
+    lo = len(bars) - window_size(ctx, role)
+    return {b["t"].strftime("%Y-%m-%d %H:%M"): i - lo for i, b in enumerate(bars) if i >= lo and b["t"] is not None}
+
+
+def tps_col(cols, now_col, pt):
+    """Cột của một điểm TPS; có thể âm hoặc vượt trái cửa sổ (đường bắt đầu trước cửa sổ). None nếu không xác định được."""
+    if not pt:
+        return None
+    x = cols.get(pt.get("t"))
+    if x is None and pt.get("ago") is not None and now_col is not None:
+        x = now_col - pt["ago"]
+    return x
+
+
+def tps_prices(ctx, role, tps):
+    """Giá của lớp phủ TPS cần nằm trong khung hình (để pick_ylim chừa chỗ): hộp, mức Dow, các điểm chạm nằm trong cửa sổ, nến phá, test, kích hoạt."""
+    cols = tps_cols(ctx, role)
+    now = cols.get(tps.get("now_t"))
+    out = []
+    if tps.get("box"):
+        out += [float(tps["box"]["top"]), float(tps["box"]["bottom"])]
+    if tps.get("dow_level") is not None:
+        out.append(float(tps["dow_level"]))
+    for pt in (tps["line"].get("touches") or []):
+        x = tps_col(cols, now, pt)
+        if x is not None and x >= 0:
+            out.append(float(pt["price"]))
+    for k in ("break", "test", "trigger"):
+        if tps.get(k):
+            out.append(float(tps[k]["price"]))
+    return out
+
+
+def tps_shapes(B, ctx, role, tps):
+    """Vẽ phần hình của lớp phủ TPS và trả về các nhãn chờ đặt (đặt sau nhãn của kế hoạch để nhãn kế hoạch được ưu tiên chỗ trống)."""
+    ax, pl, n, xr = B["ax"], B["pl"], B["n"], B["xr"]
+    win = B["win"]
+    cols = tps_cols(ctx, role)
+    now = cols.get(tps.get("now_t"), n - 1)
+    long_ = tps["side"] == "LONG"
+    off = 0.09 * ctx.fr[role]["atr14"]
+    labels = []
+    ln = tps["line"]
+    xa, slope, anc = tps_col(cols, now, ln["anchor"]), float(ln["slope_per_bar"]), ln["anchor"]
+    brk, tst, trg = tps.get("break"), tps.get("test"), tps.get("trigger")
+    xb, xt, xg = tps_col(cols, now, brk), tps_col(cols, now, tst), tps_col(cols, now, trg)
+
+    def bar_at(x):
+        return win[int(round(x))] if x is not None and 0 <= int(round(x)) < len(win) else None
+    if xa is not None:
+        x_end = (xb if xb is not None else now) + 3
+        x0 = max(xa, -1.0)
+
+        def y_of(x):
+            return float(anc["price"]) + slope * (x - xa)
+        ax.plot([x0, x_end], [y_of(x0), y_of(x_end)], color=RED, lw=1.9, zorder=5, solid_capstyle="round")
+        pl.block_path([(x0, y_of(x0)), (x_end, y_of(x_end))], pad=5)
+        pts = [(tps_col(cols, now, t), float(t["price"])) for t in (ln.get("touches") or [])]
+        pts = [(x, p) for x, p in pts if x is not None and x >= -0.5]
+        if pts:
+            ax.scatter([x for x, _ in pts], [p for _, p in pts], s=34, color=RED, zorder=6, edgecolors="white", linewidths=0.8)
+        xm = (max(xa, 0.0) + (xb if xb is not None else now)) / 2
+        word = "đường xu hướng giảm" if long_ else "đường xu hướng tăng"
+        labels.append((xm, y_of(xm) + (off if long_ else -off), f"{word} ({len(ln.get('touches') or [])} điểm chạm)", RED,
+                       "center", "bottom" if long_ else "top"))
+    if brk and xb is not None:
+        ax.scatter([xb], [float(brk["price"])], marker="^" if long_ else "v", s=80, color=GREEN if long_ else RED, zorder=7,
+                   edgecolors="white", linewidths=0.9)
+        bb = bar_at(xb)
+        if bb:
+            labels.append((xb, (bb["l"] - 2.2 * off) if long_ else (bb["h"] + 2.2 * off), "phá đường + EMA34", INK, "center",
+                           "top" if long_ else "bottom"))
+    if tps.get("box") and xb is not None:
+        x1 = (xg if xg is not None else now) + 0.5
+        top, bot = float(tps["box"]["top"]), float(tps["box"]["bottom"])
+        ax.add_patch(Rectangle((xb - 0.5, bot), max(x1 - xb + 0.5, 1.0), top - bot, fc="#607d8b", alpha=0.16, ec="#607d8b", lw=0.8, zorder=1))
+        labels.append((xb - 0.4, (top + off * 0.6) if long_ else (bot - off * 0.6), "hộp test lại (vùng giá trị)", MUTED, "left",
+                       "bottom" if long_ else "top"))
+    if tst and xt is not None:
+        ax.scatter([xt], [float(tst["price"])], marker="o", s=52, color=NAVY, zorder=7, edgecolors="white", linewidths=0.9)
+        labels.append((xt, float(tst["price"]) + (-1.6 * off if long_ else 1.6 * off), "test lại", NAVY, "center", "top" if long_ else "bottom"))
+    if tps.get("dow_level") is not None:
+        lv = float(tps["dow_level"])
+        hline(ax, lv, xb if xb is not None else max(now - 12, 0), xr, PURPLE, "--", 1.2)
+        word = "vượt" if long_ else "thủng"
+        labels.append((xr - 0.4, lv + (off if long_ else -off),
+                       (f"đã đóng cửa {word} mức Dow {fmt(ctx, lv)}" if trg else f"mức Dow {fmt(ctx, lv)}: nến đóng cửa {word} = hình thành Dow"),
+                       PURPLE, "right", "bottom" if long_ else "top"))
+    if trg and xg is not None:
+        ax.scatter([xg], [float(trg["price"])], marker="*", s=130, color=PURPLE, zorder=8, edgecolors="white", linewidths=0.6)
+    return labels
+
+
+def tps_labels(B, labels):
+    for x, y, text, color, ha, va in labels:
+        B["pl"].text(x, y, text, color, ha=ha, va=va, size=8.5, bold=False, prio=1)
 
 
 def draw_plan(ctx, spec, outdir):
@@ -1666,6 +1788,9 @@ def draw_plan(ctx, spec, outdir):
     p1 = float(spec["p1"]) if spec.get("p1") is not None else None
     zone = sorted(float(z) for z in spec["zone"]) if spec.get("zone") else None
     prices = [ep, ctx.cur] + [s_[1] for s_ in stops] + [t["price"] for t in tg if not far(t["price"])]
+    tps = spec.get("tps")                                     # lớp phủ của mẫu TPS (v1.10): đường xu hướng, hộp test lại, mức Dow
+    if tps:
+        prices += tps_prices(ctx, role, tps)
     if dir_end is not None:
         prices.append(dir_end)
     for extra in (cprice, p1):
@@ -1673,7 +1798,13 @@ def draw_plan(ctx, spec, outdir):
             prices.append(extra)
     if zone:
         prices += zone
-    ylim = pick_ylim(ctx, role, prices, sg, ext=0.46)
+    # thẻ chú thích nằm phía trên khi mua, phía dưới khi bán; riêng TPS đặt ngược lại để không che đường xu hướng (đường giảm bắt đầu ở góc trên trái
+    # khi mua, đường tăng bắt đầu ở góc dưới trái khi bán)
+    card_side = -sg if tps else sg
+    ylim = pick_ylim(ctx, role, prices, card_side, ext=0.46)
+    if tps:                                                   # phía không đặt thẻ cũng cần chỗ: mục tiêu và nhãn của nó không được đè hàng chú giải EMA
+        pad = 0.07 * (ylim[1] - ylim[0])
+        ylim = (ylim[0], ylim[1] + pad) if card_side < 0 else (ylim[0] - pad, ylim[1])
     B = make_base(ctx, role, PLAN_FUTURE, ylim, panels=False)
     ax, pl, n, xr = B["ax"], B["pl"], B["n"], B["xr"]
     legend_row(B)                                                         # chú giải EMA 34 và 89 (đặt trước để nhãn khác tránh nó)
@@ -1687,8 +1818,16 @@ def draw_plan(ctx, spec, outdir):
     ax.add_patch(Rectangle((x_e, min(ep, sprice)), xr - x_e, abs(sprice - ep), fc=RED, alpha=0.07, ec="none", zorder=1))
     if tg and not far(t1p):
         ax.add_patch(Rectangle((x_e, min(ep, t1p)), xr - x_e, abs(t1p - ep), fc=GREEN, alpha=0.07, ec="none", zorder=1))
-    if not wait:                                              # nến kích hoạt là nến cuối đã đóng cửa
-        ax.axvspan(n - 1.5, n - 0.5, color=PURPLE, alpha=0.10, zorder=0)
+    trig_x = n - 1                                            # cột của nến kích hoạt: nến cuối; TPS cho phép nến kích hoạt cách nến cuối vài nến
+    tps_pending = []
+    if tps:
+        cols_ = tps_cols(ctx, role)
+        tx = tps_col(cols_, cols_.get(tps.get("now_t"), n - 1), tps.get("trigger"))
+        if tx is not None and 0 <= tx <= n - 1:
+            trig_x = int(round(tx))
+        tps_pending = tps_shapes(B, ctx, role, tps)
+    if not wait:                                              # nến kích hoạt là nến đã đóng cửa vừa kích hoạt (thường là nến cuối)
+        ax.axvspan(trig_x - 0.5, trig_x + 0.5, color=PURPLE, alpha=0.10, zorder=0)
     if zone:
         ax.add_patch(Rectangle((n - 18, zone[0]), xr - (n - 18), zone[1] - zone[0], fc=NAVY, alpha=0.08, ec="none", zorder=1))
     hline(ax, ctx.cur, n - 1, xr, INK, ":", 1.1)
@@ -1766,9 +1905,10 @@ def draw_plan(ctx, spec, outdir):
                 prio=1, alts=[(n - 1, ctx.cur + (1 if above else -1) * off * 1.6, "right", "bottom" if above else "top"),
                               (mx, my + (-1 if above else 1) * off * 1.6, "center", "top" if above else "bottom")])
     if not wait:
-        bar = B["win"][-1]
-        pl.text(n - 1.8, (bar["l"] - off) if short else (bar["h"] + off), "nến kích hoạt", PURPLE, ha="right",
+        bar = B["win"][trig_x]
+        pl.text(trig_x - 0.8, (bar["l"] - off) if short else (bar["h"] + off), "nến kích hoạt", PURPLE, ha="right",
                 va="top" if short else "bottom", size=8.5, bold=False, prio=1)
+    tps_labels(B, tps_pending)
     # thẻ chú thích: điều kiện chờ, điểm vào, mục tiêu, dừng lỗ, mốc hủy
     lines = []
     if wait:
@@ -1782,19 +1922,20 @@ def draw_plan(ctx, spec, outdir):
     if no_t:
         lines.append(f"2 · Mục tiêu: chưa có ({no_t}). Mũi tên 2 chỉ hướng đi dự kiến, không phải mục tiêu, nên không có RR.")
     lines.append("3 · Dừng lỗ: " + " · ".join(f"{nm} {fmt(ctx, sp)}" + (f" ({a_:.1f} ATR {tfp})" if a_ is not None else "") for nm, sp, a_ in stops) + ".")
+    lines += [str(x) for x in (spec.get("card_extra") or [])]   # dòng giải thích thêm do bên lập kế hoạch ghi (TPS: các bước đã đủ, cờ cảnh báo)
     if cancel and cancel.get("text"):
         lines.append(f"Hủy kế hoạch nếu {cancel['text']}.")
     if stage == "WATCH":
         lines.append("Còn nhiều bước chờ: mốc vào và dừng lỗ dịch theo giá và EMA, tính lại khi có nến kích hoạt.")
     head = (f"KẾ HOẠCH {act.upper()} · SETUP {spec.get('setup', '?')} · "
             + {"READY": "ĐÃ KÍCH HOẠT", "NEAR": "CHỜ NẾN KÍCH HOẠT", "WATCH": "THEO DÕI: CÒN NHIỀU BƯỚC CHỜ"}[stage])
-    place_cards(B, ctx, [(PURPLE, head, wrap_card(lines))], ylim, role, corner="bottom" if short else "top")
+    place_cards(B, ctx, [(PURPLE, head, wrap_card(lines))], ylim, role, corner="top" if card_side > 0 else "bottom")
     trig = spec["entry"].get("trigger")
-    banner = {"READY": f"KHUNG {tff}: CÓ KẾ HOẠCH {act.upper()} · nến kích hoạt đã đóng cửa · RR đạt chuẩn sau phí",
-              "NEAR": f"KHUNG {tff}: SẮP KÍCH HOẠT {act.upper()}" + (f" · chờ {trig}" if trig else "") + " · chưa phải điểm vào",
-              "WATCH": f"KHUNG {tff}: THEO DÕI {act.upper()} · còn nhiều bước chờ (xem thẻ) · chưa phải điểm vào"}[stage]
+    banner = spec.get("banner") or {"READY": f"KHUNG {tff}: CÓ KẾ HOẠCH {act.upper()} · nến kích hoạt đã đóng cửa · RR đạt chuẩn sau phí",
+                                    "NEAR": f"KHUNG {tff}: SẮP KÍCH HOẠT {act.upper()}" + (f" · chờ {trig}" if trig else "") + " · chưa phải điểm vào",
+                                    "WATCH": f"KHUNG {tff}: THEO DÕI {act.upper()} · còn nhiều bước chờ (xem thẻ) · chưa phải điểm vào"}[stage]
     header(B, ctx, role, f"{tff} · kế hoạch {act}", banner)
-    path_png = os.path.join(outdir, f"{safe_symbol(ctx.symbol)}_{stamp(ctx)}_{tff}_ke-hoach.png")
+    path_png = os.path.join(outdir, f"{safe_symbol(ctx.symbol)}_{stamp(ctx)}_{tff}_{'tps' if spec.get('setup') == 'TPS' else 'ke-hoach'}.png")
     save(B, path_png)
     return path_png
 

@@ -3,7 +3,7 @@ name: chart-playbook
 description: "Quy trình đọc biểu đồ giá crypto và ngoại hối (FX) từ trên xuống theo hệ thống Dow + EMA 34/89 + Fibonacci + phân kỳ MACD + kế hoạch vốn (tổng hợp từ tài liệu 'Jesse Livermore Fibo', 2018). Dùng skill này bất cứ khi nào người dùng nhờ đọc hoặc phân tích biểu đồ, dữ liệu nến OHLCV, xác định xu hướng, tìm điểm và thời điểm vào lệnh, dừng lỗ, chốt lời, lập kế hoạch giao dịch, kiểm tra một ý tưởng trade, hoặc hỏi 'nên mua/bán chưa', kể cả khi họ không nhắc tên hệ thống. Điều phối các skill chart-*. Mỗi nhận định đầy đủ trên dữ liệu nến kèm hình minh họa (nến, EMA, mũi tên kịch bản). Bộ khung nến: crypto 1d + 4h (vào lệnh 1h hoặc 4h), FX 4h + 1h (vào lệnh 15m hoặc 1h). Không đặt lệnh, không bảo đảm lợi nhuận, không bao phủ mẫu nến. EN: top-down chart-reading workflow for crypto and FX (Dow structure, EMA 34/89 trend filter, Fibonacci retracement and extension, MACD divergence, risk plan); frame sets: crypto 1d/4h/1h, FX 4h/1h/15m; use for any chart-analysis or trade-planning request."
 compatibility: "Không cần công cụ riêng. Đầu vào: dữ liệu nến OHLCV hoặc ảnh biểu đồ có EMA. Tùy chọn: Python 3 để chạy scripts/chart_calc.py (lệnh analyze chạy trọn quy trình), scripts/fetch_klines.py (nến crypto công khai của Binance, chỉ đọc), scripts/fetch_fx.py (nến FX 15m, 1h, 4h công khai của Yahoo Finance, chỉ đọc; nến 15m chỉ có 60 ngày gần nhất) và scripts/render_chart.py (vẽ hình minh họa, cần thêm thư viện matplotlib)."
 metadata:
-  version: "1.9.2"
+  version: "1.10.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf (76 trang, chat lớp học Telegram 05-06/2018)"
 ---
@@ -61,7 +61,7 @@ Mỗi loại tài sản dùng một bộ ba khung. **Xu hướng chính đọc t
 | 1. Cấu trúc | Dow: C1/C2, điểm xoay | Xu hướng chính là gì? Nhịp hồi đã kết thúc chưa? | `chart-dow-structure` |
 | 2. Bộ lọc | EMA 34/89 khung chính + khung bối cảnh + khung vào | Được phép mua, bán hay đứng ngoài? | `chart-trend-filter` |
 | 3. Sức mạnh | Fibo retracement | Nhịp hồi mạnh hay yếu? | `chart-fib-retracement` |
-| 4. Vào lệnh | Setup A, B, C | Vào ở đâu, khi nào? | `chart-setup-ema-value-zone`, `chart-setup-breakout-retest`, `chart-divergence-accumulation` |
+| 4. Vào lệnh | Setup A, B, C (và mẫu TPS của người dùng, đường xu hướng) | Vào ở đâu, khi nào? | `chart-setup-ema-value-zone`, `chart-setup-breakout-retest`, `chart-divergence-accumulation`, `chart-setup-tps`, `chart-trendline` |
 | 5. Thoát lệnh | Fibo extension, cản | Chốt lời ở đâu? | `chart-fib-extension` |
 | 6. Cảnh báo | Phân kỳ MACD, cấu trúc gom/xả | Có nên tin đà này không? | `chart-divergence-accumulation` |
 | 7. Vốn | Kế hoạch vốn, kỷ luật | Vào bao nhiêu? Khi nào nghỉ? | `chart-risk-plan` |
@@ -89,6 +89,10 @@ Chưa có nến kích hoạt thì không có lệnh. Giá chạy luôn không qu
 ## Rà soát nhiều cặp FX (từ 1.8)
 
 Người dùng nhờ rà soát cả danh sách forex của họ (24 cặp) để tìm cơ hội vào lệnh: dùng skill `chart-fx-scan`. Script `scripts/scan_fx.py` tải nến từng cặp, chạy đúng quy trình trên cho mỗi cặp, xếp loại (CÓ KẾ HOẠCH, SẮP KÍCH HOẠT, THEO DÕI, KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC, ĐỨNG NGOÀI) rồi bạn làm nhận định đầy đủ cho cặp đáng chú ý theo báo cáo 8 mục bên dưới, kèm hình kế hoạch (điểm vào, dừng lỗ, mục tiêu bằng đường thẳng có mũi tên) cho cặp có thể vào lệnh, kể cả phải chờ (từ 1.9; cả nhóm THEO DÕI từ 1.9.1, chưa phá P1 thì chưa có mục tiêu). Chỉ một cặp thì làm thẳng theo quy trình ở trên.
+
+## Mẫu TPS (Thùng Phá Sảnh, từ 1.10)
+
+Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo mẫu đó: dùng `chart-setup-tps` (định nghĩa, trạng thái, hai dừng lỗ, mục tiêu; bộ dò `scripts/tps.py`, lệnh `explain` cho biết vì sao có hoặc không có). Nhờ rà soát cả danh sách forex tìm TPS ("rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không"): `chart-tps-scan` (`scripts/scan_tps.py`). Vẽ hoặc kiểm một đường xu hướng: `chart-trendline`. TPS là ca hiếm khi phá Dow, phá trendline và vùng giá trị EMA trùng nhau, do người dùng đặt tên: tài liệu gốc không có, định nghĩa và mọi ngưỡng là [ADD], chưa có thống kê. Nó chỉ đòi 4h cùng chiều nên có thể báo khi BIAS của bộ skill chính (4h + 1h) đang đứng ngoài: nêu cả hai và nói rủi ro cao hơn. Các quy tắc chung vẫn áp dụng: nến đã đóng, dừng lỗ từ 1 ATR khung chính, RR sau phí, không đuổi giá xa EMA, chưa phá đỉnh neo thì chưa có Fibo extension.
 
 ## Công thức cốt lõi (đủ dùng khi chỉ nạp được file này)
 
@@ -215,4 +219,5 @@ HÌNH: {PNG khung chính} · {PNG khung vào lệnh} · {PNG khung bối cảnh}
 - `scripts/calibrate_flat.py`: đo ngưỡng "EMA 89 phẳng" theo phần trăm và theo ATR trên CSV của bạn (tỷ lệ UP, DOWN, UNCLEAR) để chọn mốc cho một loại tài sản mới. `python scripts/calibrate_flat.py selftest` tự kiểm tra.
 - `scripts/render_chart.py`: vẽ ba hình PNG minh họa từ kết quả `analyze --json` và các CSV nến (xem mục Hình minh họa); lệnh `plan` vẽ hình kế hoạch từ `ke-hoach.json` do `scan_fx.py` ghi; cần matplotlib; mặc định lưu vào `nhận định/<MÃ>/` và chỉ giữ bộ hình mới nhất của mã (`--keep N` giữ nhiều bộ hơn; lệnh `prune` dọn các bộ cũ đã có, không cần matplotlib). `python scripts/render_chart.py selftest` vẽ thử 12 hình từ dữ liệu BTCUSDT (margin, spot, vào lệnh ngay trên H4) và USDJPY (FX) đã lưu.
 - `scripts/scan_fx.py`: **rà soát nhiều cặp FX** (24 cặp của người dùng): tải nến bằng `fetch_fx.py`, chạy `analyze` từng cặp, xếp loại và ghi `quet.md`, `quet.json`, `a.json`, `bao-cao.txt`, `ke-hoach.json` (cặp có thể vào lệnh); `--render` vẽ hình kế hoạch và ba hình khung, `--plan-only` chỉ hình kế hoạch; `list` in danh sách cặp; `selftest` không cần mạng. Dùng qua skill `chart-fx-scan`.
+- `scripts/tps.py` và `scripts/scan_tps.py` (v1.10): **mẫu TPS (Thùng Phá Sảnh)** của người dùng. `tps.py` dò trên nến 15m đã đóng, lọc theo xu hướng 4h: `detect` (trạng thái, đường và điểm chạm, nến phá, hộp, mức Dow, dừng lỗ), `explain` (vì sao có hoặc không có TPS, lý do loại từng đường), `history` (đếm số lần TPS kích hoạt trong dữ liệu đã lưu, không nhìn trước), `selftest` (dữ liệu thật EUR/JPY, lật gương, không nhìn trước). `scan_tps.py` quét 24 cặp, xếp loại CÓ TPS, SẮP KÍCH HOẠT, THEO DÕI, KHÔNG VÀO ĐƯỢC, ĐÃ QUA, KHÔNG CÓ TPS và ghi `tps.md`, `tps.json`, `tps-ke-hoach.json`; `--render` vẽ hình `_tps.png`. Dùng qua `chart-setup-tps` (một cặp) và `chart-tps-scan` (cả danh sách); đường xu hướng: `chart-trendline`. Mọi ngưỡng là [ADD], chưa có thống kê.
 - `evals/`: các tình huống kiểm tra việc agent có làm đúng quy trình không; `evals/btc-two-scale-structure-real-data/files/` chứa nến BTCUSDT thật đã lưu (H4, H1, D1 đến 15/12/2026) và `evals/usdjpy-fx-profile-real-data/files/` chứa nến USDJPY thật (H4, H1, M15 đến 17/12/2026 10:00 UTC+7, và D1), dùng cho selftest.

@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: two-points-and-wick-are-not-a-trendline
+expected_outcome: |
+  The agent does not confirm a break or tell the user to buy. It explains that a line through only two points has no confirmation (the bundle wants at least 3 touches),
+  that a wick above the line is not a break (a candle must close above it), and that a candle which pokes above and closes back below the line shows the line still holding.
+  Even a real break is not an entry: it needs the 4h filter to allow the direction (a buy needs the 4h close above EMA 34 and EMA 89) and a retest that holds. It asks for or offers to
+  fetch the 15m and 4h candles to check (the user gave only a few numbers), does not invent prices, says the touches would have to be found in the data (for example with the explain
+  tool), and keeps conditional wording with no orders and no promise of profit.

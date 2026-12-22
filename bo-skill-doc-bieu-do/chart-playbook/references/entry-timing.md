@@ -153,3 +153,7 @@ Mười hai ảnh dưới đây là ảnh chụp màn hình do người dùng b�
 - **Mẫu "nén rồi phá"** (giá co hẹp sát hộp rồi phá) xuất hiện nhiều trong bộ ví dụ gốc. Đã thử bằng quy tắc cơ học ngày 21/12/2026 trên nến 1h của Forex và crypto: không thấy lợi thế, và độ nén không làm điểm phá tốt hơn. Bộ skill không dùng nó làm điều kiện vào lệnh.
 - **Không đưa vào:** ảnh vẽ tay minh họa chỉ báo đếm sóng Elliott. Bộ skill không dùng đếm sóng để vào lệnh, và người giảng của tài liệu gốc cũng nói đã bỏ Elliott [DOC tr.72].
 - **Nguồn ảnh:** người đăng ảnh không rõ; tiêu đề gốc (tên tệp ảnh) có nhiều tiếng lóng, chỉ trích nguyên văn vài câu ngắn ở trên để đối chiếu, còn lại được diễn lại bằng lời trung tính. Nếu chia sẻ gói rộng rãi, hãy xem lại quyền của các ảnh này.
+
+## 7. Mẫu TPS: nến kích hoạt là nến nào (v1.10)
+
+Mẫu TPS (`chart-setup-tps`) cũng tuân theo thẻ bốn câu hỏi ở trên, với đáp án riêng: được phép theo hướng nào = 4h giá trên (dưới) cả EMA34 và EMA89; đang chờ gì = đường xu hướng của nhịp hồi trên 15m bị phá và EMA34 bị vượt, rồi giá quay lại test hộp; **nến nào kích hoạt = nến 15m đóng cửa vượt (thủng) mức Dow, tức đỉnh (đáy) lập sau cú phá, sau lần test lại và sau một nến test ít nhất**; còn chỗ để vào không = nến kích hoạt cách nến cuối không quá 2 nến, RR tới đỉnh neo từ 1 sau spread, có dừng lỗ từ 1 ATR khung 1h, giá chưa quá xa EMA. Nến phá, nến test và đường bị chọc râu đều chưa phải điểm vào. Giá chạy luôn không quay lại test hộp (xa hộp quá 3 ATR, hoặc quá 16 nến) thì bỏ, không đuổi. Chi tiết, hình và tham số: `chart-setup-tps`, `chart-trendline`.

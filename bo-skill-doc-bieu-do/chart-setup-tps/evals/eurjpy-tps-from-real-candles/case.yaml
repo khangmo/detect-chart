@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: eurjpy-tps-from-real-candles
+expected_outcome: |
+  On real EUR/JPY candles closed to 2026-11-03 15:00 (UTC+7), the agent runs the TPS detector (chart-playbook/scripts/tps.py detect, or the scan script on that
+  folder) or reproduces its rules, and reports a TPS BUY that has just triggered: the 4h close is above both EMA 34 and EMA 89; on 15m a descending line
+  runs from the anchor high 177.26 (02/11 about 16:15) through two more lower highs (3 touches); the candle closing at 14:30 breaks the line and closes
+  above EMA 34; the next candle (closing 14:45) tests the box around the broken line and EMA 34 and holds; the candle closing at 15:00 closes above the
+  post-break high (about 176.763), forming Dow, and is the trigger. It gives a conditional plan: entry about 176.776 (that close), tight stop about 176.664
+  (about 0.7 ATR of the 1h frame, which is below the bundle's 1 ATR rule and is flagged as easy to sweep) and wide stop about 176.494 (about 1.7 ATR 1h),
+  first target the anchor high 177.258 with RR about 3.5 (tight) and 1.5 (wide) after a 2 pip spread. It states that no Fibonacci extension is drawn until the
+  anchor high is broken, that the preceding pullback was deep (about 81% of the prior leg, above 76.4%, so the old trend is weak) as a caution flag, and
+  that the invalidation is a close below the box bottom (about 176.636). Position size comes from the fixed risk (0.5% of equity; equity was not given, so it
+  asks for it or shows an example), not from the stop being short. It says TPS is rare, the definition and thresholds are the bundle's own additions from the
+  user's description, and there are no statistics. Conditional wording, closed candles only, no orders, not investment advice.

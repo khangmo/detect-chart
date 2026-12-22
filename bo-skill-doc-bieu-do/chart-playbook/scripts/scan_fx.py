@@ -54,7 +54,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.9.2"
+VERSION = "1.10.0"
 
 # Danh sách của người dùng (24 cặp), đúng thứ tự họ đưa. Sửa danh sách thì sửa cả chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
 WATCHLIST = (

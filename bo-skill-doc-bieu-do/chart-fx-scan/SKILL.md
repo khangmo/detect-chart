@@ -2,7 +2,7 @@
 name: chart-fx-scan
 description: "Rà soát cả danh sách 24 cặp FOREX của người dùng (8 tiền chính USD, EUR, GBP, JPY, AUD, NZD, CAD, CHF; danh sách đầy đủ ở thân skill) để tìm cơ hội vào lệnh: tải nến công khai, chạy bộ skill chart-* cho từng cặp (xu hướng chính 4h + 1h, vào lệnh 15m, chỉ nến đã đóng), xếp loại CÓ KẾ HOẠCH, SẮP KÍCH HOẠT, THEO DÕI, KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC, ĐỨNG NGOÀI, rồi vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, đường đi bằng mũi tên) và lập nhận định đầy đủ cho các cặp có thể vào lệnh, kể cả phải chờ (cả nhóm THEO DÕI). Dùng khi người dùng nói 'rà soát forex', 'quét các cặp forex', 'scan forex', 'hôm nay forex có kèo nào', 'cặp nào vào lệnh được', 'tìm cơ hội vào lệnh trên các cặp', 'vẽ biểu đồ điểm vào cho các cặp', kể cả khi không nêu danh sách cặp. Không dùng cho một cặp riêng lẻ (dùng chart-playbook), crypto hay vàng. Không đặt lệnh, không bảo đảm lợi nhuận. EN: scan the user's 24 FX pairs for entry opportunities with the chart-* skills."
 metadata:
-  version: "1.9.2"
+  version: "1.10.0"
   language: "vi, kèm tóm tắt EN"
   source: "Bộ skill chart-*; danh sách 24 cặp do người dùng cung cấp ngày 2026-12-21; không có trang nguồn trong tài liệu gốc (chỉ dạy crypto)"
 ---
@@ -95,4 +95,4 @@ Trả lời "không có cặp nào đủ điều kiện hôm nay" khi đúng nh�
 - `chart-playbook/references/entry-timing.md`, `chart-playbook/references/fx-profile.md`, `chart-playbook/references/backtest-summary.md`, `chart-playbook/references/report-template.md`: thời điểm vào lệnh, hồ sơ FX và cách đổi ra lot, kết quả backtest, mẫu báo cáo.
 - `evals/`: ba tình huống kiểm hành vi của agent (quét theo đúng danh sách và không bịa số; kết quả có dữ liệu cũ và trùng đồng tiền; hình kế hoạch chỉ cho cặp có thể vào, kể cả THEO DÕI; không tự đặt số cho cặp bị chặn và không ghi mục tiêu khi chưa phá P1).
 
-Skill liên quan: `chart-playbook` (điều phối từng cặp), `chart-trend-filter`, `chart-setup-ema-value-zone`, `chart-setup-breakout-retest`, `chart-risk-plan`.
+Skill liên quan: `chart-playbook` (điều phối từng cặp), `chart-trend-filter`, `chart-setup-ema-value-zone`, `chart-setup-breakout-retest`, `chart-risk-plan`. Quét tìm riêng **mẫu TPS (Thùng Phá Sảnh)** của người dùng (không phải setup A hay B) là skill `chart-tps-scan`; lượt quét này không dò TPS.
