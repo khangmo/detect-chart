@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
 """fetch_gold.py - tải nến XAUUSD (vàng giao ngay) công khai (CHỈ ĐỌC) rồi dựng 15m, 1h, 4h, 1d cho chart_calc.py.
 
-HAI NGUỒN (--source, mặc định auto): đã có thông tin đăng nhập Capital.com thì lấy giá của sàn Capital.com (fetch_capital.py), chưa có thì
-lấy giá chỉ số Binance. Capital.com lỗi thì báo lỗi, KHÔNG tự đổi sang Binance (mức giá hai nguồn lệch nhau).
-
-NGUỒN binance: GIÁ CHỈ SỐ XAUUSDT của Binance Futures (indexPriceKlines), công khai, không khóa API, không tài khoản. Đây KHÔNG phải giá của
+NGUỒN: GIÁ CHỈ SỐ XAUUSDT của Binance Futures (indexPriceKlines), công khai, không khóa API, không tài khoản. Đây KHÔNG phải giá của
 sàn/broker bạn và không phải giá giao dịch được: có thể lệch vài USD (ngày 23/12/2026 thấp hơn hợp đồng tương lai GC=F khoảng 10 USD
 và cao hơn PAXGUSDT khoảng 20 USD; chưa đối chiếu được với tick giao ngay). Đối chiếu giá cuối với biểu đồ của bạn trước khi đặt mức.
 Dữ liệu chỉ số có từ 10/12/2025 (khoảng một năm).
 
     python fetch_gold.py --out-dir du_lieu_xau                            # h1.csv, h4.csv, d1.csv (bộ khung vàng: 1d + 4h, vào lệnh 1h)
     python fetch_gold.py --out-dir du_lieu_xau --frames m15,h1,h4         # bộ khung kiểu FX (4h + 1h, vào lệnh 15m)
-    python fetch_gold.py --out-dir du_lieu_xau --source binance           # ép dùng giá chỉ số Binance (hoặc capital)
     python fetch_gold.py --out-dir snap --until 2026-12-20T00:00:00Z      # chỉ dùng nến đã đóng trước thời điểm đó, không hậu kiến
     python fetch_gold.py selftest                                         # kiểm tra không cần mạng
 
@@ -31,7 +27,6 @@ không có thông tin người dùng). Một số khu vực bị Binance Futures
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import os
 import sys
@@ -44,7 +39,6 @@ from datetime import date, datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:                      # chạy bằng python -I thì thư mục của script không tự vào sys.path
     sys.path.insert(0, HERE)
-import fetch_capital  # noqa: E402
 import fetch_fx as fx  # noqa: E402
 
 UA = "Mozilla/5.0 (compatible; chart-reader/1.11)"
@@ -163,37 +157,6 @@ def complete_before(rows, step: int, cut_ts: int | None):
     return rows if cut_ts is None else [r for r in rows if r[0] + step <= cut_ts]
 
 
-# ---------------------------------------------------------------- chọn nguồn và spread của sàn
-
-def choose_source(requested: str, env=None) -> str:
-    """auto: Capital.com nếu đã có thông tin đăng nhập (tệp hoặc biến), không thì chỉ số Binance."""
-    if requested != "auto":
-        return requested
-    return "capital" if fetch_capital.configured(env) else "binance"
-
-
-def measured_spread(path: str, last: int = 200):
-    """Spread trung vị (USD/oz) của các nến đã đóng trong CSV của Capital.com (cột source và spread). Nguồn khác thì None: cột
-    spread của nguồn khác (ví dụ xuất từ MT5, tính bằng point) không chắc cùng đơn vị."""
-    try:
-        with open(path, newline="", encoding="utf-8-sig") as fh:
-            rows = list(csv.DictReader(fh))
-    except OSError:
-        return None
-    vals = []
-    for r in rows:
-        if str(r.get("source") or "").startswith(fetch_capital.SOURCE_PREFIX) and str(r.get("closed", "1")) == "1" and r.get("spread"):
-            try:
-                vals.append(float(r["spread"]))
-            except ValueError:
-                pass
-    vals = sorted(v for v in vals[-last:] if v >= 0)
-    if not vals:
-        return None
-    n = len(vals)
-    return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
-
-
 # ---------------------------------------------------------------- tự kiểm tra (không cần mạng)
 
 def selftest() -> int:
@@ -271,25 +234,6 @@ def selftest() -> int:
         check("write_csv: cột source, 2 số lẻ, nến chưa đóng có closed = 0; load_ohlcv đọc lại được nguồn",
               lines[0].endswith(",closed,source") and lines[1].endswith(f",1,{SOURCE_ID}") and lines[-1].endswith(f",0,{SOURCE_ID}")
               and ",100.00,101.00,99.00,100.50," in lines[1] and bars["source"] == SOURCE_ID and SOURCE_ID in c.DATA_SOURCES)
-    with tempfile.TemporaryDirectory() as td:
-        env = {"CAPITAL_ENV_FILE": os.path.join(td, "cap.env")}
-        before = choose_source("auto", env)
-        with open(env["CAPITAL_ENV_FILE"], "w", encoding="utf-8") as fh:
-            fh.write("CAPITAL_API_KEY=x\n")
-        check("--source auto: chưa có thông tin Capital.com thì binance, có tệp thì capital; chọn tay thì giữ nguyên",
-              before == "binance" and choose_source("auto", env) == "capital" and choose_source("binance", env) == "binance"
-              and choose_source("capital", {"CAPITAL_ENV_FILE": os.path.join(td, "khong-co")}) == "capital")
-        p = os.path.join(td, "h1.csv")
-        head = "time,open,high,low,close,volume,closed,source,spread\n"
-        with open(p, "w", encoding="utf-8") as fh:
-            fh.write(head + "".join(f"{i},1,1,1,1,0,1,capital-com-GOLD-bid,{s}\n" for i, s in enumerate((0.3, 0.9, 0.5)))
-                     + "3,1,1,1,1,0,0,capital-com-GOLD-bid,9.9\n")
-        q = os.path.join(td, "mt5.csv")
-        with open(q, "w", encoding="utf-8") as fh:
-            fh.write(head + "0,1,1,1,1,0,1,mt5,35\n")
-        check("spread đo được: trung vị các nến đã đóng của Capital.com (0.50); nguồn khác hoặc thiếu tệp thì None",
-              measured_spread(p) == 0.5 and measured_spread(q) is None and measured_spread(os.path.join(td, "khong")) is None,
-              str(measured_spread(p)))
     print("\nResult:", "ALL PASSED" if fails == 0 else f"{fails} FAILED")
     return 0 if fails == 0 else 1
 
@@ -312,8 +256,6 @@ def main(argv=None) -> int:
                     help="các khung cần ghi, chọn trong m15,h1,h4,d1 (mặc định h1,h4,d1: bộ khung vàng; m15,h1,h4: bộ khung kiểu FX)")
     ap.add_argument("--until", help="chỉ dùng nến đã đóng đến thời điểm này (ISO, không ghi múi giờ thì là UTC); mặc định là hiện tại")
     ap.add_argument("--limit", type=int, default=600, help="giữ bấy nhiêu nến cuối cho m15 và h1 (0 = giữ hết); h4 và d1 giữ toàn bộ")
-    ap.add_argument("--source", choices=("auto", "binance", "capital"), default="auto",
-                    help="auto (mặc định): Capital.com nếu đã có thông tin đăng nhập, không thì chỉ số Binance")
     a = ap.parse_args(argv)
     if a.symbol.split(":")[-1].upper().replace("/", "") != SYMBOL:
         print(f"Script này chỉ tải {SYMBOL}; cặp tiền dùng fetch_fx.py, crypto dùng fetch_klines.py.")
@@ -335,15 +277,6 @@ def main(argv=None) -> int:
         cut = min(int(d.timestamp()), real_now)
     now_ts = real_now if cut is None else cut
     now = datetime.fromtimestamp(now_ts, timezone.utc)
-    if choose_source(a.source) == "capital":
-        try:
-            return fetch_capital.download(a.out_dir, frames, None if cut is None else now, a.limit)
-        except fetch_capital.CapitalError as exc:
-            print(f"Lỗi Capital.com: {exc}. Không tự đổi sang nguồn khác vì mức giá sẽ lệch; muốn dùng giá chỉ số Binance thì thêm "
-                  f"--source binance (lượt quét: --gold-source binance).")
-            return 1
-    if a.source == "auto":
-        print("(Chưa có thông tin đăng nhập Capital.com nên dùng giá chỉ số Binance; cách thêm: references/capital-com.md.)")
     try:
         h1_rows = m15_rows = None
         if any(f in frames for f in ("h1", "h4", "d1")):

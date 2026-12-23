@@ -2,8 +2,7 @@
 """scan_fx.py - rà soát danh sách cặp FOREX và vàng XAUUSD để tìm cơ hội vào lệnh theo bộ skill chart-* (từ v1.8; vàng từ v1.11.1).
 
 Script làm bốn việc, KHÔNG thêm quy tắc vào lệnh nào:
-  1. tải nến công khai của từng cặp bằng fetch_fx.py (Yahoo Finance, chỉ đọc), vàng XAUUSD bằng fetch_gold.py (giá sàn Capital.com
-     nếu đã có thông tin đăng nhập, không thì giá chỉ số Binance);
+  1. tải nến công khai của từng cặp bằng fetch_fx.py (Yahoo Finance, chỉ đọc), vàng XAUUSD bằng fetch_gold.py (giá chỉ số Binance);
   2. chạy chart_calc.analyze với bộ khung FX (4h bối cảnh, 1h chính, 15m vào lệnh; chỉ nến đã đóng); XAUUSD theo hồ sơ gold (1d, 4h, 1h);
   3. xếp loại từng cặp theo ĐÚNG trạng thái bộ skill đã tính (setup A và B) và đúng các điều kiện "không vào" của playbook
      (quá xa EMA, phân kỳ ngược hướng còn hiệu lực, C2 hồi quá 76.4%, setup B cần khung vào cùng phía hai EMA, RR sau phí và dừng lỗ từ 1 ATR);
@@ -16,7 +15,6 @@ nhóm của cặp nào và không thêm quy tắc vào lệnh nào.
 
     python scan_fx.py --out-dir quet-forex/20261221-1400                      # quét 24 cặp và XAUUSD mặc định, múi giờ UTC+7
     python scan_fx.py --out-dir quet-forex/x --risk 50                          # mức lỗ (USD) để kiểm lot tối thiểu của XAUUSD
-    python scan_fx.py --out-dir quet-forex/x --gold-source binance              # ép nguồn vàng (auto, binance, capital)
     python scan_fx.py --pairs EUR/USD,GBP/JPY --out-dir quet-nho                # chỉ vài cặp
     python scan_fx.py --out-dir quet-forex/x --no-fetch                         # dùng lại nến đã tải trong thư mục đó
     python scan_fx.py --out-dir quet-forex/x --render                           # vẽ hình kế hoạch và ba hình khung (cần matplotlib)
@@ -56,9 +54,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:                      # chạy bằng python -I thì thư mục của script không tự vào sys.path
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
-import fetch_gold  # noqa: E402
 
-VERSION = "1.12.0"
+VERSION = "1.12.1"
 
 # Danh sách cặp tiền của người dùng (24 cặp), đúng thứ tự họ đưa; chart-tps-scan dùng đúng danh sách này. Sửa danh sách thì sửa cả
 # chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
@@ -145,12 +142,12 @@ def fp(pair: str, x) -> str:
 
 # ---------------------------------------------------------------- tải và phân tích
 
-def fetch_pair(pair: str, out_dir: str, timeout: int = 300, gold_source: str = "auto"):
+def fetch_pair(pair: str, out_dir: str, timeout: int = 300):
     """Tải nến một cặp bằng fetch_fx.py (tiến trình riêng, GET công khai chỉ đọc). Trả về (thành công, câu cuối của script)."""
     d = os.path.join(out_dir, pair)
     os.makedirs(d, exist_ok=True)
-    if pair == GOLD:                                          # Capital.com hoặc chỉ số Binance; h1.csv, h4.csv, d1.csv (bộ khung gold)
-        cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_gold.py"), "--out-dir", d, "--source", gold_source]
+    if pair == GOLD:                                          # giá chỉ số của Binance, ghi h1.csv, h4.csv, d1.csv (bộ khung gold)
+        cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_gold.py"), "--out-dir", d]
     else:
         cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_fx.py"), pair, "--out-dir", d]
     try:
@@ -726,23 +723,13 @@ def exposure_lines(rows):
 
 # ---------------------------------------------------------------- báo cáo
 
-def gold_source_text(source) -> str:
-    """Câu nói nguồn giá vàng trong bảng quét."""
-    if source == "binance-index-XAUUSDT":
-        return "giá CHỈ SỐ XAUUSDT của Binance, không phải giá sàn (lệch vài USD)."
-    if str(source or "").startswith("capital-com-"):
-        return "giá bid của sàn Capital.com (sàn khác lệch vài USD)."
-    return "CSV nguồn khác hoặc không ghi nguồn: đối chiếu với sàn của bạn."
-
-
-def _plan_lines(pair: str, plan: dict, measured: bool = False):
+def _plan_lines(pair: str, plan: dict):
     if not plan:
         return []
-    after = "sau spread đo từ Capital.com" if measured else "sau phí giả định"
     out = [f"giá hiện tại (đóng cửa nến vào lệnh cuối) ≈ {fp(pair, plan['entry'])}; vào ở giá đóng cửa của nến kích hoạt hoặc giá mở cửa nến kế"]
     for o in plan["options"]:
         out.append(f"dừng lỗ {o['name']} {fp(pair, o['stop'])} ({o['atr']} ATR khung chính) → mục tiêu đầu {fp(pair, o['target'])} "
-                   f"({o['basis']}), RR ≈ {o['rr']} {after}")
+                   f"({o['basis']}), RR ≈ {o['rr']} sau phí giả định")
     return out
 
 
@@ -789,9 +776,11 @@ def build_report(rows, meta) -> str:
         L.append(f"# Quét vàng XAUUSD · {upto} · bộ khung 1d + 4h, vào lệnh 1h")
     srcs = ["Yahoo Finance (nến dựng lại, không có khối lượng, có thể lệch vài pip so với sàn của bạn)."] if fx_n else []
     gold_row = next((r for r in rows if r["pair"] == GOLD), None)
-    gold_src = (gold_row or {}).get("price_source")
+    binance = (gold_row or {}).get("price_source") == "binance-index-XAUUSDT"      # --no-fetch có thể đọc CSV của sàn
     if gold:
-        srcs.append("XAUUSD: " + ("không tải hoặc không phân tích được." if gold_row["stage"] == "ERROR" else gold_source_text(gold_src)))
+        srcs.append("XAUUSD: " + ("không tải hoặc không phân tích được." if gold_row["stage"] == "ERROR" else
+                                  "giá CHỈ SỐ XAUUSDT của Binance, không phải giá sàn (lệch vài USD)." if binance else
+                                  "CSV nguồn khác hoặc không ghi nguồn: đối chiếu với sàn của bạn."))
     L.append(f"Nguồn: {' '.join(srcs)} Thị trường: {meta['market']} (bán khống được). Spread giả định: {meta['spread_text']}. "
              f"Thời điểm quét: {meta['generated']}.")
     trend_head = "Xu hướng chính (bối cảnh · chính)" if gold else "Xu hướng chính (4h · 1h)"
@@ -810,7 +799,7 @@ def build_report(rows, meta) -> str:
         for r in by["READY"]:
             L.append(f"- **{r['name']} · {'MUA' if r['side'] == 'LONG' else 'BÁN'}** · xu hướng chính: {r['trend']}")
             L.append(f"  - {r['waiting']}")
-            for ln in _plan_lines(r["pair"], r["plan"], r.get("measured_spread") is not None):
+            for ln in _plan_lines(r["pair"], r["plan"]):
                 L.append(f"  - {ln}")
             if r.get("lot_note"):
                 L.append(f"  - {r['lot_note']}")
@@ -877,8 +866,7 @@ def build_report(rows, meta) -> str:
         L.append("- Dấu * = cặp chéo ngoài mẫu hiệu chỉnh của hồ sơ FX (9 cặp: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF, "
                  "NZD/USD, EUR/JPY, GBP/JPY). Tham số theo ATR nên không phụ thuộc đơn vị giá, nhưng chưa được kiểm trên các cặp này.")
     if gold:
-        on = ("giá chỉ số Binance, không phải giá sàn" if gold_src == "binance-index-XAUUSDT" else
-              "giá bid của sàn Capital.com" if str(gold_src or "").startswith("capital-com-") else "dữ liệu CSV của lượt quét")
+        on = "giá chỉ số Binance, không phải giá sàn" if binance else "dữ liệu CSV của lượt quét"
         L.append(f"- XAU/USD: hồ sơ gold (1d + 4h, vào 1h) trên {on}; 1 lot = 100 oz, tối thiểu 0.01; hồ "
                  "sơ [ADD] mới đo trên khoảng một năm, chưa backtest. Spread thật của sàn đặt bằng `--spread-map XAUUSD=N` (1 pip vàng = "
                  "0.10 USD/oz).")
@@ -893,18 +881,17 @@ def build_report(rows, meta) -> str:
 # ---------------------------------------------------------------- chạy cả lượt quét
 
 def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, now=None, log=print,
-             plan_only=False, keep=None, risk=None, gold_source="auto"):
+             plan_only=False, keep=None, risk=None):
     os.makedirs(out_dir, exist_ok=True)
     spread_map = spread_map or {}
     now = now or datetime.now(timezone.utc)
     fetch_msgs = {}
     if fetch:
         n_fx = sum(1 for p in pairs if p != GOLD)
-        gold_from = "Capital.com" if fetch_gold.choose_source(gold_source) == "capital" else "giá chỉ số Binance"
-        what = " và ".join(x for x in (f"{n_fx} cặp từ Yahoo Finance" if n_fx else "", f"XAUUSD từ {gold_from}" if GOLD in pairs else "") if x)
+        what = " và ".join(x for x in (f"{n_fx} cặp từ Yahoo Finance" if n_fx else "", "XAUUSD từ giá chỉ số Binance" if GOLD in pairs else "") if x)
         log(f"Tải nến {what} (GET công khai, {workers} luồng)...")
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-            for pair, (ok, msg) in zip(pairs, pool.map(lambda p: fetch_pair(p, out_dir, gold_source=gold_source), pairs)):
+            for pair, (ok, msg) in zip(pairs, pool.map(lambda p: fetch_pair(p, out_dir), pairs)):
                 fetch_msgs[pair] = (ok, msg)
                 if not ok:
                     log(f"  {pair}: LỖI tải: {msg}")
@@ -917,14 +904,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
             continue
         try:
             ov = cost_overrides(pair, spread, spread_map)
-            gold_spread = None
-            if pair == GOLD and not ov:                         # nến Capital.com có spread thật: dùng thay cho phí giả định
-                gold_spread = fetch_gold.measured_spread(os.path.join(pdir, "h1.csv"))
-                if gold_spread is not None:
-                    ov = {"fee_pct_side": 0.0, "spread_pips": round(gold_spread / c.GOLD_PIP, 2)}
             res, note, frames = analyze_pair(pair, pdir, market, tz, ov)
-            if gold_spread is not None:
-                c.mark_measured_cost(res, "Capital.com")
             a_json = os.path.join(pdir, "a.json")
             with open(a_json, "w", encoding="utf-8") as fh:
                 json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
@@ -935,7 +915,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
             if note:
                 row["warnings"].append(note)
             if pair == GOLD:                                    # lot tối thiểu 0.01: ghi vào thẻ, bảng; dừng lỗ không vào được thì không vẽ
-                row["price_source"], row["measured_spread"] = (res.get("data_source") or {}).get("id"), gold_spread
+                row["price_source"] = (res.get("data_source") or {}).get("id")
                 apply_gold_lots(row, res, risk)
             row["files"] = {"analysis": a_json, "report": os.path.join(pdir, "bao-cao.txt"), "dir": pdir}
             if row.get("chart_plan"):                           # kế hoạch để vẽ: điểm vào, dừng lỗ, mục tiêu (render_chart.py plan đọc tệp này)
@@ -956,9 +936,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
         sp_used = sorted({spread_map.get(p, spread) for p in fx_pairs}, key=lambda x: (x is None, x))
         parts.append(", ".join("2 pip mặc định" if s is None else f"{s:g} pip" for s in sp_used) + " khứ hồi")
     if GOLD in pairs:
-        measured = next((r.get("measured_spread") for r in rows if r["pair"] == GOLD), None)
-        parts.append(f"XAUUSD {spread_map[GOLD]:g} pip vàng (0.10 USD/oz)" if GOLD in spread_map else
-                     f"XAUUSD spread Capital.com {measured:.2f} USD/oz (đo từ nến)" if measured is not None else "XAUUSD phí 0.005%/chiều")
+        parts.append(f"XAUUSD {spread_map[GOLD]:g} pip vàng (0.10 USD/oz)" if GOLD in spread_map else "XAUUSD phí 0.005%/chiều")
     spread_text = " · ".join(parts)
     meta = {"data_until": times[-1] if times else "?", "tz": f"UTC{tz:+g}", "market": market, "stale": stale, "spread_text": spread_text,
             "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M")}
@@ -1536,22 +1514,17 @@ def selftest() -> int:
             check("XAUUSD --spread-map XAUUSD=3: phí là 3 pip vàng thay cho 0.005%/chiều (--spread-pips của cặp tiền không áp)",
                   costs["spread_pips"] == 3.0 and costs["fee_pct_side"] == 0.0 and costs["pip"] == 0.1
                   and meta_sp["spread_text"] == "XAUUSD 3 pip vàng (0.10 USD/oz)", str(costs))
-            cap_dir = os.path.join(tmp, "cap", "XAUUSD")               # cùng nến, ghi như của Capital.com, spread 0.50
-            os.makedirs(cap_dir)
+            own = os.path.join(tmp, "own", "XAUUSD")               # cùng nến nhưng CSV không ghi nguồn (như xuất từ sàn)
+            os.makedirs(own)
             for frame in ("h1", "h4", "d1"):
                 with open(os.path.join(pdir, f"{frame}.csv"), encoding="utf-8") as fh:
                     lines = fh.read().strip().split("\n")
                 si = lines[0].split(",").index("source")
-                body = [ln.split(",") for ln in lines[1:]]
-                with open(os.path.join(cap_dir, f"{frame}.csv"), "w", encoding="utf-8") as fh:
-                    fh.write(lines[0] + ",spread\n" + "".join(",".join(x[:si] + ["capital-com-GOLD-bid"] + x[si + 1:] + ["0.50"]) + "\n"
-                                                               for x in body))
-            rows_c, meta_c, rep_c = run_scan(["XAUUSD"], os.path.join(tmp, "cap"), fetch=False, now=now_g, risk=50.0, log=lambda *_: None)
-            check("XAUUSD nguồn Capital.com: báo cáo ghi giá sàn và spread đo được, không còn nhắc Binance; phí trong a.json ghi đo từ sàn",
-                  "XAUUSD: giá bid của sàn Capital.com" in rep_c and "XAUUSD spread Capital.com 0.50 USD/oz" in rep_c
-                  and "Binance" not in rep_c and "sau spread đo từ Capital.com" in rep_c
-                  and "đo từ Capital.com" in json.load(open(os.path.join(cap_dir, "a.json"), encoding="utf-8"))["costs"]["text"]
-                  and rows_c[0]["stage"] == "READY", rep_c[:600])
+                with open(os.path.join(own, f"{frame}.csv"), "w", encoding="utf-8") as fh:
+                    fh.write("".join(",".join(x for i, x in enumerate(ln.split(",")) if i != si) + "\n" for ln in lines))
+            _ro, _mo, rep_o = run_scan(["XAUUSD"], os.path.join(tmp, "own"), fetch=False, now=now_g, log=lambda *_: None)
+            check("XAUUSD đọc từ CSV không ghi nguồn: báo cáo không nhận đó là chỉ số Binance",
+                  "Binance" not in rep_o and "đối chiếu với sàn của bạn" in rep_o and "dữ liệu CSV của lượt quét" in rep_o, rep_o[:400])
             rows_m, _mm, rep_m = run_scan(["XAUUSD", "USDJPY"], tmp, fetch=False, now=now_g, log=lambda *_: None)   # USDJPY chưa có nến: lỗi riêng cặp đó
             check("quét trộn: cặp tiền thiếu nến nằm ở LỖI DỮ LIỆU, vàng vẫn chạy; tiêu đề nêu cả hai bộ khung",
                   [x["stage"] for x in sorted(rows_m, key=lambda x: x["pair"])] == ["ERROR", "READY"]
@@ -1616,8 +1589,7 @@ def main(argv=None) -> int:
         return selftest()
     if argv[:1] == ["list"]:
         for i, p in enumerate(WATCHLIST, 1):
-            note = ("  (vàng: hồ sơ gold; giá Capital.com nếu đã có API key, không thì chỉ số Binance)" if p == GOLD else
-                    "" if p in CALIBRATED else "  (ngoài mẫu hiệu chỉnh)")
+            note = "  (vàng: hồ sơ gold, giá chỉ số Binance)" if p == GOLD else "" if p in CALIBRATED else "  (ngoài mẫu hiệu chỉnh)"
             print(f"{i:>2}. {display(p)}{note}")
         return 0
     ap = argparse.ArgumentParser(description="Rà soát danh sách cặp FOREX và vàng XAUUSD để tìm cơ hội vào lệnh theo bộ skill chart-*.")
@@ -1632,8 +1604,6 @@ def main(argv=None) -> int:
     ap.add_argument("--spread-pips", type=float, help="spread khứ hồi (pip) cho mọi cặp tiền; mặc định của bộ skill là 2 (không áp cho XAUUSD)")
     ap.add_argument("--spread-map", default="", help="spread riêng từng cặp, ví dụ GBPNZD=4,EURNZD=3.5 (thắng --spread-pips); XAUUSD=3 là 3 "
                                                      "pip vàng (0.30 USD/oz) thay cho phí giả định")
-    ap.add_argument("--gold-source", choices=("auto", "binance", "capital"), default="auto",
-                    help="nguồn giá XAUUSD: auto (mặc định) là Capital.com nếu đã có thông tin đăng nhập, không thì chỉ số Binance")
     ap.add_argument("--workers", type=int, default=3, help="số luồng tải song song (mặc định 3; Yahoo có thể giới hạn tần suất)")
     ap.add_argument("--render", action="store_true", help="vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên) và ba hình khung chính, vào lệnh, "
                                                           "bối cảnh cho cặp CÓ KẾ HOẠCH và SẮP KÍCH HOẠT (cần matplotlib), lưu vào nhận định/<MÃ>/")
@@ -1656,7 +1626,7 @@ def main(argv=None) -> int:
         return 2
     rows, meta, report = run_scan(pairs, a.out_dir, fetch=not a.no_fetch, market=a.market, tz=a.tz, spread=a.spread_pips,
                                   spread_map=spread_map, workers=a.workers, render=a.render or a.plan_only, plan_only=a.plan_only, keep=a.keep,
-                                  log=lambda *x: print(*x, file=sys.stderr), risk=a.risk, gold_source=a.gold_source)
+                                  log=lambda *x: print(*x, file=sys.stderr), risk=a.risk)
     print(json.dumps({"version": VERSION, "meta": meta, "rows": rows}, ensure_ascii=False, indent=1, default=str) if a.json else report)
     print(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: quet.md, quet.json và thư mục từng cặp (a.json, bao-cao.txt, CSV).", file=sys.stderr)
     return 0 if any(r["stage"] != "ERROR" for r in rows) else 1

@@ -67,7 +67,7 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
 |---|---|---|---|
 | **Crypto** | `1d` (bối cảnh) + `4h` (chính) | `1h` (hoặc ngay trên `4h`) | `crypto` (mặc định) |
 | **Ngoại hối (FX)** | `4h` (bối cảnh) + `1h` (chính) | `15m` (hoặc ngay trên `1h`) | `fx` (`[ADD]`, tự nhận theo tên mã) |
-| **Vàng XAUUSD** | `1d` (bối cảnh) + `4h` (chính) | `1h` (hoặc ngay trên `4h`) | `gold` (`[ADD]`, giá Capital.com hoặc chỉ số Binance, có lot) |
+| **Vàng XAUUSD** | `1d` (bối cảnh) + `4h` (chính) | `1h` (hoặc ngay trên `4h`) | `gold` (`[ADD]`, giá chỉ số Binance, có lot) |
 
 ### Nhãn nguồn quy tắc
 - **`[DOC tr.N]`**: Có trong tài liệu gốc, trang N.
@@ -91,7 +91,7 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
 - **Phân tích vàng:**
   > Dùng skill `chart-playbook` nhận định XAUUSD, vốn 10.000$, lỗ tối đa 50$ mỗi lệnh, có bán khống, kèm hình minh họa.
 
-  Một lệnh chạy tay: `python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py --out-dir du_lieu_xau --equity 10000 --risk 50 --render`. Giá là của sàn **Capital.com** nếu đã đặt API key ([hướng dẫn](bo-skill-doc-bieu-do/chart-playbook/references/capital-com.md)), không thì **chỉ số XAUUSDT của Binance** (không phải giá sàn); lot = 100 oz, tối thiểu 0.01.
+  Một lệnh chạy tay: `python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py --out-dir du_lieu_xau --equity 10000 --risk 50 --render`. Giá là **chỉ số XAUUSDT của Binance**, không phải giá sàn; lot = 100 oz, tối thiểu 0.01.
 - **Quét 24 cặp FX và vàng XAUUSD:**
   > Dùng skill `chart-fx-scan` rà soát các cặp forex để tìm cơ hội vào lệnh. Vốn 10.000 USD, lỗ tối đa 0,5% mỗi lệnh, spread mặc định 1,5 pip.
 - **Quét mẫu TPS (Thùng Phá Sảnh) trên 24 cặp FX:**
@@ -111,7 +111,6 @@ python bo-skill-doc-bieu-do/check_bundle.py
 python bo-skill-doc-bieu-do/chart-playbook/scripts/chart_calc.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/fetch_fx.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/fetch_gold.py selftest
-python bo-skill-doc-bieu-do/chart-playbook/scripts/fetch_capital.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_fx.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/tps.py selftest
@@ -133,7 +132,7 @@ Theo báo cáo [backtest/BAO-CAO.md](backtest/BAO-CAO.md) (chạy trên nến đ
 - **Chưa có bằng chứng bộ luật này có lợi thế thống kê:** FX lỗ ở mọi biến thể; crypto có lãi chủ yếu nhờ lệnh bán trong một đợt giảm mạnh (nếu chỉ spot thì lỗ `−19R`) và chưa vượt trội rõ rệt so với vào lệnh ngẫu nhiên.
 - **Phạm vi không bao gồm:** mẫu nến đảo chiều, phân tích khối lượng giao dịch, tin tức vĩ mô, chính sách ngân hàng trung ương, swap, funding fee và trượt giá.
 - **FX là phần mở rộng `[ADD]`:** không nằm trong tài liệu gốc và 15 cặp chéo trong danh sách quét 24 cặp nằm ngoài mẫu hiệu chỉnh ban đầu.
-- **Vàng XAUUSD là phần mở rộng `[ADD]`:** đo trên khoảng một năm giá chỉ số Binance (không phải giá sàn), chưa backtest riêng, chưa đo lại trên giá Capital.com.
+- **Vàng XAUUSD là phần mở rộng `[ADD]`:** đo trên khoảng một năm giá chỉ số (không phải giá sàn), chưa backtest riêng.
 
 ---
 
