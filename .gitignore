@@ -21,6 +21,10 @@ __pycache__/
 # Packaged skill archives
 bo-skill-chart-*.zip
 
+# Generated scan outputs
+quet-forex/
+nhận định/
+
 # IDE & editor files
 .vscode/
 .idea/
