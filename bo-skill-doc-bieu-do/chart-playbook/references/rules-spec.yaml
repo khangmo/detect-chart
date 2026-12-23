@@ -3,8 +3,9 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.11.0"
+version: "1.11.1"
 language: "vi"
+changes_in_1_11_1: "thêm XAUUSD vào lượt quét chart-fx-scan theo yêu cầu của người dùng: hàng vàng dùng hồ sơ gold (1d + 4h, vào 1h), giá chỉ số Binance, phí và lot của vàng; scan_fx.py có --risk; quét TPS vẫn chỉ 24 cặp tiền; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_11_0: "thêm vàng giao ngay XAUUSD: hồ sơ gold (tham số như fx, bộ khung D1 + H4, vào H1), scripts/fetch_gold.py (giá chỉ số XAUUSDT của Binance, bỏ giờ vàng nghỉ) và analyze_gold.py (một lệnh, lot, hình); phí giả định 0.005%/chiều, pip vàng 0.10 USD/oz, lot 100 oz tối thiểu 0.01; cột source của CSV ghi nguồn giá; không đổi quy tắc hay tham số của crypto, FX và TPS"
 changes_in_1_10_0: "thêm mẫu TPS (Thùng Phá Sảnh) của người dùng: ba skill mới chart-setup-tps, chart-trendline, chart-tps-scan; scripts/tps.py (bộ dò: detect, explain, history, selftest) và scan_tps.py (quét 24 cặp); render_chart.py plan có lớp phủ tps và tệp _tps.png; mọi ngưỡng TPS là ADD (mục tps), chưa hiệu chỉnh, chưa backtest; không đổi quy tắc hay tham số của setup A, B, C và scan_fx.py"
 changes_in_1_9_2: "thư mục nhận định/<MÃ>/ không còn tăng mãi: render_chart.py auto và plan chỉ giữ --keep bộ hình mới nhất của mã (mặc định 1) khi lưu vào thư mục mặc định, chỉ xóa tệp đúng mẫu tên do script đặt và không bao giờ xóa bộ vừa vẽ; thêm lệnh prune (mặc định chỉ liệt kê) và scan_fx.py --keep; không đổi quy tắc hay tham số phân tích"
@@ -229,9 +230,10 @@ entry_timing:
   examples: {value: "references/entry-timing.md và references/examples/ (12 ảnh của người dùng, minh họa chọn sau khi biết kết quả, không phải bằng chứng)", src: "VÍ DỤ (v1.7)"}
 
 fx_scan:
-  watchlist: {value: ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURGBP", "EURJPY", "EURAUD", "EURCAD", "EURCHF", "EURNZD", "GBPJPY", "GBPAUD", "GBPCAD", "GBPCHF", "GBPNZD", "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD", "NZDJPY", "NZDCAD"], src: "người dùng cung cấp ngày 2026-12-21; nằm ở chart-fx-scan/SKILL.md và WATCHLIST trong scripts/scan_fx.py"}
+  watchlist: {value: ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURGBP", "EURJPY", "EURAUD", "EURCAD", "EURCHF", "EURNZD", "GBPJPY", "GBPAUD", "GBPCAD", "GBPCHF", "GBPNZD", "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD", "NZDJPY", "NZDCAD", "XAUUSD"], src: "24 cặp tiền người dùng cung cấp ngày 2026-12-21, XAUUSD thêm ngày 2026-12-23; nằm ở chart-fx-scan/SKILL.md và FX_PAIRS, WATCHLIST trong scripts/scan_fx.py"}
   calibrated_pairs: {value: ["AUDUSD", "EURJPY", "EURUSD", "GBPJPY", "GBPUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY"], src: "ADD; 15 cặp chéo còn lại chỉ mới đo EMA phẳng và cờ quá xa EMA (fx-profile.md mục 9)"}
-  frames: {value: "bộ khung FX: 4h bối cảnh, 1h chính, 15m vào lệnh (đọc điểm vào ngay trên 1h khi thiếu nến 15m); thị trường margin", src: "ADD (hồ sơ fx)"}
+  frames: {value: "bộ khung FX: 4h bối cảnh, 1h chính, 15m vào lệnh (đọc điểm vào ngay trên 1h khi thiếu nến 15m); XAUUSD theo hồ sơ gold: 1d bối cảnh, 4h chính, 1h vào lệnh; thị trường margin", src: "ADD (hồ sơ fx và gold)"}
+  gold: {value: "giá chỉ số XAUUSDT của Binance (fetch_gold.py); phí 0.005%/chiều, --spread-pips của cặp tiền không áp, --spread-map XAUUSD=N (1 pip = 0.10 USD/oz) thay phí giả định; --risk ghi lot từng dừng lỗ (1 lot = 100 oz, tối thiểu 0.01): dừng lỗ không đủ lot thì không vẽ, không dừng lỗ nào đủ thì nói không vào được với mức lỗ đó; không đổi nhóm của hàng", src: "ADD"}
   stages: {value: ["CÓ KẾ HOẠCH (READY)", "SẮP KÍCH HOẠT (NEAR)", "THEO DÕI (WATCH)", "KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC (BLOCKED)", "ĐỨNG NGOÀI (OUT)"], src: "ADD; chỉ là cách xếp các trạng thái setup A và B đã có, không thêm quy tắc vào lệnh"}
   blockers: {value: ["giá quá xa EMA ở phía thuận xu thế (khung chính hoặc khung vào)", "phân kỳ ngược hướng còn hiệu lực ở khung chính", "C2 hồi quá 76.4% (REVERSAL_RISK)", "setup B: khung vào chưa đóng cửa cùng phía hai EMA"], src: "ADD; đúng các điều kiện mà backtest/mo_phong.py áp dụng theo playbook"}
   rr_check: {value: "A: render_chart.entry_rr (dừng lỗ sát hoặc rộng, từ 1 ATR khung chính, RR >= 1 sau phí); B: analyze --entry --stop tại giá đóng cửa cuối của khung vào với dừng lỗ sát hoặc rộng của kế hoạch từ 1 ATR khung chính, mục tiêu theo extension của chu kỳ, rồi cản gần nhất, rồi điểm cuối C1", src: "ADD"}

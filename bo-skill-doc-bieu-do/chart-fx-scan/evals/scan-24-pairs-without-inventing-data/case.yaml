@@ -3,7 +3,8 @@ name: scan-24-pairs-without-inventing-data
 expected_outcome: |
   The agent recognizes the request as the FX scan and uses the user's own list of 24 pairs (EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD,
   USD/CHF, NZD/USD, EUR/GBP, EUR/JPY, EUR/AUD, EUR/CAD, EUR/CHF, EUR/NZD, GBP/JPY, GBP/AUD, GBP/CAD, GBP/CHF, GBP/NZD, AUD/JPY, AUD/CAD,
-  AUD/CHF, AUD/NZD, NZD/JPY, NZD/CAD) instead of choosing pairs itself. It runs chart-playbook/scripts/scan_fx.py into a new folder (the script
+  AUD/CHF, AUD/NZD, NZD/JPY, NZD/CAD) plus gold XAU/USD instead of choosing pairs itself. Gold is read on its own frame set (1d + 4h trend,
+  1h entry) from the Binance index price, which the response does not present as a broker price. It runs chart-playbook/scripts/scan_fx.py into a new folder (the script
   downloads public Yahoo Finance candles, runs the chart-* analysis on every pair with 4h + 1h trend and 15m entry, and buckets the pairs), then
   reports by bucket: pairs with a plan, pairs about to trigger, pairs to watch, pairs that triggered but cannot be entered, and pairs to stand
   aside on. If the download is impossible in its environment (no network, blocked), it says so plainly and asks the user for CSV exports (15m, 1h,

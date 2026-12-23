@@ -19,7 +19,7 @@ Build-Skill-Detect-Chart/
 │   ├── check_bundle.py            # Kiểm tra cấu trúc, liên kết, YAML và cú pháp script
 │   ├── vi-du-hinh/                # Ảnh PNG minh họa mẫu (LINKUSDT, USDJPY)
 │   ├── chart-playbook/            # Skill điều phối trung tâm, references/, scripts/, evals/
-│   ├── chart-fx-scan/             # Quét 24 cặp tiền FX
+│   ├── chart-fx-scan/             # Quét 24 cặp tiền FX và vàng XAUUSD
 │   ├── chart-setup-tps/           # Mẫu TPS (Thùng Phá Sảnh): định nghĩa, trạng thái, bộ dò tps.py
 │   ├── chart-tps-scan/            # Quét 24 cặp FX tìm mẫu TPS (scan_tps.py)
 │   ├── chart-trendline/           # Cách vẽ và kiểm đường xu hướng, khi nào coi là bị phá
@@ -44,7 +44,7 @@ Build-Skill-Detect-Chart/
 | Skill | Chức năng chính | Khi nào dùng |
 |---|---|---|
 | `chart-playbook` | Quy trình 6 bước, thời điểm vào lệnh (kèm 12 ví dụ ảnh), bảng tình huống, script & evals | Điểm vào chung cho mọi yêu cầu đọc biểu đồ / lập kế hoạch |
-| `chart-fx-scan` | Quét 24 cặp FX, xếp nhóm (Có kế hoạch / Sắp kích hoạt / Theo dõi / Không vào được / Đứng ngoài) và vẽ hình kế hoạch | "Rà soát forex", "quét các cặp", "cặp nào vào lệnh được" |
+| `chart-fx-scan` | Quét 24 cặp FX và vàng XAUUSD, xếp nhóm (Có kế hoạch / Sắp kích hoạt / Theo dõi / Không vào được / Đứng ngoài) và vẽ hình kế hoạch | "Rà soát forex", "quét các cặp", "cặp nào vào lệnh được" |
 | `chart-setup-tps` | **Mẫu TPS (Thùng Phá Sảnh)** của người dùng: 4h giá trên (dưới) cả EMA34 và EMA89, 15m có đường xu hướng của nhịp hồi, nến phá đường và vượt EMA34, test lại hộp, hình thành Dow; bộ dò `tps.py` (mọi ngưỡng là `[ADD]`, chưa có thống kê) | "TPS", "Thùng Phá Sảnh", "có TPS không" |
 | `chart-tps-scan` | Quét 24 cặp FX tìm TPS và xếp nhóm (Có TPS / Sắp kích hoạt / Theo dõi / Không vào được / Đã qua / Không có), vẽ hình có đường xu hướng, hộp và mức Dow, báo mức hiếm | "Rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không" |
 | `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (từ 3 điểm chạm, cắt râu bất thường) và khi nào coi là bị phá | "Vẽ trendline thế nào", "phá trendline chưa" |
@@ -92,7 +92,7 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
   > Dùng skill `chart-playbook` nhận định XAUUSD, vốn 10.000$, lỗ tối đa 50$ mỗi lệnh, có bán khống, kèm hình minh họa.
 
   Một lệnh chạy tay: `python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py --out-dir du_lieu_xau --equity 10000 --risk 50 --render`. Giá là **chỉ số XAUUSDT của Binance**, không phải giá sàn; lot = 100 oz, tối thiểu 0.01.
-- **Quét 24 cặp FX:**
+- **Quét 24 cặp FX và vàng XAUUSD:**
   > Dùng skill `chart-fx-scan` rà soát các cặp forex để tìm cơ hội vào lệnh. Vốn 10.000 USD, lỗ tối đa 0,5% mỗi lệnh, spread mặc định 1,5 pip.
 - **Quét mẫu TPS (Thùng Phá Sảnh) trên 24 cặp FX:**
   > Hãy rà soát tất cả các cặp FOREX xem có cặp nào theo mô hình TPS không?

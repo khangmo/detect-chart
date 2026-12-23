@@ -217,4 +217,6 @@ Mốc theo ATR cho vàng tỷ lệ "đứng ngoài" như FX (mục 3: 52% ở 4h
 
 **Lot:** 1 lot = **100 oz**, tối thiểu và bước **0.01 lot = 1 oz** (quy ước phổ biến; sàn khác thì đổi theo sàn). `số oz = mức lỗ / (khoảng cách dừng lỗ + phí)`, làm tròn xuống 0.01 lot. Khi dừng lỗ xa hơn `mức lỗ − phí` (với mức lỗ 50 USD là khoảng 49.6 USD), ngay lot tối thiểu đã mất nhiều hơn mức lỗ: báo cáo, hình và `analyze_gold.py` nói **không đủ cho lot tối thiểu**; đừng tự làm tròn lên, đừng kéo dừng lỗ lại gần cho vừa lot. Ví dụ ngày 23/12/2026, giá 3603: dừng lỗ sát cách 35.3 USD (1.32 ATR 4h) → 0.01 lot, mất 35.67; dừng lỗ rộng cách 126.6 USD → lot tối thiểu mất khoảng 126.9, không vào được với mức lỗ 50.
 
-**Chưa làm:** đối chiếu giá và giờ mở nến với một sàn vàng cụ thể; backtest riêng cho vàng; eval bằng agent; thêm vàng vào rà soát `chart-fx-scan` (danh sách đó chỉ gồm 24 cặp tiền).
+**Chưa làm:** đối chiếu giá và giờ mở nến với một sàn vàng cụ thể; backtest riêng cho vàng; eval bằng agent.
+
+**Trong lượt quét (từ 1.11.1):** theo yêu cầu của người dùng (23/12/2026), `chart-fx-scan` quét thêm XAUUSD sau 24 cặp tiền, giữ nguyên hồ sơ, bộ khung, phí và lot ở mục này. `--spread-pips` của cặp tiền không áp cho vàng (spread thật: `--spread-map XAUUSD=N`, thay cho phí giả định); `--risk` để bảng ghi lot của từng dừng lỗ. Quét TPS không có vàng.

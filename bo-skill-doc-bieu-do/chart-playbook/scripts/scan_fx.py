@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""scan_fx.py - rà soát danh sách cặp FOREX để tìm cơ hội vào lệnh theo bộ skill chart-* (từ v1.8).
+"""scan_fx.py - rà soát danh sách cặp FOREX và vàng XAUUSD để tìm cơ hội vào lệnh theo bộ skill chart-* (từ v1.8; vàng từ v1.11.1).
 
 Script làm bốn việc, KHÔNG thêm quy tắc vào lệnh nào:
-  1. tải nến công khai của từng cặp bằng fetch_fx.py (Yahoo Finance, chỉ đọc);
-  2. chạy chart_calc.analyze với bộ khung FX (4h bối cảnh, 1h chính, 15m vào lệnh; chỉ nến đã đóng);
+  1. tải nến công khai của từng cặp bằng fetch_fx.py (Yahoo Finance, chỉ đọc), vàng XAUUSD bằng fetch_gold.py (giá chỉ số Binance);
+  2. chạy chart_calc.analyze với bộ khung FX (4h bối cảnh, 1h chính, 15m vào lệnh; chỉ nến đã đóng); XAUUSD theo hồ sơ gold (1d, 4h, 1h);
   3. xếp loại từng cặp theo ĐÚNG trạng thái bộ skill đã tính (setup A và B) và đúng các điều kiện "không vào" của playbook
      (quá xa EMA, phân kỳ ngược hướng còn hiệu lực, C2 hồi quá 76.4%, setup B cần khung vào cùng phía hai EMA, RR sau phí và dừng lỗ từ 1 ATR);
   4. ghi báo cáo từng cặp (a.json, bao-cao.txt) và bảng tổng hợp (quet.md, quet.json); tùy chọn vẽ hình cho các cặp đáng chú ý.
@@ -13,13 +13,14 @@ mốc kích hoạt tham khảo), các dừng lỗ, các mục tiêu kèm RR sau 
 ke-hoach.json trong thư mục cặp, và --render vẽ hình kế hoạch bằng đường thẳng có mũi tên (render_chart.py plan). Kế hoạch dùng ĐÚNG các hàm đã tính RR cho bảng quét nên số trên hình và số trong bảng không thể khác nhau; nó không đổi
 nhóm của cặp nào và không thêm quy tắc vào lệnh nào.
 
-    python scan_fx.py --out-dir quet-forex/20261221-1400                      # quét 24 cặp mặc định, múi giờ UTC+7
+    python scan_fx.py --out-dir quet-forex/20261221-1400                      # quét 24 cặp và XAUUSD mặc định, múi giờ UTC+7
+    python scan_fx.py --out-dir quet-forex/x --risk 50                          # mức lỗ (USD) để kiểm lot tối thiểu của XAUUSD
     python scan_fx.py --pairs EUR/USD,GBP/JPY --out-dir quet-nho                # chỉ vài cặp
     python scan_fx.py --out-dir quet-forex/x --no-fetch                         # dùng lại nến đã tải trong thư mục đó
     python scan_fx.py --out-dir quet-forex/x --render                           # vẽ hình kế hoạch và ba hình khung (cần matplotlib)
     python scan_fx.py --out-dir quet-forex/x --plan-only                        # chỉ vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên)
     python scan_fx.py --out-dir quet-forex/x --render --keep 3                  # giữ 3 bộ hình mới nhất mỗi cặp ở nhận định/<MÃ>/ (mặc định 1, 0 là không dọn)
-    python scan_fx.py --out-dir quet-forex/x --spread-pips 1.5 --spread-map GBPNZD=4,EURNZD=4
+    python scan_fx.py --out-dir quet-forex/x --spread-pips 1.5 --spread-map GBPNZD=4,EURNZD=4,XAUUSD=3   # XAUUSD: pip vàng = 0.10 USD/oz
     python scan_fx.py list                                                      # in danh sách cặp mặc định
     python scan_fx.py selftest                                                  # kiểm tra, không cần mạng
 
@@ -54,16 +55,20 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.11.0"
+VERSION = "1.11.1"
 
-# Danh sách của người dùng (24 cặp), đúng thứ tự họ đưa. Sửa danh sách thì sửa cả chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
-WATCHLIST = (
+# Danh sách cặp tiền của người dùng (24 cặp), đúng thứ tự họ đưa; chart-tps-scan dùng đúng danh sách này. Sửa danh sách thì sửa cả
+# chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
+FX_PAIRS = (
     "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD",
     "EURGBP", "EURJPY", "EURAUD", "EURCAD", "EURCHF", "EURNZD",
     "GBPJPY", "GBPAUD", "GBPCAD", "GBPCHF", "GBPNZD",
     "AUDJPY", "AUDCAD", "AUDCHF", "AUDNZD",
     "NZDJPY", "NZDCAD",
 )
+# Vàng giao ngay: người dùng yêu cầu thêm vào lượt quét ngày 23/12/2026. Dữ liệu, bộ khung, phí và lot khác cặp tiền (fx-profile.md mục 10).
+GOLD = "XAUUSD"
+WATCHLIST = FX_PAIRS + (GOLD,)                 # danh sách mặc định của lượt quét (quét TPS chỉ dùng FX_PAIRS)
 # 9 cặp trong mẫu hiệu chỉnh của hồ sơ fx (fx-profile.md). 15 cặp còn lại là cặp chéo ngoài mẫu: tham số theo ATR nên không phụ thuộc
 # đơn vị giá, nhưng chưa được kiểm; báo cáo đánh dấu bằng dấu * để người đọc nhớ.
 CALIBRATED = frozenset({"AUDUSD", "EURJPY", "EURUSD", "GBPJPY", "GBPUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY"})
@@ -84,15 +89,18 @@ def display(pair: str) -> str:
     return f"{pair[:3]}/{pair[3:]}"
 
 
-def parse_pairs(text: str):
-    """'EUR/USD, gbpusd; USD-JPY' -> ['EURUSD', 'GBPUSD', 'USDJPY'] (bỏ trùng, giữ thứ tự). Không phải cặp tiền thì ValueError."""
+def parse_pairs(text: str, gold: bool = False):
+    """'EUR/USD, gbpusd; USD-JPY' -> ['EURUSD', 'GBPUSD', 'USDJPY'] (bỏ trùng, giữ thứ tự). Không phải cặp tiền thì ValueError.
+    gold=True (lượt quét forex): nhận thêm vàng XAUUSD (XAU/USD, XAUUSDm...); quét TPS không nhận."""
     out = []
     for tok in re.split(r"[\s,;]+", text.strip()):
         if not tok:
             continue
         p = re.sub(r"[^A-Za-z]", "", tok).upper()
-        if len(p) != 6 or c.detect_asset_class(p)[0] != "fx":
-            raise ValueError(f"'{tok}' không phải cặp tiền hợp lệ (ví dụ EUR/USD hoặc EURUSD)")
+        if gold and (c.is_gold(tok) or p == GOLD):
+            p = GOLD
+        elif len(p) != 6 or c.detect_asset_class(p)[0] != "fx":
+            raise ValueError(f"'{tok}' không phải cặp tiền hợp lệ (ví dụ EUR/USD hoặc EURUSD{'; vàng: XAUUSD' if gold else ''})")
         if p not in out:
             out.append(p)
     if not out:
@@ -100,8 +108,8 @@ def parse_pairs(text: str):
     return out
 
 
-def parse_spread_map(text: str):
-    """'GBPNZD=4,EURNZD=3.5' -> {'GBPNZD': 4.0, 'EURNZD': 3.5}."""
+def parse_spread_map(text: str, gold: bool = False):
+    """'GBPNZD=4,EURNZD=3.5' -> {'GBPNZD': 4.0, 'EURNZD': 3.5}. gold=True nhận thêm XAUUSD=N (pip vàng 0.10 USD/oz)."""
     out = {}
     for tok in re.split(r"[\s,;]+", (text or "").strip()):
         if not tok:
@@ -109,12 +117,21 @@ def parse_spread_map(text: str):
         if "=" not in tok:
             raise ValueError(f"--spread-map cần dạng CẶP=PIP, ví dụ GBPNZD=4 (gặp '{tok}')")
         k, v = tok.split("=", 1)
-        pair = parse_pairs(k)[0]
+        pair = parse_pairs(k, gold)[0]
         val = float(v)
         if val < 0:
             raise ValueError("spread không được âm")
         out[pair] = val
     return out
+
+
+def cost_overrides(pair: str, spread, spread_map: dict) -> dict:
+    """Phí ghi đè cho một mã. Cặp tiền: spread riêng thắng --spread-pips. Vàng không nhận --spread-pips (đó là pip của cặp tiền): giữ
+    phí giả định 0.005%/chiều; --spread-map XAUUSD=N đặt spread thật N pip vàng (0.10 USD/oz) THAY cho phí giả định."""
+    if pair == GOLD:
+        return {"spread_pips": spread_map[pair], "fee_pct_side": 0.0} if pair in spread_map else {}
+    sp = spread_map.get(pair, spread)
+    return {"spread_pips": sp} if sp is not None else {}
 
 
 def fp(pair: str, x) -> str:
@@ -129,7 +146,10 @@ def fetch_pair(pair: str, out_dir: str, timeout: int = 300):
     """Tải nến một cặp bằng fetch_fx.py (tiến trình riêng, GET công khai chỉ đọc). Trả về (thành công, câu cuối của script)."""
     d = os.path.join(out_dir, pair)
     os.makedirs(d, exist_ok=True)
-    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_fx.py"), pair, "--out-dir", d]
+    if pair == GOLD:                                          # giá chỉ số của Binance, ghi h1.csv, h4.csv, d1.csv (bộ khung gold)
+        cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_gold.py"), "--out-dir", d]
+    else:
+        cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_fx.py"), pair, "--out-dir", d]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -139,12 +159,14 @@ def fetch_pair(pair: str, out_dir: str, timeout: int = 300):
 
 
 def analyze_pair(pair: str, pair_dir: str, market: str, tz: float, overrides: dict):
-    """Đọc ba khung trong pair_dir (m15.csv, h1.csv, h4.csv) và chạy analyze như `chart_calc.py analyze --dir`. Trả về (res, ghi chú)."""
+    """Đọc ba khung trong pair_dir (FX: m15.csv, h1.csv, h4.csv; XAUUSD: h1.csv, h4.csv, d1.csv) và chạy analyze như `chart_calc.py
+    analyze --dir`. Trả về (res, ghi chú)."""
     paths = c.resolve_frame_files(pair_dir, pair, "auto", {}, False)
     note = None
-    if not paths["entry"]:                                    # không có nến 15m: đọc điểm vào ngay trên khung chính (1h)
+    if not paths["entry"]:                                    # thiếu nến khung vào lệnh: đọc điểm vào ngay trên khung chính
         paths = c.resolve_frame_files(pair_dir, pair, "auto", {}, True)
-        note = "không có nến 15m: điểm vào đọc ngay trên khung 1h"
+        fs = c.FRAME_SETS[c.resolve_profile("auto", pair)[0]]
+        note = f"không có nến {TF_VI[fs['entry']]}: điểm vào đọc ngay trên khung {TF_VI[fs['primary']]}"
 
     def load(p):
         return c.closed_only(c.load_ohlcv(p)) if p else None
@@ -569,7 +591,7 @@ def classify(pair: str, res: dict, a_check_fn=None, now=None, plan_fn=None, a_re
     b = res["bias"]
     tf = b.get("trend_frames") or {}
     fin = res["frames"].get("entry") or res["frames"]["primary"]
-    row = {"pair": pair, "name": display(pair) + ("" if pair in CALIBRATED else "*"), "stage": "OUT", "bias": b["bias"], "side": b.get("side"),
+    row = {"pair": pair, "name": display(pair) + ("" if pair in CALIBRATED or pair == GOLD else "*"), "stage": "OUT", "bias": b["bias"], "side": b.get("side"),
            "trend": (f"{TF_VI.get(tf.get('context'), '?')} {STATE_VI.get(tf.get('context_state'))} · "
                      f"{TF_VI.get(tf.get('primary'), '?')} {STATE_VI.get(tf.get('primary_state'))} → {AGREE_VI.get(tf.get('agreement'))}"),
            "setups": [], "blockers": [], "warnings": [], "reason": "", "waiting": "", "plan": None, "chart_plan": None, "chart_skip": "",
@@ -620,6 +642,65 @@ def classify(pair: str, res: dict, a_check_fn=None, now=None, plan_fn=None, a_re
     action = {"READY": "CÓ KẾ HOẠCH", "OUT": "ĐỨNG NGOÀI"}.get(row["stage"], "CHỜ")
     row["headline"] = f"KẾT LUẬN: {b['bias']} · {setup_s} · {action}"
     return row
+
+
+# ---------------------------------------------------------------- lot XAUUSD (lượt quét và analyze_gold.py dùng chung)
+
+def lots_for_plan(plan: dict, risk: float, costs: dict) -> list:
+    """[(tên dừng lỗ, giá, kết quả gold_lot_size)] cho mọi dừng lỗ của kế hoạch, tại giá vào của kế hoạch, phí theo res["costs"]."""
+    entry = float(plan["entry"]["price"])
+    cost = c.trade_cost(entry, float(costs["fee_pct_side"]), float(costs["spread_pips"]), float(costs["pip"]))
+    return [(o["name"], float(o["price"]), c.gold_lot_size(risk, entry, float(o["price"]), cost)) for o in plan["stops"]]
+
+
+def keep_stops(plan: dict, names: list) -> dict:
+    """Bản kế hoạch chỉ giữ các dừng lỗ trong names và các mục tiêu còn RR cho chúng, để hình vẽ đúng phương án vào được với mức lỗ đã
+    định (phương án dừng lỗ xa hơn không đủ lot tối thiểu chỉ còn trong thẻ chữ)."""
+    old = plan.get("targets") or []
+    targets = [dict(t, rr=rr) for t in old for rr in [{k: v for k, v in (t.get("rr") or {}).items() if k in names}] if rr]
+    main = {n: next(i for i, t in enumerate(targets) if t["price"] == old[j]["price"])
+            for n, j in (plan.get("main") or {}).items() if n in names and old}
+    return dict(plan, stops=[o for o in plan["stops"] if o["name"] in names], targets=targets, main=main)
+
+
+def lot_line(name: str, lot: dict) -> str:
+    """Một dòng ngắn cho hình và bảng."""
+    if lot["fits"]:
+        return f"{name}: {lot['lots']:.2f} lot (mất ≈ {lot['loss_if_stopped']:.2f} USD)"
+    return f"{name}: KHÔNG đủ cho 0.01 lot (mất ≈ {lot['min_lot_loss']:.2f} > {lot['risk']:g} USD)"
+
+
+def apply_gold_lots(row: dict, res: dict, risk=None, example: bool = False) -> list:
+    """Lot XAUUSD cho kế hoạch vẽ của hàng vàng. Không đổi nhóm của hàng và không thêm quy tắc vào lệnh: thẻ trên hình nêu lot của
+    từng dừng lỗ; dừng lỗ xa hơn mức lot tối thiểu chịu được thì không vẽ; nếu không dừng lỗ nào đủ thì tiêu đề, banner và cảnh báo
+    nói thẳng. risk None (chưa biết mức lỗ): chỉ nêu số USD mất của 0.01 lot ở từng dừng lỗ. Trả về [(tên, giá dừng lỗ, kết quả
+    gold_lot_size)] (rỗng khi risk None hoặc không có kế hoạch); ghi row["lot_note"] và có thể thay row["chart_plan"]."""
+    plan = row.get("chart_plan")
+    if not plan:
+        return []
+    if risk is None:
+        losses = " · ".join(f"{n} ≈ {lt['min_lot_loss']:.2f} USD" for n, _p, lt in lots_for_plan(plan, 1.0, res["costs"]))
+        row["lot_note"] = f"lot XAUUSD (1 lot = 100 oz): 0.01 lot dính dừng lỗ mất {losses}; chưa biết mức lỗ của bạn nên chưa biết dừng lỗ nào vào được"
+        plan["card_extra"] = ["L" + row["lot_note"][1:] + "."]
+        return []
+    lots = lots_for_plan(plan, risk, res["costs"])
+    head = f"Lot (mức lỗ {risk:g} USD{' = ví dụ 0.5% vốn' if example else ''}; 1 lot = 100 oz): "
+    body = " · ".join(lot_line(n, lt) for n, _p, lt in lots)
+    plan["card_extra"] = [head + body + "."]
+    row["lot_note"] = head + body
+    fit = [n for n, _p, lt in lots if lt["fits"]]
+    if not fit:
+        role = plan.get("frame") if res["frames"].get(plan.get("frame")) else "primary"
+        tf = TF_VI.get(res["frames"][role]["label"], res["frames"][role]["label"])
+        plan["banner"] = (f"KHUNG {tf}: {STAGE_VI[row['stage']]} {'MUA' if plan['side'] == 'LONG' else 'BÁN'} theo quy tắc, nhưng mức lỗ "
+                          f"{risk:g} USD KHÔNG đủ cho lot tối thiểu 0.01 (1 oz)")
+        row["headline"] += f" · mức lỗ {risk:g} USD KHÔNG đủ lot tối thiểu"
+        row.setdefault("warnings", []).append(f"mức lỗ {risk:g} USD không đủ cho 0.01 lot ở mọi dừng lỗ: không vào được với mức lỗ này")
+    elif len(fit) < len(lots):
+        row["chart_plan"] = keep_stops(plan, fit)
+        row["chart_plan"]["card_extra"] = [head + body + ". Hình chỉ vẽ phương án vào được."]
+        row["headline"] += f" · mức lỗ {risk:g} USD: chỉ dừng lỗ {', '.join(fit)} đủ lot 0.01"
+    return lots
 
 
 def exposure_lines(rows):
@@ -675,7 +756,8 @@ def _ref_block(L, rows, intro):
     for r in rows:
         head = f"- {r['name']} · {'MUA' if r['side'] == 'LONG' else 'BÁN'}: "
         if r.get("chart_plan"):
-            L.append(head + "; ".join(_chart_lines(r["pair"], r["chart_plan"])) + (f" · hình: {r['plan_image']}" if r.get("plan_image") else ""))
+            L.append(head + "; ".join(_chart_lines(r["pair"], r["chart_plan"])) + (f" · {r['lot_note']}" if r.get("lot_note") else "")
+                     + (f" · hình: {r['plan_image']}" if r.get("plan_image") else ""))
         else:
             L.append(head + "không vẽ kế hoạch vì " + (r.get("chart_skip") or "không dựng được kế hoạch"))
 
@@ -683,9 +765,21 @@ def _ref_block(L, rows, intro):
 def build_report(rows, meta) -> str:
     L = []
     n = len(rows)
-    L.append(f"# Quét FOREX · {n} cặp · nến đã đóng đến {meta['data_until']} ({meta['tz']}) · bộ khung 4h + 1h, vào lệnh 15m")
-    L.append(f"Nguồn: Yahoo Finance (nến dựng lại, không có khối lượng, có thể lệch vài pip so với sàn của bạn). Thị trường: {meta['market']} "
-             f"(bán khống được). Spread giả định: {meta['spread_text']}. Thời điểm quét: {meta['generated']}.")
+    gold = any(r["pair"] == GOLD for r in rows)
+    fx_n = sum(1 for r in rows if r["pair"] != GOLD)
+    upto = f"nến đã đóng đến {meta['data_until']} ({meta['tz']})"
+    if not gold:
+        L.append(f"# Quét FOREX · {n} cặp · {upto} · bộ khung 4h + 1h, vào lệnh 15m")
+    elif fx_n:
+        L.append(f"# Quét FOREX · {fx_n} cặp tiền và XAUUSD · {upto} · bộ khung 4h + 1h, vào lệnh 15m (XAUUSD: 1d + 4h, vào lệnh 1h)")
+    else:
+        L.append(f"# Quét vàng XAUUSD · {upto} · bộ khung 1d + 4h, vào lệnh 1h")
+    srcs = ["Yahoo Finance (nến dựng lại, không có khối lượng, có thể lệch vài pip so với sàn của bạn)."] if fx_n else []
+    if gold:
+        srcs.append("XAUUSD: giá CHỈ SỐ XAUUSDT của Binance, không phải giá sàn (lệch vài USD).")
+    L.append(f"Nguồn: {' '.join(srcs)} Thị trường: {meta['market']} (bán khống được). Spread giả định: {meta['spread_text']}. "
+             f"Thời điểm quét: {meta['generated']}.")
+    trend_head = "Xu hướng chính (bối cảnh · chính)" if gold else "Xu hướng chính (4h · 1h)"
     cnt = {k: sum(1 for r in rows if r["stage"] == k) for k in STAGE_ORDER}
     L.append("")
     L.append("**Tóm tắt:** " + " · ".join(f"{STAGE_VI[k]} {cnt[k]}" for k in STAGE_ORDER if cnt[k] or k != "ERROR"))
@@ -703,6 +797,8 @@ def build_report(rows, meta) -> str:
             L.append(f"  - {r['waiting']}")
             for ln in _plan_lines(r["pair"], r["plan"]):
                 L.append(f"  - {ln}")
+            if r.get("lot_note"):
+                L.append(f"  - {r['lot_note']}")
             if r.get("plan_image"):
                 L.append(f"  - hình kế hoạch (điểm vào, dừng lỗ, mục tiêu): {r['plan_image']}")
             for w in r["warnings"]:
@@ -712,7 +808,7 @@ def build_report(rows, meta) -> str:
     if by["NEAR"]:
         L.append("")
         L.append(f"## {STAGE_VI['NEAR']} ({len(by['NEAR'])})")
-        L.append("| Cặp | Hướng | Xu hướng chính (4h · 1h) | Đang chờ |")
+        L.append(f"| Cặp | Hướng | {trend_head} | Đang chờ |")
         L.append("|---|---|---|---|")
         for r in by["NEAR"]:
             L.append(f"| {r['name']} | {'MUA' if r['side'] == 'LONG' else 'BÁN'} | {r['trend']} | {r['waiting']} |")
@@ -721,7 +817,7 @@ def build_report(rows, meta) -> str:
     if by["WATCH"]:
         L.append("")
         L.append(f"## {STAGE_VI['WATCH']} ({len(by['WATCH'])})")
-        L.append("| Cặp | Hướng | Xu hướng chính (4h · 1h) | Đang chờ |")
+        L.append(f"| Cặp | Hướng | {trend_head} | Đang chờ |")
         L.append("|---|---|---|---|")
         for r in by["WATCH"]:
             L.append(f"| {r['name']} | {'MUA' if r['side'] == 'LONG' else 'BÁN'} | {r['trend']} | {r['waiting']} |")
@@ -737,7 +833,7 @@ def build_report(rows, meta) -> str:
     if by["OUT"]:
         L.append("")
         L.append(f"## {STAGE_VI['OUT']} ({len(by['OUT'])})")
-        L.append("| Cặp | Xu hướng chính (4h · 1h) | Vì sao |")
+        L.append(f"| Cặp | {trend_head} | Vì sao |")
         L.append("|---|---|---|")
         for r in by["OUT"]:
             L.append(f"| {r['name']} | {r['trend']} | {r['reason']} |")
@@ -746,7 +842,8 @@ def build_report(rows, meta) -> str:
         L.append(f"## {STAGE_VI['ERROR']} ({len(by['ERROR'])})")
         for r in by["ERROR"]:
             L.append(f"- {r['name']}: {r['reason']}")
-        L.append("Cặp lỗi chưa được đọc: tải lại, hoặc nhờ người dùng xuất CSV nến 15m, 1h, 4h của cặp đó từ nền tảng của họ.")
+        L.append("Cặp lỗi chưa được đọc: tải lại, hoặc nhờ người dùng xuất CSV nến 15m, 1h, 4h của cặp đó từ nền tảng của họ."
+                 + (" XAUUSD cần CSV 1h, 4h, 1d." if any(r["pair"] == GOLD for r in by["ERROR"]) else ""))
     ex = exposure_lines(rows)
     if ex:
         L.append("")
@@ -754,17 +851,23 @@ def build_report(rows, meta) -> str:
         for e in ex:
             L.append(f"- {e}")
         L.append("Các cặp chung một đồng tiền cùng hướng là gần như một ý tưởng: đừng cộng rủi ro từng lệnh vượt hạn mức ngày/tháng "
-                 "(`chart-risk-plan`).")
+                 "(`chart-risk-plan`)." + (" XAU/USD được tính vào phía USD (vàng chỉ tương quan một phần với USD)."
+                                          if any("XAU/USD" in e for e in ex) else ""))
     L.append("")
     L.append("## Lưu ý")
     L.append("- Mỗi nhóm là KỊCH BẢN có điều kiện theo đúng trạng thái bộ skill tính trên nến đã đóng, không phải lời khuyên đầu tư và không phải "
              "lệnh. Backtest cơ học của bộ quy tắc chưa thấy lợi thế (`chart-playbook/references/backtest-summary.md`); quét nhiều cặp cùng "
              "lúc càng dễ gặp tín hiệu do ngẫu nhiên.")
-    if any(r["pair"] not in CALIBRATED for r in rows):
+    if any(r["pair"] not in CALIBRATED and r["pair"] != GOLD for r in rows):
         L.append("- Dấu * = cặp chéo ngoài mẫu hiệu chỉnh của hồ sơ FX (9 cặp: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF, "
                  "NZD/USD, EUR/JPY, GBP/JPY). Tham số theo ATR nên không phụ thuộc đơn vị giá, nhưng chưa được kiểm trên các cặp này.")
-    L.append("- RR đã trừ spread giả định; cặp chéo như GBP/NZD, EUR/NZD thường có spread rộng hơn cặp chính, hãy đặt spread thật của sàn "
-             "(`--spread-pips`, `--spread-map`) rồi quét lại trước khi tin RR.")
+    if gold:
+        L.append("- XAU/USD: hồ sơ gold (1d + 4h, vào 1h) trên giá chỉ số Binance, không phải giá sàn; 1 lot = 100 oz, tối thiểu 0.01; hồ "
+                 "sơ [ADD] mới đo trên khoảng một năm, chưa backtest. Spread thật của sàn đặt bằng `--spread-map XAUUSD=N` (1 pip vàng = "
+                 "0.10 USD/oz).")
+    if fx_n:
+        L.append("- RR đã trừ spread giả định; cặp chéo như GBP/NZD, EUR/NZD thường có spread rộng hơn cặp chính, hãy đặt spread thật của sàn "
+                 "(`--spread-pips`, `--spread-map`) rồi quét lại trước khi tin RR.")
     L.append("- Chưa xét: lịch tin tức và quyết định lãi suất, swap, trượt giá, ký quỹ. Nếu một cặp vừa dính 3 lệnh dừng lỗ liên tiếp thì bỏ qua "
              "cặp đó (nghỉ) dù bảng ghi gì (`chart-risk-plan`).")
     return "\n".join(L)
@@ -773,13 +876,15 @@ def build_report(rows, meta) -> str:
 # ---------------------------------------------------------------- chạy cả lượt quét
 
 def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, now=None, log=print,
-             plan_only=False, keep=None):
+             plan_only=False, keep=None, risk=None):
     os.makedirs(out_dir, exist_ok=True)
     spread_map = spread_map or {}
     now = now or datetime.now(timezone.utc)
     fetch_msgs = {}
     if fetch:
-        log(f"Tải nến {len(pairs)} cặp từ Yahoo Finance (GET công khai, {workers} luồng)...")
+        n_fx = sum(1 for p in pairs if p != GOLD)
+        what = " và ".join(x for x in (f"{n_fx} cặp từ Yahoo Finance" if n_fx else "", "XAUUSD từ giá chỉ số Binance" if GOLD in pairs else "") if x)
+        log(f"Tải nến {what} (GET công khai, {workers} luồng)...")
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             for pair, (ok, msg) in zip(pairs, pool.map(lambda p: fetch_pair(p, out_dir), pairs)):
                 fetch_msgs[pair] = (ok, msg)
@@ -792,9 +897,8 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
             rows.append({"pair": pair, "name": display(pair), "stage": "ERROR", "reason": "không tải được nến: " + fetch_msgs[pair][1],
                          "side": None, "waiting": "", "trend": "", "setups": [], "blockers": [], "warnings": [], "plan": None})
             continue
-        sp = spread_map.get(pair, spread)
         try:
-            ov = {"spread_pips": sp} if sp is not None else {}
+            ov = cost_overrides(pair, spread, spread_map)
             res, note, frames = analyze_pair(pair, pdir, market, tz, ov)
             a_json = os.path.join(pdir, "a.json")
             with open(a_json, "w", encoding="utf-8") as fh:
@@ -805,6 +909,8 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
                            lambda hypo=False, p=pdir, j=a_json: a_ref_check(p, j, hypo))
             if note:
                 row["warnings"].append(note)
+            if pair == GOLD:                                    # lot tối thiểu 0.01: ghi vào thẻ, bảng; dừng lỗ không vào được thì không vẽ
+                apply_gold_lots(row, res, risk)
             row["files"] = {"analysis": a_json, "report": os.path.join(pdir, "bao-cao.txt"), "dir": pdir}
             if row.get("chart_plan"):                           # kế hoạch để vẽ: điểm vào, dừng lỗ, mục tiêu (render_chart.py plan đọc tệp này)
                 row["files"]["plan"] = os.path.join(pdir, "ke-hoach.json")
@@ -818,8 +924,14 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     ok_rows = [r for r in rows if r["stage"] != "ERROR"]
     times = sorted(r["last_time"] for r in ok_rows if r.get("last_time"))
     stale = sum(1 for r in ok_rows if r.get("age_hours") is not None and r["age_hours"] > STALE_HOURS)
-    sp_used = sorted({spread_map.get(p, spread) for p in pairs}, key=lambda x: (x is None, x))
-    spread_text = (", ".join("2 pip mặc định" if s is None else f"{s:g} pip" for s in sp_used) + " khứ hồi")
+    parts = []
+    fx_pairs = [p for p in pairs if p != GOLD]
+    if fx_pairs:
+        sp_used = sorted({spread_map.get(p, spread) for p in fx_pairs}, key=lambda x: (x is None, x))
+        parts.append(", ".join("2 pip mặc định" if s is None else f"{s:g} pip" for s in sp_used) + " khứ hồi")
+    if GOLD in pairs:
+        parts.append(f"XAUUSD {spread_map[GOLD]:g} pip vàng (0.10 USD/oz)" if GOLD in spread_map else "XAUUSD phí 0.005%/chiều")
+    spread_text = " · ".join(parts)
     meta = {"data_until": times[-1] if times else "?", "tz": f"UTC{tz:+g}", "market": market, "stale": stale, "spread_text": spread_text,
             "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M")}
     rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"])))
@@ -899,6 +1011,14 @@ def _fake_pc(rr=2.4, price=1.13):
 
 
 
+def _rejects(tok: str) -> bool:
+    try:
+        parse_pairs(tok, gold=True)
+    except ValueError:
+        return True
+    return False
+
+
 def selftest() -> int:
     fails = 0
 
@@ -908,11 +1028,26 @@ def selftest() -> int:
         fails += 0 if cond else 1
 
     # danh sách cặp
-    check("danh sách mặc định có 24 cặp không trùng", len(WATCHLIST) == 24 and len(set(WATCHLIST)) == 24)
-    check("mọi cặp là FX của bộ skill (asset_kind) và gồm 8 tiền chính",
-          all(c.asset_kind(p) == "fx" and p[:3] in c._FX_MAJOR and p[3:] in c._FX_MAJOR for p in WATCHLIST))
-    check("thứ tự đúng như người dùng đưa (EUR/USD đầu, NZD/CAD cuối)", WATCHLIST[0] == "EURUSD" and WATCHLIST[-1] == "NZDCAD" and WATCHLIST[7] == "EURGBP")
-    check("9 cặp hiệu chỉnh đều nằm trong danh sách", CALIBRATED <= set(WATCHLIST))
+    check("danh sách mặc định: 24 cặp tiền không trùng rồi đến XAUUSD (25 mã)",
+          len(FX_PAIRS) == 24 and len(set(FX_PAIRS)) == 24 and WATCHLIST == FX_PAIRS + ("XAUUSD",))
+    check("mọi cặp tiền là FX của bộ skill (asset_kind) và gồm 8 tiền chính; XAUUSD là vàng (hồ sơ gold)",
+          all(c.asset_kind(p) == "fx" and p[:3] in c._FX_MAJOR and p[3:] in c._FX_MAJOR for p in FX_PAIRS) and c.asset_kind(GOLD) == "gold")
+    check("thứ tự cặp tiền đúng như người dùng đưa (EUR/USD đầu, NZD/CAD cuối)", FX_PAIRS[0] == "EURUSD" and FX_PAIRS[-1] == "NZDCAD" and FX_PAIRS[7] == "EURGBP")
+    check("9 cặp hiệu chỉnh đều nằm trong danh sách", CALIBRATED <= set(FX_PAIRS))
+    bad = 0
+    for tok in ("XAUUSD", "XAU/USD"):
+        try:
+            parse_pairs(tok)
+        except ValueError:
+            bad += 1
+    check("parse_pairs: lượt quét forex nhận vàng (XAU/USD, XAUUSDm), quét TPS thì không; BTCUSDT và XAGUSD vẫn bị từ chối",
+          bad == 2 and parse_pairs("XAU/USD, xauusdm; eurusd", gold=True) == ["XAUUSD", "EURUSD"]
+          and all(_rejects(t) for t in ("BTCUSDT", "XAGUSD", "XAUUSDT", "PAXGUSDT")), str(bad))
+    check("parse_spread_map nhận XAUUSD khi quét forex", parse_spread_map("XAUUSD=3, GBPNZD=4", gold=True) == {"XAUUSD": 3.0, "GBPNZD": 4.0})
+    check("phí: --spread-pips không áp cho vàng (giữ 0.005%/chiều); --spread-map XAUUSD=3 thay phí giả định; cặp tiền như cũ",
+          cost_overrides("XAUUSD", 1.5, {}) == {} and cost_overrides("XAUUSD", 1.5, {"XAUUSD": 3.0}) == {"spread_pips": 3.0, "fee_pct_side": 0.0}
+          and cost_overrides("EURUSD", 1.5, {}) == {"spread_pips": 1.5} and cost_overrides("EURUSD", None, {}) == {}
+          and cost_overrides("GBPNZD", 1.5, {"GBPNZD": 4.0}) == {"spread_pips": 4.0})
     check("parse_pairs hiểu EUR/USD, gbpusd, USD-JPY và bỏ trùng", parse_pairs("EUR/USD, gbpusd; USD-JPY eurusd") == ["EURUSD", "GBPUSD", "USDJPY"])
     bad = False
     try:
@@ -927,7 +1062,7 @@ def selftest() -> int:
     if os.path.isfile(sk):
         txt = open(sk, encoding="utf-8").read()
         miss = [display(p) for p in WATCHLIST if display(p) not in txt]
-        check("SKILL.md của chart-fx-scan nêu đủ 24 cặp như WATCHLIST", not miss, str(miss))
+        check("SKILL.md của chart-fx-scan nêu đủ 24 cặp và XAU/USD như WATCHLIST", not miss, str(miss))
 
     # xếp loại bằng kết quả giả
     now = datetime(2026, 12, 17, 4, 0, tzinfo=timezone.utc)                 # 11:00 UTC+7, một giờ sau nến cuối (10:00)
@@ -1330,6 +1465,57 @@ def selftest() -> int:
                       len(imgs) == 1 and imgs[0].endswith("_15m_ke-hoach.png") and rows_w[0].get("plan_image", "").endswith("_15m_ke-hoach.png"), str(imgs))
     else:
         print("BỎ QUA: không thấy dữ liệu USDJPY của evals, không chạy phần đầu-cuối.")
+
+    # đầu-cuối ngoại tuyến cho vàng, trên nến XAUUSD thật đã lưu (chart-playbook/evals/xauusd-gold-profile-real-data/files)
+    gold_dir = os.path.join(HERE, "..", "evals", "xauusd-gold-profile-real-data", "files")
+    if os.path.isdir(gold_dir):
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = os.path.join(tmp, "XAUUSD")
+            os.makedirs(pdir)
+            for frame in ("h1", "h4", "d1"):
+                shutil.copy(os.path.join(gold_dir, f"xauusd_{frame}_2026-12-23.csv"), os.path.join(pdir, f"{frame}.csv"))
+            now_g = datetime(2026, 12, 23, 2, 30, tzinfo=timezone.utc)      # 09:30 UTC+7: nến 1h cuối đóng lúc 09:00
+
+            def scan(risk, **kw):
+                rows_g, meta_g, rep_g = run_scan(["XAUUSD"], tmp, fetch=False, now=now_g, risk=risk, log=lambda *_: None, **kw)
+                return rows_g[0], meta_g, rep_g
+
+            r, meta_g, rep = scan(50.0)
+            cp = r.get("chart_plan") or {}
+            check("XAUUSD 23/12 09:00: CÓ KẾ HOẠCH bán (setup B kích hoạt), xu hướng 1d giảm · 4h giảm, tên XAU/USD không có dấu *",
+                  r["stage"] == "READY" and r["side"] == "SHORT" and r["name"] == "XAU/USD" and r["trend"] == "1d giảm · 4h giảm → đồng thuận",
+                  f"{r['stage']} {r['name']} {r['trend']}")
+            check("XAUUSD mức lỗ 50: hình chỉ vẽ dừng lỗ sát 3638.45; dòng lot nêu cả hai; kết luận nói chỉ sát đủ lot",
+                  [(o["name"], round(o["price"], 2)) for o in cp.get("stops", [])] == [("sát", 3638.45)] and rc.validate_plan(cp) == []
+                  and "rộng: KHÔNG đủ cho 0.01 lot" in r["lot_note"] and "chỉ dừng lỗ sát đủ lot 0.01" in r["headline"],
+                  f"{cp.get('stops')} | {r.get('lot_note')}")
+            check("XAUUSD: báo cáo chỉ có vàng ghi nguồn giá chỉ số, bộ khung 1d + 4h vào 1h, dòng lot; không nhắc spread cặp chéo",
+                  "# Quét vàng XAUUSD" in rep and "không phải giá sàn" in rep and "vào lệnh 1h" in rep and "- Lot (mức lỗ 50 USD" in rep
+                  and "Yahoo" not in rep and "GBP/NZD" not in rep and "XAUUSD phí 0.005%/chiều" in rep and meta_g["stale"] == 0, rep[:400])
+            check("XAUUSD: ghi a.json, bao-cao.txt, ke-hoach.json; nến 1h là khung vào lệnh",
+                  all(os.path.isfile(os.path.join(pdir, f)) for f in ("a.json", "bao-cao.txt", "ke-hoach.json"))
+                  and json.load(open(os.path.join(pdir, "a.json"), encoding="utf-8"))["frames"]["entry"]["label"] == "H1")
+            r20, _m, rep20 = scan(20.0)
+            check("XAUUSD mức lỗ 20: không dừng lỗ nào đủ lot -> banner, kết luận, cảnh báo đều nói rõ",
+                  "KHÔNG đủ cho lot tối thiểu" in r20["chart_plan"]["banner"] and "KHÔNG đủ lot tối thiểu" in r20["headline"]
+                  and any("không đủ cho 0.01 lot" in w for w in r20["warnings"]) and "lưu ý: mức lỗ 20 USD không đủ" in rep20, r20["headline"])
+            r0, _m, _rep0 = scan(None)
+            check("XAUUSD chưa biết mức lỗ: giữ đủ hai dừng lỗ, nêu số USD mất của 0.01 lot",
+                  [o["name"] for o in r0["chart_plan"]["stops"]] == ["sát", "rộng"] and "chưa biết mức lỗ" in r0["lot_note"]
+                  and "35.67 USD" in r0["lot_note"] and "banner" not in r0["chart_plan"], r0["lot_note"])
+            rsp, meta_sp, _rp = scan(50.0, spread_map={"XAUUSD": 3.0}, spread=1.5)
+            costs = json.load(open(os.path.join(pdir, "a.json"), encoding="utf-8"))["costs"]
+            check("XAUUSD --spread-map XAUUSD=3: phí là 3 pip vàng thay cho 0.005%/chiều (--spread-pips của cặp tiền không áp)",
+                  costs["spread_pips"] == 3.0 and costs["fee_pct_side"] == 0.0 and costs["pip"] == 0.1
+                  and meta_sp["spread_text"] == "XAUUSD 3 pip vàng (0.10 USD/oz)", str(costs))
+            rows_m, _mm, rep_m = run_scan(["XAUUSD", "USDJPY"], tmp, fetch=False, now=now_g, log=lambda *_: None)   # USDJPY chưa có nến: lỗi riêng cặp đó
+            check("quét trộn: cặp tiền thiếu nến nằm ở LỖI DỮ LIỆU, vàng vẫn chạy; tiêu đề nêu cả hai bộ khung",
+                  [x["stage"] for x in sorted(rows_m, key=lambda x: x["pair"])] == ["ERROR", "READY"]
+                  and "1 cặp tiền và XAUUSD" in rep_m and "(XAUUSD: 1d + 4h, vào lệnh 1h)" in rep_m, rep_m[:300])
+    else:
+        print("BỎ QUA: không thấy dữ liệu vàng của evals, không chạy phần đầu-cuối của XAUUSD.")
+    ov = exposure_lines([{"pair": "XAUUSD", "stage": "READY", "side": "LONG"}, {"pair": "EURUSD", "stage": "NEAR", "side": "LONG"}])
+    check("trùng đồng tiền: XAU/USD mua và EUR/USD mua cùng là USD yếu đi", ov == ["USD yếu đi ở 2 cặp: XAU/USD mua, EUR/USD mua"], str(ov))
     print()
     print("Result: " + ("ALL PASSED" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0
@@ -1386,16 +1572,21 @@ def main(argv=None) -> int:
         return selftest()
     if argv[:1] == ["list"]:
         for i, p in enumerate(WATCHLIST, 1):
-            print(f"{i:>2}. {display(p)}{'' if p in CALIBRATED else '  (ngoài mẫu hiệu chỉnh)'}")
+            note = "  (vàng: hồ sơ gold, giá chỉ số Binance)" if p == GOLD else "" if p in CALIBRATED else "  (ngoài mẫu hiệu chỉnh)"
+            print(f"{i:>2}. {display(p)}{note}")
         return 0
-    ap = argparse.ArgumentParser(description="Rà soát danh sách cặp FOREX để tìm cơ hội vào lệnh theo bộ skill chart-*.")
-    ap.add_argument("--pairs", help="danh sách cặp, cách nhau bởi dấu phẩy hoặc khoảng trắng, ví dụ EUR/USD,GBPJPY (mặc định: 24 cặp của người dùng)")
+    ap = argparse.ArgumentParser(description="Rà soát danh sách cặp FOREX và vàng XAUUSD để tìm cơ hội vào lệnh theo bộ skill chart-*.")
+    ap.add_argument("--pairs", help="danh sách cặp, cách nhau bởi dấu phẩy hoặc khoảng trắng, ví dụ EUR/USD,GBPJPY,XAUUSD (mặc định: 24 cặp "
+                                    "của người dùng và XAUUSD)")
+    ap.add_argument("--risk", type=float, help="mức lỗ chấp nhận mỗi lệnh (USD), để kiểm lot tối thiểu 0.01 của XAUUSD (lot cặp tiền tính "
+                                              "bằng chart_calc.py)")
     ap.add_argument("--out-dir", required=True, help="thư mục mới cho lượt quét này (CSV, a.json, bao-cao.txt từng cặp, quet.md, quet.json)")
     ap.add_argument("--no-fetch", action="store_true", help="không tải; dùng nến đã có trong --out-dir/<CẶP>/ (m15.csv, h1.csv, h4.csv)")
     ap.add_argument("--market", choices=("margin", "spot"), default="margin", help="margin: bán khống được (mặc định, đúng với FX)")
     ap.add_argument("--tz", type=float, default=7.0, help="múi giờ hiển thị so với UTC (mặc định 7)")
-    ap.add_argument("--spread-pips", type=float, help="spread khứ hồi (pip) cho mọi cặp; mặc định của bộ skill là 2")
-    ap.add_argument("--spread-map", default="", help="spread riêng từng cặp, ví dụ GBPNZD=4,EURNZD=3.5 (thắng --spread-pips)")
+    ap.add_argument("--spread-pips", type=float, help="spread khứ hồi (pip) cho mọi cặp tiền; mặc định của bộ skill là 2 (không áp cho XAUUSD)")
+    ap.add_argument("--spread-map", default="", help="spread riêng từng cặp, ví dụ GBPNZD=4,EURNZD=3.5 (thắng --spread-pips); XAUUSD=3 là 3 "
+                                                     "pip vàng (0.30 USD/oz) thay cho phí giả định")
     ap.add_argument("--workers", type=int, default=3, help="số luồng tải song song (mặc định 3; Yahoo có thể giới hạn tần suất)")
     ap.add_argument("--render", action="store_true", help="vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên) và ba hình khung chính, vào lệnh, "
                                                           "bối cảnh cho cặp CÓ KẾ HOẠCH và SẮP KÍCH HOẠT (cần matplotlib), lưu vào nhận định/<MÃ>/")
@@ -1405,8 +1596,10 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true", help="in kết quả JSON thay vì báo cáo văn bản")
     a = ap.parse_args(argv)
     try:
-        pairs = parse_pairs(a.pairs) if a.pairs else list(WATCHLIST)
-        spread_map = parse_spread_map(a.spread_map)
+        pairs = parse_pairs(a.pairs, gold=True) if a.pairs else list(WATCHLIST)
+        spread_map = parse_spread_map(a.spread_map, gold=True)
+        if a.risk is not None and a.risk <= 0:
+            raise ValueError("--risk phải dương")
         if a.spread_pips is not None and a.spread_pips < 0:
             raise ValueError("--spread-pips không được âm")
         if a.keep is not None and a.keep < 0:
@@ -1416,7 +1609,7 @@ def main(argv=None) -> int:
         return 2
     rows, meta, report = run_scan(pairs, a.out_dir, fetch=not a.no_fetch, market=a.market, tz=a.tz, spread=a.spread_pips,
                                   spread_map=spread_map, workers=a.workers, render=a.render or a.plan_only, plan_only=a.plan_only, keep=a.keep,
-                                  log=lambda *x: print(*x, file=sys.stderr))
+                                  log=lambda *x: print(*x, file=sys.stderr), risk=a.risk)
     print(json.dumps({"version": VERSION, "meta": meta, "rows": rows}, ensure_ascii=False, indent=1, default=str) if a.json else report)
     print(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: quet.md, quet.json và thư mục từng cặp (a.json, bao-cao.txt, CSV).", file=sys.stderr)
     return 0 if any(r["stage"] != "ERROR" for r in rows) else 1

@@ -77,30 +77,6 @@ def _now(until):
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
-def lots_for_plan(plan: dict, risk: float, costs: dict) -> list:
-    """[(tên dừng lỗ, giá, kết quả gold_lot_size)] cho mọi dừng lỗ của kế hoạch, tại giá vào của kế hoạch."""
-    entry = float(plan["entry"]["price"])
-    cost = c.trade_cost(entry, float(costs["fee_pct_side"]), float(costs["spread_pips"]), float(costs["pip"]))
-    return [(o["name"], float(o["price"]), c.gold_lot_size(risk, entry, float(o["price"]), cost)) for o in plan["stops"]]
-
-
-def keep_stops(plan: dict, names: list) -> dict:
-    """Bản kế hoạch chỉ giữ các dừng lỗ trong names và các mục tiêu còn RR cho chúng, để hình vẽ đúng phương án vào được với mức lỗ đã
-    định (phương án dừng lỗ xa hơn không đủ lot tối thiểu chỉ còn trong thẻ chữ)."""
-    old = plan.get("targets") or []
-    targets = [dict(t, rr=rr) for t in old for rr in [{k: v for k, v in (t.get("rr") or {}).items() if k in names}] if rr]
-    main = {n: next(i for i, t in enumerate(targets) if t["price"] == old[j]["price"])
-            for n, j in (plan.get("main") or {}).items() if n in names and old}
-    return dict(plan, stops=[o for o in plan["stops"] if o["name"] in names], targets=targets, main=main)
-
-
-def lot_line(name: str, lot: dict) -> str:
-    """Một dòng ngắn cho hình và tóm tắt."""
-    if lot["fits"]:
-        return f"{name}: {lot['lots']:.2f} lot (mất ≈ {lot['loss_if_stopped']:.2f} USD)"
-    return f"{name}: KHÔNG đủ cho 0.01 lot (mất ≈ {lot['min_lot_loss']:.2f} > {lot['risk']:g} USD)"
-
-
 def run(a, log=print) -> dict:
     """Tải (nếu cần), phân tích, xếp nhóm, tính lot, ghi tệp và vẽ hình. Trả về dict kết quả; lỗi dữ liệu thì ValueError/OSError."""
     risk, example = a.risk, False
@@ -135,25 +111,12 @@ def run(a, log=print) -> dict:
     row = s.classify(SYMBOL, res, lambda: s.a_trigger_check(a.out_dir, a_json), _now(a.until), plan_fn,
                      lambda hypo=False: s.a_ref_check(a.out_dir, a_json, hypo))
     row["name"] = SYMBOL
-    plan, lots = row.get("chart_plan"), []
+    if row.get("chart_plan"):
+        row["chart_plan"]["name"] = SYMBOL
+    lots = s.apply_gold_lots(row, res, risk, example) if risk is not None else []       # hàm lot dùng chung với lượt quét
+    plan = row.get("chart_plan")
     kh = os.path.join(a.out_dir, "ke-hoach.json")
     if plan:
-        plan["name"] = SYMBOL
-        if risk is not None:
-            lots = lots_for_plan(plan, risk, res["costs"])
-            head = f"Lot (mức lỗ {risk:g} USD{' = ví dụ 0.5% vốn' if example else ''}; 1 lot = 100 oz): "
-            plan["card_extra"] = [head + " · ".join(lot_line(n, lt) for n, _p, lt in lots) + "."]
-            fit = [n for n, _p, lt in lots if lt["fits"]]
-            if not fit:
-                role = plan.get("frame") if plan.get("frame") in res["frames"] and res["frames"][plan["frame"]] else "primary"
-                tf = s.TF_VI.get(res["frames"][role]["label"], res["frames"][role]["label"])
-                plan["banner"] = (f"KHUNG {tf}: {s.STAGE_VI[row['stage']]} {'MUA' if plan['side'] == 'LONG' else 'BÁN'} theo quy tắc, nhưng "
-                                  f"mức lỗ {risk:g} USD KHÔNG đủ cho lot tối thiểu 0.01 (1 oz)")
-                row["headline"] += f" · mức lỗ {risk:g} USD KHÔNG đủ lot tối thiểu"
-            elif len(fit) < len(lots):
-                plan = keep_stops(plan, fit)
-                plan["card_extra"][0] += " Hình chỉ vẽ phương án vào được."
-                row["headline"] += f" · mức lỗ {risk:g} USD: chỉ dừng lỗ {', '.join(fit)} đủ lot 0.01"
         with open(kh, "w", encoding="utf-8") as fh:
             json.dump(plan, fh, ensure_ascii=False, indent=1, default=str)
     elif os.path.isfile(kh):
@@ -208,7 +171,7 @@ def summary(out: dict, a) -> str:
     else:
         ex = " (ví dụ 0.5% vốn, hãy đặt mức lỗ thật bằng --risk)" if out["example"] else ""
         L.append(f"lot (mức lỗ {out['risk']:g} USD{ex}, 1 lot = 100 oz, tối thiểu 0.01): "
-                 + (" · ".join(lot_line(n, lt) for n, _p, lt in out["lots"]) if out["lots"] else
+                 + (" · ".join(s.lot_line(n, lt) for n, _p, lt in out["lots"]) if out["lots"] else
                     f"chưa có điểm vào; dừng lỗ xa tối đa cho 0.01 lot là {res['gold_min_lot']['max_stop']:.2f} USD"))
     if out["images"]:
         L.append("hình: " + " · ".join(out["images"]))
