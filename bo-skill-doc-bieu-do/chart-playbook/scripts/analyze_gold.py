@@ -2,7 +2,7 @@
 """analyze_gold.py - MỘT LỆNH tải và phân tích XAUUSD (vàng giao ngay), kèm lot và hình.
 
 Chạy đúng quy trình của bộ skill cho một mã, KHÔNG thêm quy tắc vào lệnh nào:
-1. fetch_gold.py: tải giá chỉ số XAUUSDT của Binance (bỏ giờ vàng nghỉ), ghi CSV vào --out-dir;
+1. fetch_gold.py: tải giá, ghi CSV vào --out-dir: giá sàn Capital.com nếu đã có thông tin đăng nhập, không thì giá chỉ số Binance;
 2. chart_calc.analyze: hồ sơ gold (bộ khung 1d + 4h, vào ở 1h) hoặc --frame-set fx (4h + 1h, vào ở 15m), phí vàng;
 3. xếp nhóm và kế hoạch bằng đúng hàm của scan_fx.py (CÓ KẾ HOẠCH, SẮP KÍCH HOẠT, THEO DÕI, KHÔNG VÀO ĐƯỢC, ĐỨNG NGOÀI);
 4. lot: 1 lot = 100 oz, tối thiểu 0.01; báo khi mức lỗ không đủ cho lot tối thiểu;
@@ -14,7 +14,8 @@ Chạy đúng quy trình của bộ skill cho một mã, KHÔNG thêm quy tắc 
     python analyze_gold.py selftest                                                  # không cần mạng
 
 Đầu ra trong --out-dir: m15/h1/h4/d1.csv, a.json (kết quả analyze), bao-cao.txt (báo cáo đầy đủ), ke-hoach.json (khi có kế hoạch).
-Giá mặc định là GIÁ CHỈ SỐ, không phải giá sàn: đối chiếu với biểu đồ của bạn. Không đặt lệnh, không phải lời khuyên đầu tư.
+Khi dùng chỉ số Binance, đó không phải giá sàn: đối chiếu với biểu đồ của bạn. Với Capital.com, phí lấy bằng spread đo được trừ khi
+truyền --fee hay --spread-pips. Không đặt lệnh, không phải lời khuyên đầu tư.
 Mã thoát: 0 xong · 1 lỗi dữ liệu hoặc selftest lỗi · 2 đối số sai.
 """
 from __future__ import annotations
@@ -57,6 +58,8 @@ def parse_args(argv):
     ap.add_argument("--plan-only", action="store_true", help="chỉ vẽ hình kế hoạch")
     ap.add_argument("--keep", type=int, help="chuyển cho render_chart.py: số bộ hình mới nhất giữ lại")
     ap.add_argument("--no-fetch", action="store_true", help="dùng CSV đã có trong --out-dir (m15/h1/h4/d1.csv)")
+    ap.add_argument("--source", choices=("auto", "binance", "capital"), default="auto",
+                    help="nguồn tải: auto (mặc định) là Capital.com nếu đã có thông tin đăng nhập, không thì chỉ số Binance")
     ap.add_argument("--until", help="chỉ dùng nến đã đóng đến thời điểm này (ISO, không ghi múi giờ thì là UTC)")
     ap.add_argument("--fee", type=float, help="phí mỗi chiều, %% giá trị lệnh (mặc định 0.005)")
     ap.add_argument("--spread-pips", type=float, help="spread và hoa hồng khứ hồi, pip vàng = 0.10 USD/oz (mặc định 0)")
@@ -84,7 +87,8 @@ def run(a, log=print) -> dict:
         risk, example = a.equity * EXAMPLE_RISK_PCT, True
     frames_dl = FRAME_SETS[a.frame_set]
     if not a.no_fetch:
-        argv = ["--out-dir", a.out_dir, "--frames", ",".join(frames_dl)] + (["--until", a.until] if a.until else [])
+        argv = (["--out-dir", a.out_dir, "--frames", ",".join(frames_dl), "--source", a.source]
+                + (["--until", a.until] if a.until else []))
         if fetch_gold.main(argv) != 0:
             raise ValueError("không tải được nến vàng (xem thông báo của fetch_gold.py ở trên)")
     asset_class = a.frame_set                              # hồ sơ gold hoặc fx; phí vẫn là phí vàng
@@ -95,8 +99,15 @@ def run(a, log=print) -> dict:
         ov["fee_pct_side"] = a.fee
     if a.spread_pips is not None:
         ov["spread_pips"] = a.spread_pips
+    spread = None
+    if not ov:                                             # nến Capital.com có spread thật: dùng nó thay cho phí giả định
+        spread = fetch_gold.measured_spread(paths["entry"] or paths["primary"])
+        if spread is not None:
+            ov = {"fee_pct_side": 0.0, "spread_pips": round(spread / c.GOLD_PIP, 2)}
     res = c.analyze(*frames, SYMBOL, a.market, a.tz, {"entry": None, "stop": None, "equity": a.equity, "risk": risk},
                     asset_class=asset_class, overrides=ov)
+    if spread is not None:
+        c.mark_measured_cost(res, "Capital.com")
     a_json = os.path.join(a.out_dir, "a.json")
     with open(a_json, "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
@@ -122,7 +133,7 @@ def run(a, log=print) -> dict:
     elif os.path.isfile(kh):
         os.remove(kh)                                      # kế hoạch của lần chạy trước không còn đúng với a.json mới
     images, render_note = render(a, a_json, kh if plan else None, row["headline"], log)
-    return {"res": res, "report": report, "row": row, "plan": plan, "lots": lots, "risk": risk, "example": example,
+    return {"res": res, "report": report, "row": row, "plan": plan, "lots": lots, "risk": risk, "example": example, "spread": spread,
             "images": images, "render_note": render_note, "kh": kh if plan else None, "a_json": a_json}
 
 
@@ -155,6 +166,8 @@ def summary(out: dict, a) -> str:
     L = ["", "== XAUUSD: tóm tắt ==", f"{row['headline']}",
          f"nhóm: {s.STAGE_VI[row['stage']]} · giá đóng cửa nến vào lệnh cuối {s.fp(SYMBOL, row['price'])} lúc {row['last_time']} (UTC{a.tz:+g})",
          f"nguồn giá: {src}"]
+    if out["spread"] is not None:
+        L.append(f"phí: spread trung vị {out['spread']:.2f} USD/oz đo từ nến Capital.com (chưa gồm phí qua đêm)")
     if age is not None and age > s.STALE_HOURS and not a.until:
         L.append(f"DỮ LIỆU CŨ: nến cuối đóng cách đây {age:.1f} giờ (cuối tuần, giờ nghỉ hoặc CSV cũ): không vào lệnh theo số này, chạy lại khi "
                  "thị trường mở")
@@ -259,6 +272,26 @@ def selftest() -> int:
         out6, _t6 = go(d, "--risk", "50", "--entry-on-primary")
         check("vào lệnh ngay trên khung chính: khung vào = H4",
               out6["res"]["frame_set"]["entry_on_primary"] and out6["res"]["frames"]["entry"]["label"] == "H4")
+        d2 = os.path.join(tmp, "cap")                          # cùng nến, ghi như của Capital.com, spread 0.50 USD/oz
+        os.makedirs(d2)
+        for k, p in files.items():
+            with open(p, encoding="utf-8") as fh:
+                lines = fh.read().strip().split("\n")
+            si = lines[0].split(",").index("source")
+            body = [ln.split(",") for ln in lines[1:]]
+            with open(os.path.join(d2, f"{k}.csv"), "w", encoding="utf-8") as fh:
+                fh.write(lines[0] + ",spread\n" + "".join(",".join(r[:si] + ["capital-com-GOLD-bid"] + r[si + 1:] + ["0.50"]) + "\n"
+                                                           for r in body))
+        out9, text9 = go(d2, "--risk", "50")
+        cost9 = out9["res"]["costs"]
+        check("nguồn Capital.com: phí là spread đo được (5 pip = 0.50 USD/oz), ghi rõ 'đo từ Capital.com'; nguồn và cờ đầu nói giá sàn",
+              cost9["spread_pips"] == 5.0 and cost9["fee_pct_side"] == 0.0 and "đo từ Capital.com" in cost9["text"]
+              and "spread trung vị 0.50 USD/oz" in text9 and "Capital.com" in out9["res"]["flags"][0]
+              and "nguồn giá: Capital.com GOLD" in text9, cost9["text"])
+        out10, text10 = go(d2, "--risk", "50", "--spread-pips", "3")
+        check("đã truyền --spread-pips thì dùng số đó, không dùng spread đo được",
+              out10["res"]["costs"]["spread_pips"] == 3.0 and "đo từ" not in out10["res"]["costs"]["text"]
+              and "spread trung vị" not in text10, out10["res"]["costs"]["text"])
         for bad, why in (((["--risk", "0"], "mức lỗ 0")), (["--until", "2026-12-23T02:00:00Z"], "--until với --no-fetch"),
                          (["--fee", "-1"], "phí âm")):
             try:

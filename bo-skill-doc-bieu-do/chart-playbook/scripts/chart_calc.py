@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chart_calc.py v1.11.1 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
+"""chart_calc.py v1.12.0 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
 
 Mục đích: cho agent chạy được mã một cách nhất quán các phần có công thức rõ ràng (EMA, MACD, ATR, điểm xoay
 ZigZag hai thang, C1/C2 theo hướng xu thế, độ hồi, Fibo extension, lọc mục tiêu theo RR, khối lượng, kỳ vọng) và
@@ -49,7 +49,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.11.1"
+VERSION = "1.12.0"
 Pivot = Tuple[int, float, str]  # (chỉ số nến, giá, 'H' hoặc 'L')
 
 # Tham số. "DOC" = tài liệu gốc; "ADD" = bổ sung của người soạn (phải hiệu chỉnh), xem rules-spec.yaml.
@@ -134,6 +134,13 @@ GOLD_OZ_PER_LOT = 100.0
 GOLD_LOT_STEP = 0.01
 GOLD_PIP = 0.1
 DATA_SOURCES = {"binance-index-XAUUSDT": "chỉ số Binance XAUUSDT (không phải giá sàn)"}   # cột source của CSV -> nhãn
+
+
+def data_source_label(source: str) -> str:
+    """Nhãn nguồn giá cho báo cáo và hình. fetch_capital.py ghi capital-com-<EPIC>-bid."""
+    if source.startswith("capital-com-"):
+        return f"Capital.com {source[len('capital-com-'):].rsplit('-bid', 1)[0]} (giá bid của sàn)"
+    return DATA_SOURCES.get(source, source)
 
 
 def is_gold(symbol: str) -> bool:
@@ -239,7 +246,16 @@ def cost_text(costs: Dict) -> str:
         return "CHƯA trừ phí/spread"
     usd = costs.get("usd_per_oz")                  # vàng: nói thêm quy ra USD/oz cho dễ đối chiếu với spread của sàn
     tail = f" (≈{usd:.2f} USD/oz khứ hồi)" if costs.get("kind") == "gold" and usd is not None else ""
-    return "đã trừ " + " và ".join(parts) + tail + (" (giả định)" if costs.get("assumed") else " (bạn đặt)")
+    how = " (giả định)" if costs.get("assumed") else f" (đo từ {costs['measured']})" if costs.get("measured") else " (bạn đặt)"
+    return "đã trừ " + " và ".join(parts) + tail + how
+
+
+def mark_measured_cost(res: Dict, where: str) -> None:
+    """Ghi rằng phí trong kết quả là spread đo từ dữ liệu của sàn (không phải giả định hay người dùng đặt)."""
+    costs = res.get("costs")
+    if costs:
+        costs["assumed"], costs["measured"] = False, where
+        costs["text"] = cost_text(costs)
 
 
 class _ParamScope:
@@ -1201,7 +1217,7 @@ def analyze(primary: Dict, entry_frame: Optional[Dict] = None, context: Optional
     res["asset_class"] = {"profile": profile, "reason": why, "overrides": dict(overrides or {})}
     source = primary.get("source")
     if source:
-        res["data_source"] = {"id": source, "label": DATA_SOURCES.get(source, source)}
+        res["data_source"] = {"id": source, "label": data_source_label(source)}
     if kind == "gold":
         res["flags"].insert(0, _gold_source_flag(source))
         if plan and plan.get("risk") is not None:
@@ -1218,6 +1234,9 @@ def _gold_source_flag(source: Optional[str]) -> str:
     if source == "binance-index-XAUUSDT":
         return ("Giá XAUUSD ở đây là GIÁ CHỈ SỐ XAUUSDT của Binance (bỏ giờ vàng giao ngay nghỉ), KHÔNG phải giá của sàn/broker bạn và "
                 "không giao dịch được: có thể lệch vài USD. Đối chiếu giá cuối với biểu đồ của bạn rồi dịch các mức theo phần lệch.")
+    if source and source.startswith("capital-com-"):
+        return ("Giá XAUUSD là giá BID của sàn Capital.com (nến gốc của sàn). Nếu bạn đặt lệnh ở sàn khác thì giá lệch vài USD: đối "
+                "chiếu với biểu đồ của sàn đó.")
     if source:
         return f"Giá XAUUSD lấy từ nguồn '{source}': giá vàng giữa các sàn lệch nhau vài USD, đối chiếu với biểu đồ của bạn."
     return ("CSV XAUUSD không ghi nguồn (cột source): nói rõ nguồn giá. Giá vàng giữa các sàn lệch nhau vài USD, đối chiếu với biểu đồ "

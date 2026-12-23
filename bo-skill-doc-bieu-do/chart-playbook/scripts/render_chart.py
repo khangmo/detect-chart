@@ -532,7 +532,7 @@ def make_base(ctx, role, n_future, ylim, panels=True):
             axv.yaxis.set_major_formatter(FuncFormatter(vol_fmt))
         else:
             axv.set_yticks([])
-            why = "giá chỉ số vàng, không có sổ lệnh tập trung" if ctx.gold else "thị trường FX phi tập trung"
+            why = "vàng giao ngay, không có sổ lệnh tập trung" if ctx.gold else "thị trường FX phi tập trung"
             axv.text(0.5, 0.5, f"Không có dữ liệu khối lượng ({why})", transform=axv.transAxes,
                      ha="center", va="center", fontsize=9, color=MUTED)
     if axm is not None:

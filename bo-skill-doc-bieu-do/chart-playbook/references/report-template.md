@@ -45,7 +45,7 @@ Một câu giải thích vì sao.
    - sideway / số lần dính dừng lỗ liên tiếp: ...
 7. Điều kiện vô hiệu: giá/sự kiện cụ thể
 8. Giả định và giới hạn
-   - tham số [ADD] đã dùng: ... (hồ sơ fx thì nêu rõ: mốc EMA phẳng theo ATR, không trần vốn, dữ liệu Yahoo dựng lại, không có khối lượng, chưa kiểm ngoài mẫu; hồ sơ gold: thêm giá chỉ số Binance không phải giá sàn, đo trên một năm, chưa backtest)
+   - tham số [ADD] đã dùng: ... (hồ sơ fx thì nêu rõ: mốc EMA phẳng theo ATR, không trần vốn, dữ liệu Yahoo dựng lại, không có khối lượng, chưa kiểm ngoài mẫu; hồ sơ gold: thêm nguồn giá (chỉ số Binance không phải giá sàn, hoặc Capital.com), đo trên một năm, chưa backtest)
    - dữ liệu thiếu hoặc ước lượng từ ảnh: ...
    - phí/spread đã trừ (hoặc "chưa trừ phí"); swap, phí funding, trượt giá không tính
    - FX: các thứ nằm ngoài bộ skill (tin tức, chính sách ngân hàng trung ương, can thiệp tỷ giá, swap) ghi [NGOÀI PHẠM VI]

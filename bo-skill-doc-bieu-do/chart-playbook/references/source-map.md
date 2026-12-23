@@ -143,5 +143,5 @@ Mục đích: cho phép kiểm tra từng quy tắc về đúng trang gốc, bi�
 ## 9. Vàng XAUUSD (v1.11)
 
 - **Tài liệu gốc:** chỉ có ví dụ vàng nhìn lại (tr.11, 12, 51–54); không dạy cách giao dịch vàng, không nói tới lot, giờ giao dịch hay nguồn giá. Toàn bộ hồ sơ `gold`, `scripts/fetch_gold.py` và `scripts/analyze_gold.py` là [ADD].
-- **Phần do người soạn chọn:** bộ khung 1d + 4h + 1h (theo yêu cầu vàng của người dùng ngày 23/12/2026); tham số như hồ sơ `fx`; nguồn là giá chỉ số `XAUUSDT` của Binance (không phải giá sàn) sau khi bỏ giờ vàng nghỉ; phí giả định 0.005%/chiều; 1 lot = 100 oz, tối thiểu 0.01. Số đo và giới hạn: `fx-profile.md` mục 10.
+- **Phần do người soạn chọn:** bộ khung 1d + 4h + 1h (theo yêu cầu vàng của người dùng ngày 23/12/2026); tham số như hồ sơ `fx`; nguồn là giá sàn Capital.com khi người dùng đặt API key (từ 1.12.0, `capital-com.md`), không thì giá chỉ số `XAUUSDT` của Binance (không phải giá sàn) sau khi bỏ giờ vàng nghỉ; phí giả định 0.005%/chiều; 1 lot = 100 oz, tối thiểu 0.01. Số đo và giới hạn: `fx-profile.md` mục 10.
 - **Mức bằng chứng:** đo trên khoảng một năm giá chỉ số, chưa backtest riêng cho vàng, chưa đối chiếu giá với sàn nào.
