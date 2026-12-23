@@ -5,7 +5,7 @@ Dùng cho skill `chart-playbook`. Giữ nguyên thứ tự mục để kết qu�
 ## Bản văn
 
 ```
-# {MÃ} · nến ĐÃ ĐÓNG đến {thời điểm nến cuối, múi giờ} · khung {bối cảnh} + {chính} + {vào lệnh} (crypto: 1d + 4h + 1h hoặc 4h · FX: 4h + 1h + 15m hoặc 1h) · nguồn dữ liệu · {spot | bán khống} · hồ sơ {crypto | fx}
+# {MÃ} · nến ĐÃ ĐÓNG đến {thời điểm nến cuối, múi giờ} · khung {bối cảnh} + {chính} + {vào lệnh} (crypto và vàng: 1d + 4h + 1h hoặc 4h · FX: 4h + 1h + 15m hoặc 1h) · nguồn dữ liệu · {spot | bán khống} · hồ sơ {crypto | fx | gold}
 
 KẾT LUẬN: {BIAS} · {A | B | C | KHÔNG CÓ SETUP} · {CHỜ | CÓ KẾ HOẠCH | ĐỨNG NGOÀI}
 Một câu giải thích vì sao.
@@ -15,11 +15,11 @@ Một câu giải thích vì sao.
    - kết luận hai khung: ĐỒNG THUẬN | NGƯỢC NHAU (đứng ngoài) | MỚI MỘT KHUNG XÁC NHẬN (bối cảnh UNCLEAR) | THIẾU KHUNG BỐI CẢNH
    - khung chính ({4h | 1h}):
    - giá so với EMA 34/89: ... ; khoảng cách EMA34 x ATR, EMA89 y ATR → bình thường | QUÁ XA (không đuổi)
-   - EMA 89: dốc lên | dốc xuống | phẳng (x% = y ATR / 20 nến; mốc phẳng của hồ sơ: 1% giá với crypto, 0.65 ATR với fx)
+   - EMA 89: dốc lên | dốc xuống | phẳng (x% = y ATR / 20 nến; mốc phẳng của hồ sơ: 1% giá với crypto, 0.65 ATR với fx và gold)
    - cấu trúc Dow, thang chính (5×ATR): UPTREND | DOWNTREND | RANGE | TRANSITION; C1 = ... ; C2 = ... (C1 cùng hướng EMA)
    - cấu trúc Dow, thang chi tiết (3×ATR): ... ; C1 = ... ; C2 = ... ; "tạm thời" nếu phụ thuộc điểm cực trị đang chạy
    - EMA và chuỗi đỉnh-đáy: AGREE | PARTIAL | CONFLICT (CONFLICT = đứng ngoài)
-2. Khung vào ({crypto 1h hoặc 4h | FX 15m hoặc 1h}; ghi "ngay trên khung chính" nếu vào lệnh trên khung chính)
+2. Khung vào ({crypto và vàng 1h hoặc 4h | FX 15m hoặc 1h}; ghi "ngay trên khung chính" nếu vào lệnh trên khung chính)
    - đồng thuận | xung đột | không có dữ liệu; khoảng cách tới EMA (ATR), cờ quá xa
 3. Độ hồi C2
    - thang chính: x% → SHALLOW | DEEP | REVERSAL_RISK · thang chi tiết: y% → ... · nhãn dùng (khác nhau thì lấy nhãn sâu hơn và nói rõ)
@@ -34,10 +34,10 @@ Một câu giải thích vì sao.
    - dừng lỗ: giá ... (cách vào x% = n ATR; nhỏ hơn 1 ATR thì ghi "dễ bị quét")
    - phí đã dùng: phí sàn x%/chiều hoặc spread y pip (giả định, hay số người dùng đưa); mọi RR dưới đây tính sau phí
    - TP1: ... (RR ...) · TP2: ... (RR ...) · mục tiêu đã bỏ vì RR < 1: ... (hết mục tiêu đạt chuẩn thì ghi "kèo chưa đạt chuẩn")
-   - neo extension của chu kỳ ({crypto 1d | FX 4h}): P0 ... · P1 ... · P2 ... (đã phá ngày ... | chờ đóng cửa vượt P1 | C1 đầu chu kỳ chưa hoàn tất); mức giá đã chạm ghi "đã đạt"
+   - neo extension của chu kỳ ({crypto và vàng 1d | FX 4h}): P0 ... · P1 ... · P2 ... (đã phá ngày ... | chờ đóng cửa vượt P1 | C1 đầu chu kỳ chưa hoàn tất); mức giá đã chạm ghi "đã đạt"
    - mục tiêu theo Fibo extension chỉ khi đỉnh/đáy gần đã phá và chu kỳ đã tái diễn C1; chưa thì ghi "chưa kéo extension" kèm điều đang chờ và lấy mục tiêu theo cản hoặc điểm cuối C1
    - chia phần: chốt 50% ở TP1, dời dừng lỗ về điểm vào
-   - khối lượng: ... (mức lỗ ... ; dừng lỗ xa thì giảm). FX: giá trị danh nghĩa, không có trần 10% vốn; đổi ra lot và kiểm ký quỹ theo `fx-profile.md` mục 6
+   - khối lượng: ... (mức lỗ ... ; dừng lỗ xa thì giảm). FX: giá trị danh nghĩa, không có trần 10% vốn; đổi ra lot và kiểm ký quỹ theo `fx-profile.md` mục 6. Vàng: số lot (1 lot = 100 oz, tối thiểu 0.01), hoặc nói rõ mức lỗ không đủ cho lot tối thiểu
 6. Cảnh báo
    - phân kỳ/hội tụ MACD (khung chính và khung bối cảnh; tài liệu: tốt nhất ở H4): ... (STANDING còn hiệu lực | FAILED giá đã phủ nhận); còn STANDING thì ghi "khả năng đảo chiều (tr.33), chưa xác nhận (tr.36)" và mức giá cần phá
    - cấu trúc gom/xả: ...
@@ -45,11 +45,11 @@ Một câu giải thích vì sao.
    - sideway / số lần dính dừng lỗ liên tiếp: ...
 7. Điều kiện vô hiệu: giá/sự kiện cụ thể
 8. Giả định và giới hạn
-   - tham số [ADD] đã dùng: ... (hồ sơ fx thì nêu rõ: mốc EMA phẳng theo ATR, không trần vốn, dữ liệu Yahoo dựng lại, không có khối lượng, chưa kiểm ngoài mẫu)
+   - tham số [ADD] đã dùng: ... (hồ sơ fx thì nêu rõ: mốc EMA phẳng theo ATR, không trần vốn, dữ liệu Yahoo dựng lại, không có khối lượng, chưa kiểm ngoài mẫu; hồ sơ gold: thêm giá chỉ số Binance không phải giá sàn, đo trên một năm, chưa backtest)
    - dữ liệu thiếu hoặc ước lượng từ ảnh: ...
    - phí/spread đã trừ (hoặc "chưa trừ phí"); swap, phí funding, trượt giá không tính
    - FX: các thứ nằm ngoài bộ skill (tin tức, chính sách ngân hàng trung ương, can thiệp tỷ giá, swap) ghi [NGOÀI PHẠM VI]
-   - mã không phải crypto hay cặp tiền: ghi "ngưỡng chưa hiệu chỉnh, chỉ để tham khảo"
+   - mã không phải crypto, cặp tiền hay XAUUSD: ghi "ngưỡng chưa hiệu chỉnh, chỉ để tham khảo"
    - Đây là kế hoạch minh họa, không phải lời khuyên đầu tư.
 HÌNH: {PNG khung chính} · {PNG khung vào lệnh} · {PNG khung bối cảnh}
       (hoặc "chưa vẽ được hình: lý do" kèm mô tả mũi tên bằng chữ: giá đi từ ... tới ... nếu ...)
@@ -111,10 +111,10 @@ HÌNH: {PNG khung chính} · {PNG khung vào lệnh} · {PNG khung bối cảnh}
 
 | Trường | Giá trị |
 |---|---|
-| `asset_class` (hồ sơ tham số) | `crypto` (mặc định), `fx` (`analyze` tự nhận theo tên mã, hoặc `--asset-class`) |
+| `asset_class` (hồ sơ tham số) | `crypto` (mặc định), `fx`, `gold` (XAUUSD) (`analyze` tự nhận theo tên mã, hoặc `--asset-class`) |
 | `bias` | `LONG_ONLY`, `SHORT_ONLY`, `STAND_ASIDE` |
 | `main_trend.agreement` (xu hướng chính từ hai khung; trong JSON của `analyze` là `bias.trend_frames.agreement`) | `AGREE` (cùng hướng), `CONFLICT` (ngược hướng: đứng ngoài), `UNCLEAR` (khung bối cảnh chưa rõ: mới một khung xác nhận), `NO_CONTEXT` (thiếu khung bối cảnh), `PRIMARY_UNCLEAR` (khung chính chưa rõ nên chưa xét) |
-| `frames` | crypto `D1` + `H4`, vào lệnh `H1` hoặc ngay trên `H4`; FX `H4` + `H1`, vào lệnh `M15` hoặc ngay trên `H1` (`entry_on_primary: true`) |
+| `frames` | crypto và vàng `D1` + `H4`, vào lệnh `H1` hoặc ngay trên `H4`; FX `H4` + `H1`, vào lệnh `M15` hoặc ngay trên `H1` (`entry_on_primary: true`) |
 | `setup` | `A` (vùng giá trị EMA), `B` (phá cản và test lại), `C` (gom hàng xác nhận), `NONE` |
 | `action` | `DUNG_NGOAI`, `CHO_KICH_HOAT`, `CO_KE_HOACH` |
 | `structure.*.label` | `UPTREND`, `DOWNTREND`, `RANGE`, `TRANSITION` |

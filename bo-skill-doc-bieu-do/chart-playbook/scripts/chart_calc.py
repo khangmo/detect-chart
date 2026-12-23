@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chart_calc.py v1.10.0 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
+"""chart_calc.py v1.11.0 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
 
 Mục đích: cho agent chạy được mã một cách nhất quán các phần có công thức rõ ràng (EMA, MACD, ATR, điểm xoay
 ZigZag hai thang, C1/C2 theo hướng xu thế, độ hồi, Fibo extension, lọc mục tiêu theo RR, khối lượng, kỳ vọng) và
@@ -13,10 +13,13 @@ Dùng:
     python chart_calc.py analyze --primary H1.csv [--entry-frame M15.csv] [--context H4.csv]   # bộ khung FX: 4h + 1h, vào ở 15m (hoặc 1h)
                                  [--symbol BTCUSDT] [--market spot|margin] [--tz 7] [--drop-last] [--json]
                                  [--entry GIA --stop GIA [--equity VON --risk MUC_LO]]
-                                 [--asset-class auto|crypto|fx] [--flat-atr K | --flat-pct X] [--cap-pct X]
+                                 [--asset-class auto|crypto|fx|gold] [--flat-atr K | --flat-pct X] [--cap-pct X]
                                  [--context-warn-only] [--entry-on-primary (cùng --dir)]
                                  [--fee PCT_MOI_CHIEU] [--spread-pips PIP]   # RR và khối lượng tính sau phí; mặc định: crypto
-                                                                             # 0.1%/chiều, cặp tiền 2 pip, mã khác 0
+                                                                             # 0.1%/chiều, cặp tiền 2 pip, XAUUSD 0.005%/chiều,
+                                                                             # mã khác 0
+    python chart_calc.py analyze --dir DU_LIEU --symbol XAUUSD --market margin [--equity VON --risk MUC_LO]   # vàng: 1d + 4h, vào ở 1h;
+                                 # có lot (1 lot = 100 oz, tối thiểu 0.01) khi có --risk. Tải và phân tích một lệnh: analyze_gold.py
     python chart_calc.py depth START END EXTREME           # độ hồi của C2 so với C1
     python chart_calc.py ext P0 P1 P2                      # mức Fibo extension
     python chart_calc.py size EQUITY RISK ENTRY STOP [CAP_PCT]   # khối lượng theo mức lỗ cố định; CAP_PCT mặc định 10, 0 = không trần
@@ -27,7 +30,8 @@ Không có cột closed thì mặc định coi mọi nến là đã đóng (thê
 Chỉ dùng nến ĐÃ ĐÓNG: nến đang chạy có thể đổi chiều trước khi đóng, và mọi quy tắc "đóng cửa vượt" trở nên vô nghĩa.
 
 Bộ khung theo loại tài sản (FRAME_SETS): xu hướng chính đọc từ HAI khung (bối cảnh + chính), vào lệnh ở khung nhỏ hơn hoặc ngay
-trên khung chính. crypto: 1d + 4h, vào ở 1h hoặc 4h. FX: 4h + 1h, vào ở 15m hoặc 1h. Truyền đúng tệp của từng vai trò; khung
+trên khung chính. crypto: 1d + 4h, vào ở 1h hoặc 4h. FX: 4h + 1h, vào ở 15m hoặc 1h. Vàng XAUUSD (gold): 1d + 4h, vào ở 1h hoặc
+4h. Truyền đúng tệp của từng vai trò; khung
 không khớp bộ khung của hồ sơ vẫn chạy được nhưng có cờ cảnh báo. Vào lệnh ngay trên khung chính: truyền cùng tệp cho
 --primary và --entry-frame. Khung bối cảnh ngược hướng khung chính thì BIAS = STAND_ASIDE (--context-warn-only: chỉ cảnh báo).
 
@@ -38,12 +42,14 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 Pivot = Tuple[int, float, str]  # (chỉ số nến, giá, 'H' hoặc 'L')
 
 # Tham số. "DOC" = tài liệu gốc; "ADD" = bổ sung của người soạn (phải hiệu chỉnh), xem rules-spec.yaml.
@@ -87,9 +93,13 @@ PARAMS: Dict[str, object] = {
 # Kiểm lại ngày 2026-12-18 trên đúng ba khung của bộ khung FX (M15: 59 ngày gần nhất, 35.588 nến; H1: 2025-01 đến 2026-12, 105.709 nến;
 # H4: 26.752 nến; 9 cặp gộp): cùng mốc 0.65 ATR cho UNCLEAR 51% ở M15, 51% ở H1, 52% ở H4, nên không cần mốc riêng cho từng khung.
 FX_FLAT_ATR = 0.65
+# Hồ sơ gold (vàng XAUUSD, từ 1.11) [ADD]: tham số như FX (EMA 89 phẳng theo ATR, không trần vốn) nhưng bộ khung 1d + 4h, vào ở 1h
+# (FRAME_SETS). Số đo trên giá chỉ số XAUUSDT 12/2025 - 12/2026 ở references/fx-profile.md mục 10; chưa kiểm ngoài mẫu, chưa backtest.
+GOLD_FLAT_ATR = 0.65
 PROFILES: Dict[str, Dict[str, object]] = {
     "crypto": {},
     "fx": {"flat_atr": FX_FLAT_ATR, "max_pct_equity": None},
+    "gold": {"flat_atr": GOLD_FLAT_ATR, "max_pct_equity": None},
 }
 
 # Phí giao dịch mặc định theo LOẠI TÀI SẢN đoán từ tên mã (asset_kind), không theo hồ sơ tham số [ADD]. RR, bộ lọc RR >= 1 và khối
@@ -98,27 +108,65 @@ PROFILES: Dict[str, Dict[str, object]] = {
 COST_DEFAULTS: Dict[str, Dict[str, float]] = {
     "crypto": {"fee_pct_side": 0.1, "spread_pips": 0.0},    # 0.1% mỗi chiều: mức spot cơ bản phổ biến
     "fx": {"fee_pct_side": 0.0, "spread_pips": 2.0},        # 2 pip khứ hồi: thận trọng cho tiền chính, cặp chéo có thể cao hơn
-    "other": {"fee_pct_side": 0.0, "spread_pips": 0.0},     # vàng, chỉ số, cổ phiếu, mã lạ: không đoán phí
+    "gold": {"fee_pct_side": 0.005, "spread_pips": 0.0},    # XAUUSD: 0.005%/chiều ≈ 0.36 USD/oz khứ hồi ở giá 3600 (spread + hoa hồng)
+    "other": {"fee_pct_side": 0.0, "spread_pips": 0.0},     # chỉ số, cổ phiếu, mã lạ: không đoán phí
 }
 
 # Bộ khung nến theo loại tài sản [ADD, theo cách đọc biểu đồ của người dùng bộ skill]. Xu hướng chính đọc từ HAI khung: bối cảnh + chính
 # (cùng hướng thì xu hướng chính rõ; ngược hướng thì đứng ngoài). Vào lệnh ở khung vào lệnh mặc định, hoặc ngay trên khung chính.
 #   crypto: 1d (bối cảnh) + 4h (chính) · vào lệnh ở 1h, hoặc 4h        FX: 4h (bối cảnh) + 1h (chính) · vào lệnh ở 15m, hoặc 1h
+#   gold (XAUUSD): 1d (bối cảnh) + 4h (chính) · vào lệnh ở 1h, hoặc 4h (theo yêu cầu vàng của người dùng 23/12/2026; muốn bộ khung
+#   FX thì chạy với --asset-class fx)
 # Mỗi khung dịch xuống một bậc so với crypto; tham số theo ATR (EMA phẳng, quá xa EMA, hai thang ZigZag) dùng chung cho mọi khung
 # (đo trên 9 cặp tiền: xem references/fx-profile.md). Khung truyền vào không khớp thì vẫn chạy nhưng có cờ cảnh báo.
 FRAME_SETS: Dict[str, Dict[str, str]] = {
     "crypto": {"context": "D1", "primary": "H4", "entry": "H1"},
     "fx": {"context": "H4", "primary": "H1", "entry": "M15"},
+    "gold": {"context": "D1", "primary": "H4", "entry": "H1"},
 }
 _FX_MAJOR = ("USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF")   # 8 tiền chính: nhóm đã hiệu chỉnh
 _FX_OTHER = ("SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "TRY", "ZAR", "MXN", "SGD", "HKD", "CNH", "CNY", "KRW", "INR",
              "BRL", "ILS", "THB")                                       # nhận ra là FX nhưng chưa hiệu chỉnh
 
+# Vàng giao ngay XAUUSD (từ 1.11). Lot theo quy ước phổ biến của sàn: 1 lot = 100 oz, tối thiểu và bước 0.01 lot; 1 pip = 0.10 USD/oz
+# (1 "giá" = 1 USD = 10 pip). Sàn khác quy ước thì đổi số cho đúng sàn [ADD].
+GOLD_OZ_PER_LOT = 100.0
+GOLD_LOT_STEP = 0.01
+GOLD_PIP = 0.1
+DATA_SOURCES = {"binance-index-XAUUSDT": "chỉ số Binance XAUUSDT (không phải giá sàn)"}   # cột source của CSV -> nhãn
+
+
+def is_gold(symbol: str) -> bool:
+    """Chỉ đúng vàng giao ngay XAUUSD, kể cả tiền tố sàn và đuôi broker (OANDA:XAUUSD, XAU/USD, XAUUSDm, XAUUSD.r). XAUUSDT và
+    PAXGUSDT là hợp đồng crypto, không tính."""
+    s = symbol.split(":")[-1].upper().replace("/", "").strip()
+    return re.split(r"[.#_\-\s]", s)[0] in ("XAUUSD", "XAUUSDM")
+
+
+def gold_lot_size(risk_amount: float, entry: float, stop: float, cost: float = 0.0, notional: Optional[float] = None) -> Dict:
+    """Lot XAUUSD theo mức lỗ (USD): số oz = mức lỗ / (khoảng cách dừng lỗ + phí khứ hồi, USD/oz), 1 lot = 100 oz, làm tròn XUỐNG bước
+    0.01. notional (nếu có) là giá trị lệnh đã tính (có thể bị chặn trần % vốn): khi đó số oz = notional / entry.
+
+    fits = False khi ngay lot tối thiểu (0.01 = 1 oz) đã mất nhiều hơn mức lỗ (hoặc trần vốn không đủ); max_stop = khoảng cách dừng lỗ
+    xa nhất mà lot tối thiểu vẫn nằm trong mức lỗ."""
+    per_oz = abs(entry - stop) + cost
+    if per_oz <= 0 or risk_amount <= 0:
+        raise ValueError("mức lỗ phải dương và dừng lỗ phải khác giá vào")
+    oz_exact = risk_amount / per_oz if notional is None else notional / entry
+    lots = round(math.floor(oz_exact / GOLD_OZ_PER_LOT / GOLD_LOT_STEP + 1e-9) * GOLD_LOT_STEP, 2)
+    min_oz = GOLD_LOT_STEP * GOLD_OZ_PER_LOT
+    return {"risk": risk_amount, "stop_dist": abs(entry - stop), "cost": cost, "oz_exact": oz_exact, "lots": lots, "oz": lots * GOLD_OZ_PER_LOT,
+            "loss_if_stopped": lots * GOLD_OZ_PER_LOT * per_oz, "min_lot": GOLD_LOT_STEP, "min_lot_loss": min_oz * per_oz,
+            "max_stop": risk_amount / min_oz - cost, "fits": lots >= GOLD_LOT_STEP - 1e-12}
+
 
 def detect_asset_class(symbol: str) -> Tuple[str, str]:
-    """Đoán loại tài sản từ tên mã: hai nhóm ba chữ cái đều là mã tiền tệ (USDJPY, EUR/USD, OANDA:GBPUSD) thì FX, còn lại crypto.
+    """Đoán loại tài sản từ tên mã: XAUUSD là gold; hai nhóm ba chữ cái đều là mã tiền tệ (USDJPY, EUR/USD, OANDA:GBPUSD) thì FX, còn
+    lại crypto.
 
     Mã crypto như BTCUSDT, ETHBTC hay EURUSDT (7 chữ cái) không bị nhận nhầm. Muốn khác thì truyền asset_class rõ ràng."""
+    if is_gold(symbol):
+        return "gold", f"mã {symbol} là vàng giao ngay"
     s = "".join(ch for ch in symbol.split(":")[-1] if ch.isalpha()).upper()
     known = _FX_MAJOR + _FX_OTHER
     if len(s) == 6 and s[:3] != s[3:] and s[:3] in known and s[3:] in known:
@@ -129,7 +177,7 @@ def detect_asset_class(symbol: str) -> Tuple[str, str]:
 
 
 def resolve_profile(asset_class: Optional[str], symbol: str) -> Tuple[str, str]:
-    """('crypto' | 'fx', lý do). asset_class: auto/None (đoán theo tên mã), crypto, fx."""
+    """('crypto' | 'fx' | 'gold', lý do). asset_class: auto/None (đoán theo tên mã), crypto, fx, gold."""
     if asset_class in (None, "", "auto"):
         return detect_asset_class(symbol)
     if asset_class not in PROFILES:
@@ -137,7 +185,7 @@ def resolve_profile(asset_class: Optional[str], symbol: str) -> Tuple[str, str]:
     return asset_class, "chọn thủ công"
 
 
-# Loại tài sản theo tên mã, dùng cho phí mặc định và cảnh báo "chưa hiệu chỉnh" (hồ sơ tham số vẫn chỉ có crypto và fx).
+# Loại tài sản theo tên mã, dùng cho phí mặc định và cảnh báo "chưa hiệu chỉnh" (hồ sơ tham số có crypto, fx và gold).
 _METALS_OIL = ("XAU", "XAG", "XPT", "XPD", "PAXG", "GOLD", "SILVER", "USOIL", "UKOIL", "WTI", "BRENT", "NATGAS", "NGAS")
 _INDICES = ("US30", "US500", "US100", "SPX", "SPX500", "NAS100", "NDX", "DJI", "DXY", "VNINDEX", "VN30", "HNXINDEX",
             "JP225", "NIKKEI", "DE40", "GER40", "UK100", "HK50")
@@ -148,9 +196,11 @@ _CRYPTO_BASES = ("BTC", "ETH", "BNB", "SOL", "XRP", "ADA", "DOGE", "DOT", "LTC",
 
 
 def asset_kind(symbol: str) -> str:
-    """'fx' | 'crypto' | 'other'. other = vàng, bạc, dầu, chỉ số, cổ phiếu hoặc mã không nhận ra (kể cả khi không có tên mã)."""
-    if detect_asset_class(symbol)[0] == "fx":
-        return "fx"
+    """'fx' | 'gold' (XAUUSD) | 'crypto' | 'other'. other = bạc, dầu, chỉ số, cổ phiếu, hợp đồng vàng kiểu XAUUSDT hoặc mã không nhận ra
+    (kể cả khi không có tên mã)."""
+    detected = detect_asset_class(symbol)[0]
+    if detected in ("fx", "gold"):
+        return detected
     s = symbol.split(":")[-1].upper().strip()
     for suffix in (".P", ".PERP"):                                  # hợp đồng vĩnh viễn ghi kiểu TradingView
         if s.endswith(suffix):
@@ -169,7 +219,9 @@ def asset_kind(symbol: str) -> str:
 
 
 def pip_size(symbol: str) -> float:
-    """1 pip của cặp tiền: 0.01 khi tiền định giá là JPY hoặc HUF, còn lại 0.0001."""
+    """1 pip của cặp tiền: 0.01 khi tiền định giá là JPY hoặc HUF, còn lại 0.0001. Vàng XAUUSD: 0.10 USD/oz."""
+    if is_gold(symbol):
+        return GOLD_PIP
     s = "".join(ch for ch in symbol.split(":")[-1] if ch.isalpha()).upper()
     return 0.01 if s[3:6] in ("JPY", "HUF") else 0.0001
 
@@ -185,7 +237,9 @@ def cost_text(costs: Dict) -> str:
     parts = ([f"phí {fee:g}%/chiều"] if fee else []) + ([f"spread {pips:g} pip"] if pips else [])
     if not parts:
         return "CHƯA trừ phí/spread"
-    return "đã trừ " + " và ".join(parts) + (" (giả định)" if costs.get("assumed") else " (bạn đặt)")
+    usd = costs.get("usd_per_oz")                  # vàng: nói thêm quy ra USD/oz cho dễ đối chiếu với spread của sàn
+    tail = f" (≈{usd:.2f} USD/oz khứ hồi)" if costs.get("kind") == "gold" and usd is not None else ""
+    return "đã trừ " + " và ".join(parts) + tail + (" (giả định)" if costs.get("assumed") else " (bạn đặt)")
 
 
 class _ParamScope:
@@ -910,6 +964,8 @@ def load_ohlcv(path: str, drop_last: bool = False) -> Dict:
             raise ValueError(f"{path}: thiếu cột {need} (có: {', '.join(k for k in keymap if k)})")
     tkey = next((keymap[k] for k in _TIME_KEYS if k in keymap), None)
     ckey, vkey = keymap.get("closed"), keymap.get("volume")
+    skey = keymap.get("source")                                  # nguồn giá (fetch_gold.py ghi), tùy chọn
+    source = next((str(r[skey]).strip() for r in rows if skey and str(r.get(skey) or "").strip()), None)
     recs, skipped = [], 0
     for r in rows:
         try:
@@ -929,7 +985,7 @@ def load_ohlcv(path: str, drop_last: bool = False) -> Dict:
     out = {"time": [r[0] for r in recs], "open": [r[1] for r in recs], "high": [r[2] for r in recs],
            "low": [r[3] for r in recs], "close": [r[4] for r in recs], "volume": [r[5] for r in recs],
            "closed": [r[6] for r in recs], "has_time": bool(tkey and recs[0][0] is not None),
-           "has_closed_col": ckey is not None, "path": path, "skipped_rows": skipped, "bad_ohlc_rows": bad}
+           "has_closed_col": ckey is not None, "path": path, "skipped_rows": skipped, "bad_ohlc_rows": bad, "source": source}
     if drop_last:
         out["closed"][-1] = False
     return out
@@ -1124,31 +1180,58 @@ def analyze(primary: Dict, entry_frame: Optional[Dict] = None, context: Optional
             overrides: Optional[Dict[str, object]] = None) -> Dict:
     """Chạy trọn quy trình trên các khung đã nạp (mọi tham số bars phải là kết quả của closed_only).
 
-    asset_class: "auto" (đoán theo tên mã, xem detect_asset_class), "crypto" hoặc "fx"; chọn hồ sơ tham số trong PROFILES.
-    overrides: ghi đè tham số trong PARAMS chỉ cho lần phân tích này (ví dụ {"flat_atr": 1.2}); được ghi lại trong kết quả."""
+    asset_class: "auto" (đoán theo tên mã, xem detect_asset_class), "crypto", "fx" hoặc "gold"; chọn hồ sơ tham số trong PROFILES.
+    overrides: ghi đè tham số trong PARAMS chỉ cho lần phân tích này (ví dụ {"flat_atr": 1.2}); được ghi lại trong kết quả.
+    plan: {"entry", "stop", "equity", "risk"}; XAUUSD có "risk" thì kết quả có thêm lot (gold_min_lot, plan_check.lots)."""
     profile, why = resolve_profile(asset_class, symbol)
     kind = asset_kind(symbol)
     if kind == "other" and asset_class in PROFILES:       # người dùng nói rõ loại tài sản thì tin, không cảnh báo
         kind = asset_class
     changes = dict(PROFILES[profile])
-    changes.update(COST_DEFAULTS[kind])
+    changes.update(COST_DEFAULTS[kind])                   # phí theo loại tài sản (XAUUSD giữ phí vàng dù ép hồ sơ khác)
     changes.update(overrides or {})
     with _ParamScope(changes):
-        res = _analyze_core(primary, entry_frame, context, symbol, market, tz_hours, plan, profile)
+        res = _analyze_core(primary, entry_frame, context, symbol, market, tz_hours, plan, profile, kind == "gold")
         res["costs"] = {"fee_pct_side": PARAMS["fee_pct_side"], "spread_pips": PARAMS["spread_pips"], "pip": pip_size(symbol),
                         "kind": kind, "assumed": not any(k in (overrides or {}) for k in ("fee_pct_side", "spread_pips"))}
+        if kind == "gold":
+            res["costs"]["usd_per_oz"] = trade_cost(primary["close"][-1], float(PARAMS["fee_pct_side"]), float(PARAMS["spread_pips"]),
+                                                    pip_size(symbol))
         res["costs"]["text"] = cost_text(res["costs"])              # câu dùng chung cho báo cáo và hình
     res["asset_class"] = {"profile": profile, "reason": why, "overrides": dict(overrides or {})}
+    source = primary.get("source")
+    if source:
+        res["data_source"] = {"id": source, "label": DATA_SOURCES.get(source, source)}
+    if kind == "gold":
+        res["flags"].insert(0, _gold_source_flag(source))
+        if plan and plan.get("risk") is not None:
+            res["gold_min_lot"] = _gold_min_lot(float(plan["risk"]), res["costs"]["usd_per_oz"], res["frames"]["primary"]["atr14"])
     if kind == "other":
         who = "Chưa truyền tên mã (--symbol) nên" if symbol in ("", "?") else f"Mã {symbol}"
-        res["flags"].insert(0, f"{who} không nhận ra là crypto hay cặp tiền. Vàng, bạc, dầu, chỉ số và cổ phiếu CHƯA được hiệu "
-                               f"chỉnh: đang đọc bằng ngưỡng của crypto, kết quả chỉ để tham khảo, và không tự đoán phí (truyền --fee). "
-                               f"Nếu đây thật ra là crypto hoặc cặp tiền, chạy lại với --asset-class crypto hoặc fx.")
+        res["flags"].insert(0, f"{who} không nhận ra là crypto, cặp tiền hay vàng XAUUSD. Bạc, dầu, chỉ số, cổ phiếu và hợp đồng vàng "
+                               f"kiểu XAUUSDT CHƯA được hiệu chỉnh: đang đọc bằng ngưỡng của crypto, kết quả chỉ để tham khảo, và không tự "
+                               f"đoán phí (truyền --fee). Nếu đây thật ra là crypto hoặc cặp tiền, chạy lại với --asset-class crypto hoặc fx.")
     return res
 
 
+def _gold_source_flag(source: Optional[str]) -> str:
+    if source == "binance-index-XAUUSDT":
+        return ("Giá XAUUSD ở đây là GIÁ CHỈ SỐ XAUUSDT của Binance (bỏ giờ vàng giao ngay nghỉ), KHÔNG phải giá của sàn/broker bạn và "
+                "không giao dịch được: có thể lệch vài USD. Đối chiếu giá cuối với biểu đồ của bạn rồi dịch các mức theo phần lệch.")
+    if source:
+        return f"Giá XAUUSD lấy từ nguồn '{source}': giá vàng giữa các sàn lệch nhau vài USD, đối chiếu với biểu đồ của bạn."
+    return ("CSV XAUUSD không ghi nguồn (cột source): nói rõ nguồn giá. Giá vàng giữa các sàn lệch nhau vài USD, đối chiếu với biểu đồ "
+            "của bạn trước khi đặt mức.")
+
+
+def _gold_min_lot(risk: float, cost: float, atr_primary: Optional[float]) -> Dict:
+    """Dừng lỗ xa nhất (USD) để lot tối thiểu 0.01 (1 oz) vẫn nằm trong mức lỗ, kèm quy ra ATR khung chính."""
+    max_stop = risk / (GOLD_LOT_STEP * GOLD_OZ_PER_LOT) - cost
+    return {"risk": risk, "max_stop": max_stop, "max_stop_atr": max_stop / atr_primary if atr_primary else None}
+
+
 def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[Dict], symbol: str, market: str,
-                  tz_hours: float, plan: Optional[Dict], profile: str) -> Dict:
+                  tz_hours: float, plan: Optional[Dict], profile: str, gold: bool = False) -> Dict:
     flags: List[str] = []
     if len(primary["close"]) < 30:
         raise ValueError(f"khung chính chỉ có {len(primary['close'])} nến đã đóng; cần ít nhất 30 "
@@ -1192,6 +1275,11 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         flags.append(f"Hồ sơ FX: {flat_desc}, {cap_desc}; mặc định của hồ sơ là [ADD], hiệu chỉnh trên 9 cặp tiền chính giai đoạn "
                      "2025-01 đến 2026-12, chưa kiểm ngoài mẫu. Giá FX lệch vài pip giữa các nguồn; chính sách ngân hàng trung "
                      "ương, can thiệp tỷ giá, swap và trượt giá nằm ngoài bộ skill.")
+    elif profile == "gold":
+        flags.append(f"Hồ sơ vàng XAUUSD: EMA 89 phẳng khi đổi dưới {float(PARAMS['flat_atr']):g} ATR/{int(PARAMS['flat_lookback'])} nến, "
+                     f"không đặt trần % vốn, bộ khung {FRAME_SETS['gold']['context']} + {FRAME_SETS['gold']['primary']} (vào "
+                     f"{FRAME_SETS['gold']['entry']}); mọi tham số là [ADD], mới đo trên khoảng một năm dữ liệu (12/2025-12/2026), chưa "
+                     "kiểm ngoài mẫu, chưa backtest. Tin tức, lãi suất, swap và trượt giá nằm ngoài bộ skill.")
     entry_on_primary = entry_frame is not None and same_frame(primary, entry_frame)
     flags.extend(_frame_set_flags(profile, prep, erep, crep, entry_on_primary))
 
@@ -1315,7 +1403,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
 
     plan_out = None
     if plan and plan.get("entry") is not None and plan.get("stop") is not None:
-        plan_out = _check_plan(plan, b_out["detail"], praw["scales"]["detail"]["legs"], cyc, cost_of)
+        plan_out = _check_plan(plan, b_out["detail"], praw["scales"]["detail"]["legs"], cyc, cost_of, gold)
 
     fs = FRAME_SETS[profile]
     given = {"context": crep["label"] if crep is not None else None, "primary": prep["label"],
@@ -1375,7 +1463,7 @@ def _obstacle_target(out: Dict, pl: Dict, entry: float, stop: float, long_side: 
         out["obstacle_target"] = _rr_target(ahead[0], entry, stop, cost)
 
 
-def _check_plan(plan: Dict, b_detail: Dict, legs: Dict, cycle: Optional[Dict] = None, cost_of=None) -> Dict:
+def _check_plan(plan: Dict, b_detail: Dict, legs: Dict, cycle: Optional[Dict] = None, cost_of=None, gold: bool = False) -> Dict:
     entry, stop = float(plan["entry"]), float(plan["stop"])
     cost = cost_of(entry) if cost_of else 0.0
     out: Dict = {"entry": entry, "stop": stop, "stop_pct": abs(entry - stop) / entry, "cost": cost, "warnings": []}
@@ -1412,11 +1500,24 @@ def _check_plan(plan: Dict, b_detail: Dict, legs: Dict, cycle: Optional[Dict] = 
     if plan.get("equity") is not None and plan.get("risk") is not None:
         cap = PARAMS["max_pct_equity"]
         out["size"] = position_size(float(plan["equity"]), float(plan["risk"]), entry, stop,
-                                    float(cap) if cap else None, cost)   # None hoặc 0: không đặt trần (hồ sơ FX)
+                                    float(cap) if cap else None, cost)   # None hoặc 0: không đặt trần (hồ sơ FX, gold)
+    if gold and plan.get("risk") is not None:
+        out["lots"] = gold_lot_size(float(plan["risk"]), entry, stop, cost, out["size"]["notional"] if "size" in out else None)
     return out
 
 
 # ---------------------------------------------------------------- định dạng báo cáo văn bản
+
+def lot_text(lt: Dict) -> str:
+    """Một câu về lot XAUUSD của một điểm vào và dừng lỗ (kết quả gold_lot_size), dùng chung cho báo cáo, hình và analyze_gold.py."""
+    if lt["fits"]:
+        return (f"lot XAUUSD: {lt['lots']:.2f} lot = {lt['oz']:g} oz (làm tròn xuống bước 0.01), mất nếu dính dừng lỗ "
+                f"≈ {lt['loss_if_stopped']:.2f} USD trên mức lỗ {lt['risk']:g}")
+    if lt["min_lot_loss"] > lt["risk"] + 1e-9:
+        return (f"KHÔNG ĐỦ cho lot tối thiểu: 0.01 lot (1 oz) dính dừng lỗ mất ≈ {lt['min_lot_loss']:.2f} USD > mức lỗ {lt['risk']:g} "
+                f"(dừng lỗ cách {lt['stop_dist']:.2f}, tối đa {lt['max_stop']:.2f} USD)")
+    return "KHÔNG ĐỦ cho lot tối thiểu 0.01: giá trị lệnh bị chặn bởi trần % vốn"
+
 
 def _p(x: Optional[float]) -> str:
     if x is None:
@@ -1505,6 +1606,13 @@ def format_report(res: Dict) -> str:
                  + (f" · ghi đè: {', '.join(f'{k}={v}' for k, v in ac['overrides'].items())}" if ac.get("overrides") else ""))
     if res.get("costs"):
         L.append(f"phí: RR và khối lượng {cost_text(res['costs'])} (đổi bằng --fee, --spread-pips; không gồm swap, funding, trượt giá)")
+    if res.get("data_source"):
+        L.append(f"nguồn giá: {res['data_source']['label']}")
+    gm = res.get("gold_min_lot")
+    if gm:
+        atr_txt = f" (≈ {gm['max_stop_atr']:.2f} ATR khung chính)" if gm.get("max_stop_atr") is not None else ""
+        L.append(f"lot XAUUSD: 1 lot = 100 oz, tối thiểu 0.01 (1 oz). Với mức lỗ {gm['risk']:g} USD, chỉ vào được khi dừng lỗ cách giá vào "
+                 f"tối đa ≈ {gm['max_stop']:.2f} USD{atr_txt}; dừng lỗ xa hơn thì ngay lot tối thiểu đã vượt mức lỗ")
     ctx_txt = b["context_agreement"] or ("chưa xét vì khung chính chưa rõ hướng"
                                          if (b.get("trend_frames") or {}).get("agreement") == "PRIMARY_UNCLEAR" else "không có")
     L.append(f"BIAS = {b['bias']}  (EMA khung chính: {b['primary_trend']}; EMA so với chuỗi đỉnh-đáy: {b['alignment']}; "
@@ -1676,7 +1784,11 @@ def format_report(res: Dict) -> str:
             L.append(f"  khối lượng (giá trị danh nghĩa): {s['notional']:,.2f}"
                      + (" (đã chặn trần % vốn)" if s["capped"] else "" if p_.get("max_pct_equity") else " (không đặt trần % vốn)")
                      + f" · mất nếu dính dừng lỗ: {s['loss_if_stopped']:,.2f}" + (" (đã gồm phí)" if s.get("cost_pct") else "")
-                     + (" · FX: đổi ra lot theo sàn và kiểm tra ký quỹ, xem chart-risk-plan" if ac.get("profile") == "fx" else ""))
+                     + (" · FX: đổi ra lot theo sàn và kiểm tra ký quỹ, xem chart-risk-plan"
+                        if ac.get("profile") == "fx" and (res.get("costs") or {}).get("kind") != "gold" else ""))
+        lt = pc.get("lots")
+        if lt:
+            L.append("  " + lot_text(lt))
     if res["flags"]:
         L.append("")
         L.append("== Cờ và giả định ==")
@@ -1974,9 +2086,13 @@ def selftest() -> int:
     check("asset_kind: mã crypto, kể cả dạng BINANCE:BTCUSDT.P, BTC, SOLUSD, SPXUSDT",
           all(asset_kind(s) == "crypto" for s in ("BTCUSDT", "ETHBTC", "EURUSDT", "LINKUSDT", "BINANCE:BTCUSDT.P", "BTC", "SOLUSD",
                                                   "SPXUSDT", "1000PEPEUSDT")))
-    check("asset_kind: vàng (XAUUSD, XAUUSDT, PAXGUSDT), chỉ số, cổ phiếu, mã trống là 'other'; cặp tiền là fx",
-          all(asset_kind(s) == "other" for s in ("XAUUSD", "XAUUSDT", "PAXGUSDT", "OANDA:XAUUSD", "US30", "SPX", "VNINDEX", "FPT",
-                                                 "AAPL", "?", "")) and asset_kind("USDJPY") == asset_kind("EUR/USD") == "fx")
+    check("asset_kind: hợp đồng vàng (XAUUSDT, PAXGUSDT), bạc, chỉ số, cổ phiếu, mã trống là 'other'; cặp tiền là fx",
+          all(asset_kind(s) == "other" for s in ("XAUUSDT", "PAXGUSDT", "XAGUSD", "US30", "SPX", "VNINDEX", "FPT", "AAPL", "?", ""))
+          and asset_kind("USDJPY") == asset_kind("EUR/USD") == "fx")
+    check("XAUUSD và các cách ghi của sàn là vàng (gold); XAUUSDT, PAXGUSDT, XAGUSD, XAUEUR, GOLD không phải",
+          all(is_gold(s) and asset_kind(s) == "gold" and detect_asset_class(s)[0] == "gold"
+              for s in ("XAUUSD", "xauusd", "OANDA:XAUUSD", "XAU/USD", "XAUUSDm", "XAUUSD.r", "XAUUSD#"))
+          and not any(is_gold(s) for s in ("XAUUSDT", "BINANCE:XAUUSDT.P", "PAXGUSDT", "XAGUSD", "XAUEUR", "GOLD", "EURUSD")))
 
     # 17. Nạp CSV: nến chưa đóng bị bỏ; --drop-last
     import tempfile
@@ -2013,15 +2129,63 @@ def selftest() -> int:
     pl_ = bu["plan"]
     check("long setup B: stops sit below the entry reference, wide below P2 (mirror of the short case)",
           pl_["stops"]["wide"] < pl_["anchors"]["P2"] < pl_["stops"]["tight"] < pl_["entry_ref"])
-    rg = analyze(up_bars, None, None, "XAUUSD", "margin", 0.0)
-    check("mã vàng: có cờ chưa hiệu chỉnh đứng đầu, không đoán phí, báo cáo nói chưa trừ phí",
+    rg = analyze(up_bars, None, None, "US30", "margin", 0.0)
+    check("mã chưa nhận ra (US30): có cờ chưa hiệu chỉnh đứng đầu, không đoán phí, báo cáo nói chưa trừ phí",
           "CHƯA được hiệu chỉnh" in rg["flags"][0] and rg["costs"]["fee_pct_side"] == 0.0 and rg["costs"]["kind"] == "other"
           and "CHƯA trừ phí/spread" in format_report(rg))
-    rgc = analyze(up_bars, None, None, "XAUUSD", "margin", 0.0, asset_class="crypto")
+    rgc = analyze(up_bars, None, None, "US30", "margin", 0.0, asset_class="crypto")
     check("người dùng nói rõ asset_class thì không cảnh báo, phí theo loại đã chọn; phí crypto mặc định 0.1%/chiều",
           rgc["costs"]["fee_pct_side"] == 0.1 and not any("CHƯA được hiệu chỉnh" in f for f in rgc["flags"])
           and analyze(up_bars, None, None, "BTCUSDT", "margin", 0.0)["costs"]["fee_pct_side"] == 0.1
           and "đã trừ phí 0.1%/chiều (giả định)" in format_report(rgc) and PARAMS["fee_pct_side"] == 0.0)
+
+    # 16f. Vàng XAUUSD (v1.11): hồ sơ gold, phí, nguồn giá, lot
+    check("pip vàng = 0.10 USD/oz nên spread 3 pip = 0.30 USD", pip_size("XAUUSD") == 0.1
+          and _close(trade_cost(3600.0, 0.0, 3.0, pip_size("XAUUSD")), 0.3, 1e-9))
+    lt1 = gold_lot_size(50, 3600.0, 3565.0, 0.36)
+    lt2 = gold_lot_size(50, 3600.0, 3474.0, 0.36)
+    lt3 = gold_lot_size(500, 3600.0, 3590.0, 0.36)
+    check("lot: mức lỗ 50, dừng lỗ 35 USD -> 0.01 lot (1 oz), mất 35.36; dừng lỗ xa tối đa cho lot tối thiểu 49.64 USD",
+          lt1["fits"] and lt1["lots"] == 0.01 and _close(lt1["loss_if_stopped"], 35.36, 1e-9) and _close(lt1["max_stop"], 49.64, 1e-9)
+          and "0.01 lot = 1 oz" in lot_text(lt1))
+    check("lot: dừng lỗ 126 USD -> lot tối thiểu mất 126.36 > 50, báo không đủ",
+          not lt2["fits"] and lt2["lots"] == 0.0 and _close(lt2["min_lot_loss"], 126.36, 1e-9) and "KHÔNG ĐỦ cho lot tối thiểu" in lot_text(lt2))
+    check("lot: làm tròn xuống bước 0.01 (mức lỗ 500, dừng lỗ 10 USD -> 0.48 lot, mất 497.28)",
+          lt3["lots"] == 0.48 and _close(lt3["loss_if_stopped"], 497.28, 1e-9))
+    check("lot: đúng 1 oz không bị sai số làm tròn xuống 0; trần vốn chặn thì nói là do trần",
+          gold_lot_size(35.36, 3600.0, 3565.0, 0.36)["lots"] == 0.01
+          and "trần % vốn" in lot_text(gold_lot_size(50, 3600.0, 3565.0, 0.36, notional=1800.0)))
+    try:
+        gold_lot_size(50, 3600.0, 3600.0, 0.0)
+        check("lot: dừng lỗ trùng giá vào thì báo lỗi", False)
+    except ValueError:
+        check("lot: dừng lỗ trùng giá vào thì báo lỗi", True)
+    gp = {"entry": 270.0, "stop": 260.0, "equity": 10000.0, "risk": 50.0}
+    rx = analyze(up_bars, None, None, "XAUUSD", "margin", 0.0, gp)
+    tx = format_report(rx)
+    check("XAUUSD: hồ sơ gold, phí 0.005%/chiều, không cờ 'chưa hiệu chỉnh', không trần vốn, cờ đầu nói CSV không ghi nguồn",
+          rx["asset_class"]["profile"] == "gold" and rx["costs"]["kind"] == "gold" and rx["costs"]["fee_pct_side"] == 0.005
+          and rx["params"]["flat_atr"] == GOLD_FLAT_ATR and rx["params"]["max_pct_equity"] is None
+          and not any("CHƯA được hiệu chỉnh" in f for f in rx["flags"]) and "không ghi nguồn" in rx["flags"][0]
+          and "USD/oz" in rx["costs"]["text"] and any(f.startswith("Hồ sơ vàng") for f in rx["flags"])
+          and PARAMS["max_pct_equity"] == 0.10 and PARAMS["flat_atr"] is None)
+    check("XAUUSD có mức lỗ: kiểm tra kế hoạch có lot (0.04 lot, mất 40.11) và báo cáo nêu trần dừng lỗ của lot tối thiểu",
+          rx["plan_check"]["lots"]["lots"] == 0.04 and _close(rx["plan_check"]["lots"]["loss_if_stopped"], 40.108, 0.001)
+          and _close(rx["gold_min_lot"]["max_stop"], 50.0 - rx["costs"]["usd_per_oz"], 1e-9)
+          and "lot XAUUSD: 0.04 lot = 4 oz" in tx and "lot XAUUSD: 1 lot = 100 oz" in tx and "đổi ra lot theo sàn" not in tx)
+    rx_n = analyze(up_bars, None, None, "XAUUSD", "margin", 0.0, {"entry": 270.0, "stop": 260.0, "equity": None, "risk": None})
+    check("không truyền mức lỗ thì không có lot", "lots" not in rx_n["plan_check"] and "gold_min_lot" not in rx_n)
+    src_bars = dict(up_bars, source="binance-index-XAUUSDT")
+    ry = analyze(src_bars, None, None, "XAUUSD", "margin", 0.0)
+    check("CSV có nguồn chỉ số: ghi data_source, cờ đầu nói đây là giá chỉ số không phải giá sàn, báo cáo có dòng nguồn giá",
+          ry["data_source"]["id"] == "binance-index-XAUUSDT" and "GIÁ CHỈ SỐ" in ry["flags"][0]
+          and "nguồn giá: chỉ số Binance XAUUSDT (không phải giá sàn)" in format_report(ry) and "data_source" not in rx)
+    check("ép hồ sơ khác cho XAUUSD: tham số theo hồ sơ nhưng phí vẫn là phí vàng; mã lạ chọn gold thì dùng phí và lot vàng",
+          all(analyze(up_bars, None, None, "XAUUSD", "margin", 0.0, asset_class=a_)["costs"]["fee_pct_side"] == 0.005 for a_ in ("fx", "crypto"))
+          and analyze(up_bars, None, None, "GOLD", "margin", 0.0, asset_class="gold")["costs"]["kind"] == "gold")
+    wg = analyze(up_bars, None, None, "XAUUSD", "margin", 0.0, overrides={"spread_pips": 3.0, "fee_pct_side": 0.0})
+    check("XAUUSD đặt spread thật 3 pip: phí 0.30 USD/oz và ghi là do bạn đặt",
+          _close(wg["costs"]["usd_per_oz"], 0.3, 1e-9) and "spread 3 pip" in wg["costs"]["text"] and "bạn đặt" in wg["costs"]["text"])
     try:
         analyze(_synth([(0, 100), (10, 110)]), None, None, "S", "spot", 0.0)
         check("analyze rejects fewer than 30 closed bars", False)
@@ -2438,6 +2602,9 @@ def selftest() -> int:
               bn(resolve_frame_files(dd, "BTCUSDT", "auto", dict(none3))) == ["h4.csv", "h1.csv", "d1.csv"]
               and bn(resolve_frame_files(dd, "EURUSD", "auto", dict(none3))) == ["h1.csv", "m15.csv", "h4.csv"]
               and bn(resolve_frame_files(dd, "EURUSD", "crypto", dict(none3))) == ["h4.csv", "h1.csv", "d1.csv"])
+        check("resolve_frame_files: XAUUSD lấy h4, h1, d1 (hồ sơ gold); ép fx thì h1, m15, h4",
+              bn(resolve_frame_files(dd, "XAUUSD", "auto", dict(none3))) == ["h4.csv", "h1.csv", "d1.csv"]
+              and bn(resolve_frame_files(dd, "XAUUSD", "fx", dict(none3))) == ["h1.csv", "m15.csv", "h4.csv"])
         r_op2 = resolve_frame_files(dd, "EURUSD", "auto", dict(none3), True)
         check("resolve_frame_files: --entry-on-primary thì tệp vào lệnh là tệp khung chính; tệp truyền riêng thắng",
               r_op2["entry"] == r_op2["primary"] and os.path.basename(r_op2["primary"]) == "h1.csv"
@@ -2588,14 +2755,16 @@ def _cmd_analyze(argv: List[str]) -> int:
     ap.add_argument("--stop", type=float, help="giá dừng lỗ dự kiến")
     ap.add_argument("--equity", type=float, help="vốn, để tính khối lượng")
     ap.add_argument("--risk", type=float, help="mức lỗ chấp nhận mỗi lệnh, cùng đơn vị với vốn")
-    ap.add_argument("--asset-class", choices=("auto", "crypto", "fx"), default="auto",
-                    help="hồ sơ tham số: auto (mặc định, đoán theo tên mã: cặp tiền như USDJPY, EUR/USD là fx, còn lại crypto), "
-                         "crypto hoặc fx")
+    ap.add_argument("--asset-class", choices=("auto", "crypto", "fx", "gold"), default="auto",
+                    help="hồ sơ tham số: auto (mặc định, đoán theo tên mã: XAUUSD là gold, cặp tiền như USDJPY, EUR/USD là fx, còn lại "
+                         "crypto), crypto, fx hoặc gold")
     ap.add_argument("--flat-pct", type=float, help="ghi đè: EMA 89 phẳng khi đổi dưới X%% trong 20 nến (dùng cách đo phần trăm)")
     ap.add_argument("--flat-atr", type=float, help="ghi đè: EMA 89 phẳng khi đổi dưới K lần ATR trong 20 nến (dùng cách đo ATR)")
     ap.add_argument("--cap-pct", type=float, help="ghi đè trần khối lượng, %% vốn mỗi lệnh (0 = không đặt trần)")
-    ap.add_argument("--fee", type=float, help="phí sàn mỗi chiều, %% giá trị lệnh (mặc định: crypto 0.1, cặp tiền và mã khác 0); 0 = không tính")
-    ap.add_argument("--spread-pips", type=float, help="spread và hoa hồng quy ra pip, khứ hồi, cho cặp tiền (mặc định 2); 0 = không tính")
+    ap.add_argument("--fee", type=float,
+                    help="phí sàn mỗi chiều, %% giá trị lệnh (mặc định: crypto 0.1, XAUUSD 0.005, cặp tiền và mã khác 0); 0 = không tính")
+    ap.add_argument("--spread-pips", type=float,
+                    help="spread và hoa hồng quy ra pip, khứ hồi: cặp tiền mặc định 2; XAUUSD mặc định 0 (1 pip vàng = 0.10 USD/oz); 0 = không tính")
     a = ap.parse_args(argv)
     if (a.fee is not None and a.fee < 0) or (a.spread_pips is not None and a.spread_pips < 0):
         raise ValueError("--fee và --spread-pips không được âm")

@@ -1,5 +1,7 @@
 # Hồ sơ FX: dùng bộ skill cho ngoại hối
 
+Vàng giao ngay **XAUUSD** (từ 1.11) không phải cặp tiền và có hồ sơ riêng `gold`: xem mục 10.
+
 **Nhãn nguồn:** [DOC tr.N] tài liệu gốc · [BASE] kiến thức nền · [ADD] bổ sung của người soạn. **Mọi điều dưới đây về FX là [ADD].** Tài liệu gốc dạy trên crypto và khuyên rõ "chưa vững crypto thì đừng sang forex" vì ký quỹ làm cháy tài khoản rất nhanh [DOC tr.54, 68]. Bộ skill mang cùng cách đọc biểu đồ sang FX theo yêu cầu của người dùng, nên kết luận cho FX là kịch bản chưa kiểm chứng, và kỷ luật vốn (mức lỗ cố định, dừng lỗ đặt sẵn, nghỉ sau 3 lần dính dừng lỗ) còn quan trọng hơn khi có đòn bẩy.
 
 ## 1. Chạy nhanh
@@ -128,7 +130,7 @@ Quy tắc neo giống hệt crypto (`chart-fib-extension`): vẽ một lần t�
 - **Ngày FX mở lúc 17:00 giờ New York** (có đổi giờ mùa hè của Mỹ: 22:00 UTC mùa đông, 21:00 UTC mùa hè). Nến 4h bắt đầu ở 17:00, 21:00, 01:00, 05:00, 09:00, 13:00 giờ New York; nến 1d dài 24 giờ từ 17:00. Gốc 17:00 là quy ước phổ biến của các nền tảng FX.
 - **Mới đối chiếu nến 1d**, chưa đối chiếu nến 4h, 1h và 15m với biểu đồ của sàn nào (nến 15m cuối cùng đối chiếu nội bộ: giá đóng cửa nến 15m mở 02:45 UTC ngày 17/12/2026 là 162.108, bằng giá đóng cửa nến 1h mở 02:00 UTC cùng ngày). Ngày 17/12/2026, chú giải biểu đồ OANDA khung 1D của người dùng cho EMA 34/89 là 160.158/159.276, tự tính 160.155/159.246; giá cuối 162.115 trùng. Lệch ở số lẻ thứ hai là bình thường vì mỗi nguồn có giá hơi khác nhau (thường vài pip) và EMA phụ thuộc cách khởi tạo. Cần khớp từng nến 4h với một sàn cụ thể thì kiểm tra giờ mở nến 4h của sàn đó, hoặc dùng CSV xuất từ chính sàn.
 - **Không có khối lượng** (cột `volume` = 0): bộ skill không dùng khối lượng nên kết luận không đổi; hình ghi chú ở ô khối lượng. Cờ trong `analyze` nêu rõ khi mọi nến có volume 0.
-- **Giới hạn của nguồn:** chỉ có khoảng 730 ngày nến 1h và 60 ngày nến 15m; vàng, bạc và chỉ số không có (Yahoo trả 404 với `XAUUSD=X`) → nhờ người dùng xuất CSV; điểm cuối này không chính thức, có thể đổi hoặc chặn mà không báo trước → khi đó cũng nhờ xuất CSV. Đã thử với 9 cặp ở mục 3.
+- **Giới hạn của nguồn:** chỉ có khoảng 730 ngày nến 1h và 60 ngày nến 15m; vàng, bạc và chỉ số không có (Yahoo trả 404 với `XAUUSD=X`): vàng XAUUSD lấy bằng `fetch_gold.py` (mục 10), bạc và chỉ số nhờ người dùng xuất CSV; điểm cuối này không chính thức, có thể đổi hoặc chặn mà không báo trước → khi đó cũng nhờ xuất CSV. Đã thử với 9 cặp ở mục 3.
 - Tuần mở lúc 17:00 New York Chủ nhật; cuối tuần không có nến. Khe hở trong phiên (thiếu 1 đến 2 nến 1h liên tiếp) rất hiếm, 1 đến 6 chỗ trong khoảng 700 ngày mỗi cặp; `fetch_fx.py` báo số khe hở và số nến phẳng (O=H=L=C, do thanh khoản mỏng hoặc dữ liệu điền).
 
 ## 6. Khối lượng lệnh FX
@@ -162,7 +164,7 @@ Chính sách lãi suất và phát biểu của ngân hàng trung ương; dữ l
 ## 8. Hạn chế và việc chưa làm
 
 - **Hiệu chỉnh trong mẫu:** 23 tháng, một chế độ thị trường, 9 cặp tiền chính (15 cặp chéo của danh sách quét 24 cặp được đo thêm ngày 21/12/2026: mục 9). Số đo cho thấy bộ lọc **không còn luôn bảo đứng ngoài**; chúng không chứng minh bộ skill có lợi thế giao dịch trên FX. Chưa backtest, chưa kiểm tiến tới; spread chỉ được trừ theo giả định và swap không tính.
-- **Cặp ngoài 8 tiền chính** (SEK, NOK, TRY, ZAR, MXN, ...): `analyze` vẫn tự nhận là FX nhưng ghi rõ ngưỡng chưa được kiểm trên cặp đó. **Vàng, bạc, chỉ số, cổ phiếu:** chưa hiệu chỉnh, chưa có nguồn dữ liệu trong gói; nếu người dùng đưa CSV thì chạy `calibrate_flat.py` trước rồi mới tin kết luận.
+- **Cặp ngoài 8 tiền chính** (SEK, NOK, TRY, ZAR, MXN, ...): `analyze` vẫn tự nhận là FX nhưng ghi rõ ngưỡng chưa được kiểm trên cặp đó. **Vàng XAUUSD:** hồ sơ riêng ở mục 10. **Bạc, chỉ số, cổ phiếu (và hợp đồng vàng kiểu XAUUSDT):** chưa hiệu chỉnh, chưa có nguồn dữ liệu trong gói; nếu người dùng đưa CSV thì chạy `calibrate_flat.py` trước rồi mới tin kết luận.
 - **Nguồn Yahoo không chính thức** và giá FX lệch vài pip giữa các nguồn: đối chiếu giá cuối và EMA với biểu đồ của người dùng.
 - **Chưa làm:** hợp nhất hai hồ sơ trên mốc theo ATR (mục 3); chạy tình huống eval FX bằng một agent độc lập và đối chứng sạch; kiểm chứng tiến tới theo `validation-protocol.md`.
 - **Mẫu thực tế:** ví dụ đầy đủ có số liệu ở `worked-examples.md` mục 13 (USDJPY, bộ khung FX, nến đã đóng đến 17/12/2026 10:00 UTC+7) và mục 13b (cùng dữ liệu đọc bằng bộ khung crypto), dữ liệu lưu ở `evals/usdjpy-fx-profile-real-data/files/` (H4, H1, M15 và D1), ba hình PNG `USDJPY_20261217-1000_{4h,1h,15m}.png` ở `vi-du-hinh/` (gốc bộ skill).
@@ -183,3 +185,36 @@ Từ 1.8, skill `chart-fx-scan` rà soát 24 cặp của người dùng (danh s�
 Khung 1h (chỉ 600 nến cuối, khoảng 25 ngày mỗi cặp): UNCLEAR 50% ở 9 cặp (4.419 nến) và 58% ở 15 cặp chéo (7.365 nến).
 
 Đọc: mốc EMA phẳng theo ATR dùng được trên cặp chéo (40% số nến 4h vẫn có hướng, bộ lọc không luôn bảo đứng ngoài), nhưng cặp chéo đi ngang nhiều hơn nên bảng quét sẽ bảo đứng ngoài nhiều hơn so với 9 cặp chính; cờ quá xa EMA hiếm hơn vì cặp chéo ít chạy xa EMA tính theo ATR. Không đổi tham số nào. Chưa đo hai thang ZigZag và độ ổn định điểm neo chu kỳ trên cặp chéo, và như mọi nơi khác chưa backtest riêng cho chúng. Spread của cặp chéo (nhất là GBP/NZD, EUR/NZD) thường rộng hơn 2 pip giả định: dùng `--spread-map` của `scan_fx.py` khi có số thật của sàn.
+
+## 10. Vàng XAUUSD: hồ sơ `gold` (từ 1.11)
+
+Tài liệu gốc chỉ có vài ví dụ vàng nhìn lại, không dạy cách giao dịch vàng: **mọi điều ở mục này là [ADD]**. `analyze` tự nhận `XAUUSD` (kể cả `OANDA:XAUUSD`, `XAU/USD`, `XAUUSDm`) và dùng hồ sơ `gold`; `XAUUSDT` và `PAXGUSDT` là hợp đồng crypto, không tính là vàng giao ngay.
+
+**Một lệnh** (tải giá, phân tích, xếp nhóm, tính lot, vẽ hình), chạy từ thư mục làm việc của người dùng:
+
+```
+python scripts/analyze_gold.py --out-dir du_lieu_xau --equity 10000 --risk 50 --render
+```
+
+Thêm `--frame-set fx` để đọc bằng bộ khung 4h + 1h, vào 15m; `--entry-on-primary` để vào ngay trên khung chính; `--until` để đọc một thời điểm cũ; `--no-fetch` để dùng CSV xuất từ sàn đặt tên `h4.csv`, `h1.csv`, `d1.csv` trong `--out-dir`. Chỉ cần dữ liệu: `scripts/fetch_gold.py --out-dir du_lieu_xau`. Đầu ra trong `--out-dir`: CSV, `a.json`, `bao-cao.txt`, `ke-hoach.json`; hình vào `nhận định/XAUUSD/`.
+
+**Nguồn giá: giá chỉ số `XAUUSDT` của Binance Futures** (`indexPriceKlines`, công khai, không khóa API). Đây **không phải giá của sàn hay broker** và không giao dịch được: ngày 23/12/2026 thấp hơn hợp đồng tương lai GC=F khoảng 10 USD và cao hơn PAXGUSDT khoảng 20 USD; chưa đối chiếu được với tick giao ngay. Báo cáo và hình ghi rõ nguồn. Đối chiếu giá cuối với biểu đồ của người dùng rồi dịch các mức theo phần lệch; muốn khớp sàn thì dùng CSV của sàn (`--no-fetch`). Chỉ số có từ 10/12/2025 (khoảng một năm) nên đầu chu kỳ Fibo trên 1d có thể còn sớm hơn dữ liệu (`analyze` ghi cảnh báo).
+
+**Giờ nghỉ:** chỉ số vẫn ra nến gần phẳng khi vàng giao ngay nghỉ, nên `fetch_gold.py` bỏ cuối tuần (thứ Sáu 17:00 đến Chủ nhật 18:00 giờ New York), 17:00-18:00 mỗi ngày, và cả phiên 1/1, 25/12, Thứ Sáu Tuần Thánh; phiên đóng sớm (24/12, 31/12, Lễ Tạ ơn) chưa xử lý. 4h và 1d gộp theo ngày FX mở 17:00 giờ New York như mục 5.
+
+**Tham số:** như hồ sơ `fx` (EMA 89 phẳng khi đổi dưới **0.65 ATR/20 nến**, không trần 10% vốn, mọi ngưỡng ATR giữ nguyên) nhưng **bộ khung 1d + 4h, vào ở 1h hoặc 4h** (người dùng yêu cầu vàng đọc 1d, 4h, 1h). Số đo trên giá chỉ số 10/12/2025 đến 23/12/2026, chỉ nến đã đóng (`calibrate_flat.py`, `calibrate_extended.py`):
+
+| Khung | Số nến đo | ATR trung vị (% giá) | UNCLEAR, mốc 1% | UNCLEAR, 0.65 ATR (UP / DOWN) | Cờ quá xa EMA 89 / EMA 34 | Điểm xoay /100 nến (5×, 3×ATR) |
+|---|---|---|---|---|---|---|
+| 1d (bối cảnh) | 159 | 2.32% | 28% | 40% (0 / 60) | 0.6% / 1.1% | 3.0 / 4.9 |
+| 4h (chính) | 1493 | 0.86% | 68% | **52%** (17 / 31) | 5.9% / 4.8% | 1.7 / 5.4 |
+| 1h (vào lệnh) | 6029 | 0.41% | 88% | 48% (25 / 27) | 7.6% / 4.9% | 2.2 / 5.0 |
+| 15m (chỉ 60 ngày) | 3773 | 0.21% | 99% | 49% (19 / 32) | 10.6% / 6.7% | 2.1 / 5.0 |
+
+Mốc theo ATR cho vàng tỷ lệ "đứng ngoài" như FX (mục 3: 52% ở 4h); mốc 1% thì không dùng được ở khung nhỏ. Cờ quá xa EMA và hai thang ZigZag vẫn nằm trong khoảng mục tiêu (15m hơi dày). Một năm dữ liệu với một giai đoạn giảm mạnh là mẫu hẹp: số đo chỉ cho thấy bộ lọc hoạt động được, không chứng minh có lợi thế. Đo lại khi có thêm dữ liệu.
+
+**Phí:** giả định **0.005% mỗi chiều** (khoảng 0.36 USD/oz khứ hồi ở giá 3600, gộp spread và hoa hồng). Số thật của sàn: `--fee`, hoặc `--spread-pips` với **1 pip vàng = 0.10 USD/oz** (1 "giá" = 1 USD = 10 pip), ví dụ spread 30 cent là `--fee 0 --spread-pips 3`. Swap qua đêm của vàng có thể đáng kể và không được tính.
+
+**Lot:** 1 lot = **100 oz**, tối thiểu và bước **0.01 lot = 1 oz** (quy ước phổ biến; sàn khác thì đổi theo sàn). `số oz = mức lỗ / (khoảng cách dừng lỗ + phí)`, làm tròn xuống 0.01 lot. Khi dừng lỗ xa hơn `mức lỗ − phí` (với mức lỗ 50 USD là khoảng 49.6 USD), ngay lot tối thiểu đã mất nhiều hơn mức lỗ: báo cáo, hình và `analyze_gold.py` nói **không đủ cho lot tối thiểu**; đừng tự làm tròn lên, đừng kéo dừng lỗ lại gần cho vừa lot. Ví dụ ngày 23/12/2026, giá 3603: dừng lỗ sát cách 35.3 USD (1.32 ATR 4h) → 0.01 lot, mất 35.67; dừng lỗ rộng cách 126.6 USD → lot tối thiểu mất khoảng 126.9, không vào được với mức lỗ 50.
+
+**Chưa làm:** đối chiếu giá và giờ mở nến với một sàn vàng cụ thể; backtest riêng cho vàng; eval bằng agent; thêm vàng vào rà soát `chart-fx-scan` (danh sách đó chỉ gồm 24 cặp tiền).

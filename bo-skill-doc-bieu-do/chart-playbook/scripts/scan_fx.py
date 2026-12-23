@@ -54,7 +54,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 
 # Danh sách của người dùng (24 cặp), đúng thứ tự họ đưa. Sửa danh sách thì sửa cả chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
 WATCHLIST = (
@@ -118,8 +118,9 @@ def parse_spread_map(text: str):
 
 
 def fp(pair: str, x) -> str:
-    """Giá theo số lẻ của cặp: JPY 3 chữ số, còn lại 5."""
-    return "?" if x is None else f"{x:.{3 if pair.endswith('JPY') else 5}f}"
+    """Giá theo số lẻ của mã: XAUUSD 2 chữ số, JPY 3, còn lại 5."""
+    dec = 2 if c.is_gold(pair) else 3 if pair.endswith("JPY") else 5
+    return "?" if x is None else f"{x:.{dec}f}"
 
 
 # ---------------------------------------------------------------- tải và phân tích
@@ -920,7 +921,8 @@ def selftest() -> int:
         bad = True
     check("parse_pairs từ chối mã không phải cặp tiền", bad)
     check("parse_spread_map", parse_spread_map("GBPNZD=4, EUR/NZD=3.5") == {"GBPNZD": 4.0, "EURNZD": 3.5})
-    check("fp: JPY 3 số lẻ, còn lại 5", fp("USDJPY", 161.4) == "161.400" and fp("EURUSD", 1.1) == "1.10000")
+    check("fp: JPY 3 số lẻ, XAUUSD 2 (analyze_gold.py dùng chung), còn lại 5",
+          fp("USDJPY", 161.4) == "161.400" and fp("EURUSD", 1.1) == "1.10000" and fp("XAUUSD", 3603.1449) == "3603.14")
     sk = os.path.join(HERE, "..", "..", "chart-fx-scan", "SKILL.md")
     if os.path.isfile(sk):
         txt = open(sk, encoding="utf-8").read()

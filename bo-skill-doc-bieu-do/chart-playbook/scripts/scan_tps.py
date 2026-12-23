@@ -48,7 +48,7 @@ import chart_calc as c  # noqa: E402
 import scan_fx as sf  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 
 STAGE_ORDER = {"READY": 0, "NEAR": 1, "WATCH": 2, "BLOCKED": 3, "PASSED": 4, "OUT": 5, "ERROR": 6}
 STAGE_VI = {"READY": "CÓ TPS · CÓ KẾ HOẠCH", "NEAR": "TPS SẮP KÍCH HOẠT", "WATCH": "THEO DÕI",

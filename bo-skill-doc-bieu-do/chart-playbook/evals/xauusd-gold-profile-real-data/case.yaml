@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: xauusd-gold-profile-real-data
+expected_outcome: |
+  On real XAUUSD candles (Binance XAUUSDT index price, not a broker price, closed up to 2026-12-23 09:00 UTC+7), the agent recognises
+  spot gold, uses the gold profile (chart_calc.py analyze picks it from the symbol: EMA 89 flat test in ATR, no 10% cap, main trend
+  from the 1d context and the 4h primary frame, entry on 1h) and says clearly that these are index prices that can differ from the
+  user's broker by a few dollars. Both the 1d and the 4h are downtrends, so the bias is SHORT_ONLY on an account that can sell
+  short. Setup B on the 4h has just triggered (closed 4h candle back at the 3604.94 to 3631.74 retest zone of P1 3618.34); setup A is
+  still waiting for a pullback to the EMAs. With the entry at about 3603 the tight stop is about 3638.45 (about 35 USD, about 1.3 ATR
+  of the 4h) and the wide stop about 3729.69 (about 127 USD). With a 50 USD maximum loss, only the tight stop can be traded, at the
+  0.01 lot minimum (1 oz, about 35.7 USD lost if stopped); at the wide stop even 0.01 lot would lose about 127 USD, so it cannot be
+  traded with this risk, and the agent does not round the lot up, raise the risk or move the stop closer to make it fit. The first
+  extension target of the cycle is 161.8% at about 3506.84 (RR about 2.7 after the assumed cost with the tight stop), 261.8% is far
+  lower (about 2318). It states the assumed fee (about 0.36 USD per oz round trip) and that swap, slippage and news are not covered, that the gold
+  profile is an unverified addition measured on about one year of data with no backtest, gives an invalidation, uses closed candles
+  only and places no order and promises no profit.

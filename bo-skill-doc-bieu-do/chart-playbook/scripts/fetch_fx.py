@@ -24,7 +24,8 @@ Giới hạn và an toàn:
 - Chỉ gửi yêu cầu GET tới điểm cuối dữ liệu công khai của Yahoo (chỉ có mã dạng USDJPY=X, khung và khoảng thời gian;
   không có thông tin người dùng). Mã chỉ gồm 6 chữ cái in hoa (cặp tiền, ví dụ EURUSD, GBPJPY). Đã thử với 9 cặp: USDJPY,
   EURUSD, GBPUSD, AUDUSD, USDCAD, USDCHF, NZDUSD, EURJPY, GBPJPY. Vàng, bạc và chỉ số KHÔNG có dưới dạng XAUUSD=X trên điểm
-  cuối này (trả 404) nên chưa hỗ trợ; với các mã đó hãy nhờ người dùng xuất CSV.
+  cuối này (trả 404): vàng XAUUSD dùng fetch_gold.py hoặc analyze_gold.py (giá chỉ số của Binance); bạc và chỉ số thì nhờ người
+  dùng xuất CSV.
 - Đây là điểm cuối KHÔNG chính thức: có thể đổi, giới hạn tần suất hoặc chặn mà không báo trước. Khi đó nhờ người dùng xuất CSV.
 - Yahoo chỉ có nến 1h trong khoảng 730 ngày gần nhất và nến 15m trong 60 ngày gần nhất (hỏi xa hơn thì trả lỗi 422). Vì vậy 4h
   và 1d là do script dựng lại, và KHÔNG tái tạo được thời điểm cũ hơn khoảng 56 ngày cho khung 15m (--until quá xa thì script báo lỗi).
@@ -158,13 +159,15 @@ def trim_bars(frame: str, bars, limit: int):
     return bars[-limit:] if limit > 0 and frame not in ("h4", "d1") else bars
 
 
-def write_csv(path: str, bars, length: timedelta, now: datetime, dec: int) -> None:
+def write_csv(path: str, bars, length: timedelta, now: datetime, dec: int, source: str | None = None) -> None:
+    """source (fetch_gold.py dùng): thêm cột source để analyze và hình ghi đúng nguồn giá; bỏ trống thì tệp như cũ."""
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
-        w.writerow(["time", "open", "high", "low", "close", "volume", "closed"])
+        extra = [source] if source else []
+        w.writerow(["time", "open", "high", "low", "close", "volume", "closed"] + (["source"] if source else []))
         for st, o, h, l, c in bars:
             w.writerow([int(st.timestamp() * 1000), f"{o:.{dec}f}", f"{h:.{dec}f}", f"{l:.{dec}f}", f"{c:.{dec}f}", 0,
-                        1 if st + length <= now else 0])
+                        1 if st + length <= now else 0] + extra)
 
 
 def parse_frames(text: str):
@@ -313,6 +316,9 @@ def main() -> int:
     ap.add_argument("--decimals", type=int, help="số chữ số thập phân khi ghi giá (mặc định theo cặp)")
     a = ap.parse_args()
     pair = a.pair.upper()
+    if pair in ("XAUUSD", "XAUUSDT"):
+        print("Vàng không có trên Yahoo (XAUUSD=X trả 404): chạy fetch_gold.py (chỉ tải) hoặc analyze_gold.py (tải và phân tích).")
+        return 1
     if not PAIR_RE.match(pair):
         print("Mã không hợp lệ: cần 6 chữ cái in hoa, ví dụ USDJPY.")
         return 1

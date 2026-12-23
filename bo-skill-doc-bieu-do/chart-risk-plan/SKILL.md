@@ -2,7 +2,7 @@
 name: chart-risk-plan
 description: "Kế hoạch vốn và kỷ luật giao dịch: mức lỗ cố định mỗi lệnh, công thức khối lượng theo khoảng cách dừng lỗ, RR tối thiểu 1:1 (ưu tiên 1:2), kỳ vọng mỗi lệnh và tỷ lệ thắng hòa vốn, chốt 50% rồi dời dừng lỗ về hòa vốn, hạn mức ngày/tháng, nghỉ sau 3 lần dính dừng lỗ, không bình quân giá xuống, nhật ký và quy trình kiểm chứng 6 tháng. Dùng mỗi khi người dùng chuẩn bị vào lệnh, hỏi 'vào bao nhiêu', 'all-in được không', 'cắt lỗ thế nào', 'dừng lỗ xa quá', 'DCA có nên không', 'đặt TP thế nào', hoặc muốn đánh giá một hệ thống giao dịch. EN: position sizing, fixed risk per trade, limits, journaling and validation."
 metadata:
-  version: "1.6.2"
+  version: "1.11.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 4 và 7 (tr.35-37, 51-65, 73-76)"
 ---
@@ -34,13 +34,15 @@ RR sau phí        = (quãng_lãi − phí_khứ_hồi) / (quãng_lỗ + phí_kh
 khối_lượng ≤ 10% vốn / lệnh (trần mặc định, hồ sơ crypto)         [10%: DOC tr.57–58; dùng làm trần: ADD]
 ```
 
-**Phí và spread** [ADD; tài liệu gốc không nói tới]. Bỏ qua phí thì RR đẹp hơn thật và khi thua mất nhiều hơn đã định: phí 0.1% mỗi chiều với dừng lỗ 1% làm một kèo RR 1.0 chỉ còn 0.67, và thua thì mất 1.2 lần mức định trước. `chart_calc.py analyze` trừ phí theo loại tài sản đoán từ tên mã, là **giả định**: crypto 0.1% mỗi chiều (mức spot cơ bản phổ biến), cặp tiền 2 pip khứ hồi, mã khác (vàng, chỉ số, cổ phiếu) không đoán. **Hỏi phí thật của người dùng** rồi truyền `--fee PHẦN_TRĂM_MỖI_CHIỀU` và `--spread-pips SỐ_PIP` (0 = không tính); báo cáo luôn nói đã trừ gì. Dừng lỗ càng ngắn thì phí chiếm càng lớn.
+**Phí và spread** [ADD; tài liệu gốc không nói tới]. Bỏ qua phí thì RR đẹp hơn thật và khi thua mất nhiều hơn đã định: phí 0.1% mỗi chiều với dừng lỗ 1% làm một kèo RR 1.0 chỉ còn 0.67, và thua thì mất 1.2 lần mức định trước. `chart_calc.py analyze` trừ phí theo loại tài sản đoán từ tên mã, là **giả định**: crypto 0.1% mỗi chiều (mức spot cơ bản phổ biến), cặp tiền 2 pip khứ hồi, vàng XAUUSD 0.005% mỗi chiều (khoảng 0.36 USD/oz khứ hồi; 1 pip vàng = 0.10 USD/oz), mã khác (bạc, chỉ số, cổ phiếu) không đoán. **Hỏi phí thật của người dùng** rồi truyền `--fee PHẦN_TRĂM_MỖI_CHIỀU` và `--spread-pips SỐ_PIP` (0 = không tính); báo cáo luôn nói đã trừ gì. Dừng lỗ càng ngắn thì phí chiếm càng lớn.
 
-**Trần 10% là quy tắc của giao dịch spot, không áp cho FX ký quỹ** [ADD]. Dừng lỗ càng gần thì công thức càng đòi khối lượng lớn: dừng lỗ 0.87% cho mức lỗ 0.5% vốn cần giá trị danh nghĩa bằng 57% vốn (USDJPY mẫu, đã gồm spread 2 pip: 5.662 trên vốn 10.000). Trần 10% sẽ chặn còn 1.000 và chỉ mất 8.83 thay vì 50, hỏng mục đích của mức lỗ cố định. Vì vậy hồ sơ `fx` của `chart_calc.py analyze` không đặt trần (ghi đè được bằng `--cap-pct X`, và `size EQUITY RISK ENTRY STOP 0` cho lệnh `size`); thay vào đó phải kiểm riêng:
+**Trần 10% là quy tắc của giao dịch spot, không áp cho FX và vàng ký quỹ** [ADD]. Dừng lỗ càng gần thì công thức càng đòi khối lượng lớn: dừng lỗ 0.87% cho mức lỗ 0.5% vốn cần giá trị danh nghĩa bằng 57% vốn (USDJPY mẫu, đã gồm spread 2 pip: 5.662 trên vốn 10.000). Trần 10% sẽ chặn còn 1.000 và chỉ mất 8.83 thay vì 50, hỏng mục đích của mức lỗ cố định. Vì vậy hồ sơ `fx` của `chart_calc.py analyze` không đặt trần (ghi đè được bằng `--cap-pct X`, và `size EQUITY RISK ENTRY STOP 0` cho lệnh `size`); thay vào đó phải kiểm riêng:
 - **Ký quỹ:** ký quỹ cần = giá trị danh nghĩa (theo tiền tài khoản) / đòn bẩy của sàn, cộng các lệnh đang mở, phải nhỏ hơn nhiều vốn khả dụng.
 - **Đổi ra lot** (1 lot chuẩn = 100.000 đơn vị tiền cơ sở): USD là tiền cơ sở (USDJPY) thì đơn vị bằng giá trị danh nghĩa; USD là tiền định giá (EURUSD) thì đơn vị bằng giá trị danh nghĩa chia giá vào; cặp chéo cần thêm tỷ giá. Ví dụ và công thức tổng quát: `chart-playbook/references/fx-profile.md` mục 6.
 - **Trượt giá, khe giá, swap và phí funding** không có trong công thức (spread và phí sàn thì có, mục trên): mức lỗ thực vẫn có thể lớn hơn mức đã định, nhất là quanh tin lớn và khi mở tuần.
 - **Nhiều cặp cùng chiều USD (hoặc JPY)** là một vị thế gộp; mức lỗ mỗi lệnh không còn bảo vệ được tổng rủi ro.
+
+**Vàng XAUUSD: tính lot và lot tối thiểu** [ADD]. 1 lot = 100 oz, tối thiểu và bước 0.01 lot = 1 oz (quy ước phổ biến; kiểm lại với sàn). `số lot = mức_lỗ / (|vào − dừng_lỗ| + phí) / 100`, làm tròn **xuống** 0.01. Ví dụ mức lỗ 50 USD, vào 3600, dừng lỗ 3565 (35 USD), phí 0.36: 50 / 35.36 / 100 = 0.014 → 0.01 lot, mất 35.36. Cùng mức lỗ đó mà dừng lỗ cách 126 USD thì ra 0.004 lot, dưới mức tối thiểu: **không vào được**, vì 0.01 lot mất khoảng 126 USD, gấp 2.5 lần mức đã định. Khi đó bỏ kèo hoặc chờ nhịp có dừng lỗ gần hơn một cách có lý do cấu trúc; **không** làm tròn lot lên, **không** kéo dừng lỗ lại gần cho vừa (dừng lỗ dưới 1 ATR khung chính dễ bị quét). `analyze` in số lot khi có `--risk` (và `--entry`, `--stop`); `analyze_gold.py` tính cho mọi dừng lỗ của kế hoạch.
 
 - Ví dụ của tài liệu: vốn 10.000$, mỗi lệnh chuẩn 1.000$ (10% vốn), thắng +100$, thua −50$. Dừng lỗ cách điểm vào 10% thì vào 500$ thay vì 1.000$ để vẫn chỉ mất 50$ [DOC tr.57–59]. Mức lỗ 50$ trên 10.000$ là **0.5% vốn** (do người soạn quy đổi) [ADD].
 - Nếu người dùng chưa cho mức lỗ, hỏi; chỉ khi bắt buộc mới dùng 0.5% làm ví dụ và nói rõ đó là ví dụ.

@@ -31,12 +31,13 @@ Tài liệu đặt "không đánh ngược EMA 34 và 89 trên H4" làm quy tắ
 | `DOWN` | giá đóng cửa dưới cả hai, và EMA 89 dốc xuống (không phẳng) | [DOC tr.23, 37] + độ dốc [ADD] |
 | `UNCLEAR` | giá nằm giữa hai EMA, hoặc EMA 89 phẳng (script đo bằng độ dốc, xem dưới), hoặc giá cắt qua lại EMA liên tục (script chỉ đếm số lần đổi phía và báo như một cảnh báo, không tự đổi trạng thái; xem dưới) | [DOC tr.23, 37] |
 
-"EMA phẳng" có hai cách đo, chọn theo **hồ sơ tham số** (crypto hay FX; `analyze` tự nhận theo tên mã, hoặc `--asset-class`) [ADD]:
+"EMA phẳng" có hai cách đo, chọn theo **hồ sơ tham số** (crypto, FX hay vàng; `analyze` tự nhận theo tên mã, hoặc `--asset-class`) [ADD]:
 
 - **Hồ sơ crypto (mặc định):** phẳng khi `|EMA89[t] − EMA89[t−20]| / EMA89[t] < 1%` trên H4; dốc lên/xuống khi vượt ngưỡng đó theo chiều tương ứng.
 - **Hồ sơ FX:** phẳng khi `|EMA89[t] − EMA89[t−20]| < 0.65 × ATR(14)` của chính khung đó. Cặp tiền chỉ di chuyển vài chục pip mỗi ngày nên hiếm khi đổi quá 1% giá trong 20 nến: đo trên 9 cặp tiền chính (15/01/2025 đến 17/12/2026), mốc 1% coi 97–100% nến H4 là "phẳng" (và 100% nến H1, M15), tức bộ lọc luôn bảo đứng ngoài; mốc 0.65 ATR cho tỷ lệ đứng ngoài 52% ở H4, 51% ở H1 và 51% ở M15 (59 ngày gần nhất), gần 51% của crypto H4 dưới mốc 1%, nên một mốc dùng được cho cả ba khung của bộ khung FX. Đo bằng ATR thì crypto và FX có độ dốc trung vị giống nhau (khoảng 0.9 ATR/20 nến). Số đo, bảng từng cặp và cách tái hiệu chỉnh: `chart-playbook/references/fx-profile.md`, `chart-playbook/scripts/calibrate_flat.py`.
+- **Hồ sơ gold (vàng XAUUSD, từ 1.11):** cùng cách đo ATR với FX (0.65 ATR/20 nến) trên bộ khung 1d + 4h, vào 1h; trên giá chỉ số một năm, 0.65 ATR cho UNCLEAR 52% ở H4 còn mốc 1% cho 68% (H1 88%). Số đo: `chart-playbook/references/fx-profile.md` mục 10.
 
-Cả hai là tham số khởi điểm [ADD]; hiệu chỉnh theo mã và ghi lại cách đo cùng giá trị đã dùng. Với vàng, bạc, chỉ số hay cổ phiếu (chưa hiệu chỉnh) chạy `calibrate_flat.py` trước rồi mới tin kết luận "đứng ngoài".
+Cả hai là tham số khởi điểm [ADD]; hiệu chỉnh theo mã và ghi lại cách đo cùng giá trị đã dùng. Với bạc, chỉ số hay cổ phiếu (chưa hiệu chỉnh) chạy `calibrate_flat.py` trước rồi mới tin kết luận "đứng ngoài".
 
 Giá giữa hai EMA: tài liệu trả lời "chờ lao lên trên EMA 89" cho trường hợp giá nằm giữa [DOC tr.37]. Tổng quát hóa [ADD]: chờ nến khung chính đóng cửa vượt lên trên **cả hai** EMA (đường cao hơn mới là ngưỡng), hoặc dưới cả hai nếu bán khống.
 

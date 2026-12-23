@@ -1,7 +1,7 @@
 # Build Skill Detect Chart — Bộ skill đọc biểu đồ (`chart-*`)
 
-> **Phiên bản bộ skill:** `v1.10.0` (cập nhật 22/12/2026)  
-> Bộ **13 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto** và **ngoại hối (FX)** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả, kế hoạch quản lý vốn cố định, và (từ v1.10) mẫu **TPS (Thùng Phá Sảnh)** do người dùng đặt tên.
+> **Phiên bản bộ skill:** `v1.11.0` (cập nhật 23/12/2026)  
+> Bộ **13 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto**, **ngoại hối (FX)** và (từ v1.11) **vàng XAUUSD** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả, kế hoạch quản lý vốn cố định, và (từ v1.10) mẫu **TPS (Thùng Phá Sảnh)** do người dùng đặt tên.
 
 Nội dung được tóm lược bằng lời riêng từ tài liệu *Jesse Livermore Fibo* (76 trang, khóa học Telegram tháng 5–6/2018), có gắn nhãn nguồn rõ ràng để phân biệt quy tắc gốc và phần bổ sung.
 
@@ -67,11 +67,12 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
 |---|---|---|---|
 | **Crypto** | `1d` (bối cảnh) + `4h` (chính) | `1h` (hoặc ngay trên `4h`) | `crypto` (mặc định) |
 | **Ngoại hối (FX)** | `4h` (bối cảnh) + `1h` (chính) | `15m` (hoặc ngay trên `1h`) | `fx` (`[ADD]`, tự nhận theo tên mã) |
+| **Vàng XAUUSD** | `1d` (bối cảnh) + `4h` (chính) | `1h` (hoặc ngay trên `4h`) | `gold` (`[ADD]`, giá chỉ số Binance, có lot) |
 
 ### Nhãn nguồn quy tắc
 - **`[DOC tr.N]`**: Có trong tài liệu gốc, trang N.
 - **`[BASE]`**: Kiến thức nền tảng chuẩn (Dow, MACD 12/26/9…).
-- **`[ADD]`**: Bổ sung của người soạn (tham số ATR, hồ sơ FX, bộ khung hai tầng, lọc phí…).
+- **`[ADD]`**: Bổ sung của người soạn (tham số ATR, hồ sơ FX và vàng, bộ khung hai tầng, lọc phí…).
 - **`[VÍ DỤ]`**: Ảnh chụp biểu đồ do người dùng cung cấp để minh họa thời điểm vào lệnh (không phải bằng chứng thống kê).
 
 ---
@@ -87,6 +88,10 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
   > Dùng skill `chart-playbook` nhận định BTC/USDT trên Binance (1d, 4h, 1h), thị trường có bán khống, vốn 10.000$, lỗ tối đa 0,5%/lệnh, chỉ dùng nến đã đóng, kèm 3 hình minh họa.
 - **Phân tích ngoại hối (FX):**
   > Dùng skill `chart-playbook` nhận định USD/JPY (4h, 1h, 15m) kèm hình minh họa.
+- **Phân tích vàng:**
+  > Dùng skill `chart-playbook` nhận định XAUUSD, vốn 10.000$, lỗ tối đa 50$ mỗi lệnh, có bán khống, kèm hình minh họa.
+
+  Một lệnh chạy tay: `python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py --out-dir du_lieu_xau --equity 10000 --risk 50 --render`. Giá là **chỉ số XAUUSDT của Binance**, không phải giá sàn; lot = 100 oz, tối thiểu 0.01.
 - **Quét 24 cặp FX:**
   > Dùng skill `chart-fx-scan` rà soát các cặp forex để tìm cơ hội vào lệnh. Vốn 10.000 USD, lỗ tối đa 0,5% mỗi lệnh, spread mặc định 1,5 pip.
 - **Quét mẫu TPS (Thùng Phá Sảnh) trên 24 cặp FX:**
@@ -105,6 +110,8 @@ python bo-skill-doc-bieu-do/check_bundle.py
 # Chạy selftest công thức & dữ liệu mẫu
 python bo-skill-doc-bieu-do/chart-playbook/scripts/chart_calc.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/fetch_fx.py selftest
+python bo-skill-doc-bieu-do/chart-playbook/scripts/fetch_gold.py selftest
+python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_fx.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/tps.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_tps.py selftest
@@ -125,11 +132,12 @@ Theo báo cáo [backtest/BAO-CAO.md](backtest/BAO-CAO.md) (chạy trên nến đ
 - **Chưa có bằng chứng bộ luật này có lợi thế thống kê:** FX lỗ ở mọi biến thể; crypto có lãi chủ yếu nhờ lệnh bán trong một đợt giảm mạnh (nếu chỉ spot thì lỗ `−19R`) và chưa vượt trội rõ rệt so với vào lệnh ngẫu nhiên.
 - **Phạm vi không bao gồm:** mẫu nến đảo chiều, phân tích khối lượng giao dịch, tin tức vĩ mô, chính sách ngân hàng trung ương, swap, funding fee và trượt giá.
 - **FX là phần mở rộng `[ADD]`:** không nằm trong tài liệu gốc và 15 cặp chéo trong danh sách quét 24 cặp nằm ngoài mẫu hiệu chỉnh ban đầu.
+- **Vàng XAUUSD là phần mở rộng `[ADD]`:** đo trên khoảng một năm giá chỉ số (không phải giá sàn), chưa backtest riêng.
 
 ---
 
 ## Tài liệu tham khảo thêm
 
-- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.10.0`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
+- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.11.0`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
 - Chỉ dẫn gọn cho AI agent: [bo-skill-doc-bieu-do/AGENTS.md](bo-skill-doc-bieu-do/AGENTS.md)
 - Báo cáo kiểm thử quá khứ: [backtest/BAO-CAO.md](backtest/BAO-CAO.md)

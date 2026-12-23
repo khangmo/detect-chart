@@ -24,9 +24,10 @@ Dọn hình cũ (v1.9.2, [ADD]): khi lưu vào thư mục mặc định (không 
 một bộ là mọi hình cùng mã và cùng mốc nến) và xóa các bộ cũ hơn, để thư mục không tăng mãi. Chỉ xóa tệp có đúng mẫu tên do chính script đặt:
 tệp tự đặt tên, tệp của mã khác và thư mục --out không bị đụng; bộ vừa vẽ không bao giờ bị xóa. `prune` dọn các bộ cũ đã có (không có --apply
 thì chỉ liệt kê). Mốc được so theo chuỗi nên giả định các lần chạy dùng cùng múi giờ.
-Nguồn ghi trên hình (--exchange) mặc định là Binance với crypto và Yahoo Finance với FX (theo hồ sơ trong kết quả phân tích);
-dữ liệu lấy từ nơi khác (broker, TradingView) thì nêu rõ để hình không ghi sai nguồn. Dữ liệu không có khối lượng (FX) thì ô
-khối lượng ghi chú thay vì vẽ cột; hồ sơ FX hoặc tham số bị ghi đè được nêu ở chân hình.
+Nguồn ghi trên hình (--exchange) mặc định là Binance với crypto và Yahoo Finance với FX (theo hồ sơ trong kết quả phân tích); XAUUSD
+thì lấy nguồn trong kết quả (cột source của CSV, fetch_gold.py ghi "chỉ số Binance XAUUSDT"), không có thì ghi "CSV (nguồn không ghi)".
+Dữ liệu lấy từ nơi khác (broker, TradingView) thì nêu rõ để hình không ghi sai nguồn. Dữ liệu không có khối lượng (FX, vàng) thì ô
+khối lượng ghi chú thay vì vẽ cột; hồ sơ FX, hồ sơ vàng hoặc tham số bị ghi đè được nêu ở chân hình.
 Mã thoát: 0 xong · 1 selftest lỗi (prune: có tệp không xóa được) · 2 lỗi dữ liệu hoặc đối số · 3 thiếu matplotlib (prune không cần matplotlib).
 """
 from __future__ import annotations
@@ -231,6 +232,18 @@ def resolve_paths(args, a):
     return paths
 
 
+def default_exchange(a):
+    """Nguồn ghi trên hình khi không truyền --exchange: nguồn ghi trong kết quả phân tích (cột source của CSV), rồi theo loại tài sản
+    (crypto: Binance, FX: Yahoo Finance, đúng với fetch_klines.py và fetch_fx.py; vàng không rõ nguồn thì nói là không rõ, vì Yahoo và
+    Binance spot đều không có XAUUSD). Dữ liệu từ nơi khác (broker, TradingView) thì truyền --exchange để hình không ghi sai nguồn."""
+    label = (a.get("data_source") or {}).get("label")
+    if label:
+        return label
+    if (a.get("costs") or {}).get("kind") == "gold":
+        return "CSV (nguồn không ghi)"
+    return "Yahoo Finance" if (a.get("asset_class") or {}).get("profile") == "fx" else "Binance"
+
+
 def build_ctx(args):
     with open(args.analysis, encoding="utf-8-sig") as fh:
         a = json.load(fh)
@@ -238,9 +251,8 @@ def build_ctx(args):
     c.a, c.fr = a, a["frames"]
     c.tz = parse_tz(a.get("tz", "UTC+0"))
     c.symbol = a.get("asset") or "?"
-    # không nêu nguồn thì ghi nguồn mặc định theo loại tài sản (crypto: Binance, FX: Yahoo Finance, đúng với fetch_klines.py và
-    # fetch_fx.py); dữ liệu từ nơi khác (broker, TradingView) thì truyền --exchange để hình không ghi sai nguồn
-    c.exchange = args.exchange or ("Yahoo Finance" if (a.get("asset_class") or {}).get("profile") == "fx" else "Binance")
+    c.gold = (a.get("costs") or {}).get("kind") == "gold"
+    c.exchange = args.exchange or default_exchange(a)
     c.headline = args.headline
     # vào lệnh ngay trên khung chính (analyze nhận ra hai tệp cùng dữ liệu): hình vào lệnh cùng khung với hình khung chính nên phải
     # đặt tên khác để không đè lên nhau
@@ -520,7 +532,8 @@ def make_base(ctx, role, n_future, ylim, panels=True):
             axv.yaxis.set_major_formatter(FuncFormatter(vol_fmt))
         else:
             axv.set_yticks([])
-            axv.text(0.5, 0.5, "Không có dữ liệu khối lượng (thị trường FX phi tập trung)", transform=axv.transAxes,
+            why = "giá chỉ số vàng, không có sổ lệnh tập trung" if ctx.gold else "thị trường FX phi tập trung"
+            axv.text(0.5, 0.5, f"Không có dữ liệu khối lượng ({why})", transform=axv.transAxes,
                      ha="center", va="center", fontsize=9, color=MUTED)
     if axm is not None:
         axm.yaxis.set_major_locator(MaxNLocator(3))
@@ -676,6 +689,12 @@ def param_note(a):
                       if ex.get("context") else "")
         parts.append((f"Hồ sơ FX [ADD]: EMA 89 phẳng khi đổi dưới {float(prm['flat_atr']):g} ATR/20 nến (crypto: 1%){frames_txt}"
                       f" · hiệu chỉnh trên 9 cặp tiền chính, chưa kiểm ngoài mẫu", "#475569"))
+    elif ac.get("profile") == "gold" and prm.get("flat_atr") is not None:
+        ex = fset.get("expected") or {}
+        frames_txt = (f" · bộ khung {tfn(ex['context'])} + {tfn(ex['primary'])}, vào lệnh {tfn(ex['entry'])}"
+                      if ex.get("context") else "")
+        parts.append((f"Hồ sơ vàng XAUUSD [ADD]: EMA 89 phẳng khi đổi dưới {float(prm['flat_atr']):g} ATR/20 nến{frames_txt}"
+                      f" · mới đo trên khoảng một năm dữ liệu, chưa kiểm ngoài mẫu", "#475569"))
     else:
         fp = prm.get("flat_pct")
         if not ac and isinstance(fp, (int, float)) and abs(fp - 1.0) > 1e-9:   # kết quả của bản analyze cũ chưa có hồ sơ
@@ -2321,8 +2340,17 @@ def cmd_selftest(_args):
                 if code != 0 or not os.path.isfile(os.path.join(folder, "BTCUSDT_20200101-0000_1h.png")):
                     bad.append(f"{label}: không được dọn hình cũ (mã thoát {code})")
     note_fx = param_note({"asset_class": {"profile": "fx", "overrides": {}}, "params": {"flat_atr": 0.65}})
+    note_au = param_note({"asset_class": {"profile": "gold", "overrides": {}}, "params": {"flat_atr": 0.65},
+                          "frame_set": {"profile": "gold", "matches": True, "expected": {"context": "D1", "primary": "H4", "entry": "H1"}}})
     note_ov = param_note({"asset_class": {"profile": "fx", "overrides": {"flat_atr": 3.0}}, "params": {"flat_atr": 3.0}})
     for name, ok in (("param_note fx", bool(note_fx) and "0.65 ATR" in note_fx[0]),
+                     ("param_note vàng nêu hồ sơ, bộ khung 1d + 4h, vào lệnh 1h",
+                      bool(note_au) and "Hồ sơ vàng XAUUSD" in note_au[0] and "bộ khung 1d + 4h, vào lệnh 1h" in note_au[0]),
+                     ("nguồn trên hình: cột source thắng; vàng không rõ nguồn thì nói thẳng; FX là Yahoo, còn lại Binance",
+                      default_exchange({"data_source": {"label": "chỉ số X"}, "costs": {"kind": "gold"}}) == "chỉ số X"
+                      and default_exchange({"costs": {"kind": "gold"}, "asset_class": {"profile": "fx"}}) == "CSV (nguồn không ghi)"
+                      and default_exchange({"asset_class": {"profile": "fx"}}) == "Yahoo Finance"
+                      and default_exchange({"asset_class": {"profile": "crypto"}}) == "Binance"),
                      ("param_note ghi đè", bool(note_ov) and "flat_atr = 3" in note_ov[0] and note_ov[1] == "#b45309"),
                      ("param_note crypto mặc định không ghi gì", param_note({"asset_class": {"profile": "crypto", "overrides": {}},
                                                                              "params": {"flat_pct": 1.0, "flat_atr": None}}) is None),

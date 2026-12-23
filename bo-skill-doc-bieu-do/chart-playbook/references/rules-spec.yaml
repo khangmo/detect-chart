@@ -3,8 +3,9 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.10.0"
+version: "1.11.0"
 language: "vi"
+changes_in_1_11_0: "thêm vàng giao ngay XAUUSD: hồ sơ gold (tham số như fx, bộ khung D1 + H4, vào H1), scripts/fetch_gold.py (giá chỉ số XAUUSDT của Binance, bỏ giờ vàng nghỉ) và analyze_gold.py (một lệnh, lot, hình); phí giả định 0.005%/chiều, pip vàng 0.10 USD/oz, lot 100 oz tối thiểu 0.01; cột source của CSV ghi nguồn giá; không đổi quy tắc hay tham số của crypto, FX và TPS"
 changes_in_1_10_0: "thêm mẫu TPS (Thùng Phá Sảnh) của người dùng: ba skill mới chart-setup-tps, chart-trendline, chart-tps-scan; scripts/tps.py (bộ dò: detect, explain, history, selftest) và scan_tps.py (quét 24 cặp); render_chart.py plan có lớp phủ tps và tệp _tps.png; mọi ngưỡng TPS là ADD (mục tps), chưa hiệu chỉnh, chưa backtest; không đổi quy tắc hay tham số của setup A, B, C và scan_fx.py"
 changes_in_1_9_2: "thư mục nhận định/<MÃ>/ không còn tăng mãi: render_chart.py auto và plan chỉ giữ --keep bộ hình mới nhất của mã (mặc định 1) khi lưu vào thư mục mặc định, chỉ xóa tệp đúng mẫu tên do script đặt và không bao giờ xóa bộ vừa vẽ; thêm lệnh prune (mặc định chỉ liệt kê) và scan_fx.py --keep; không đổi quy tắc hay tham số phân tích"
 changes_in_1_9_1: "hình kế hoạch của chart-fx-scan có thêm nhóm THEO DÕI (chờ nhịp hồi, chờ nến phá P1, đã phá chờ test lại): chưa phá P1 thì chưa có mục tiêu hay RR, chỉ có dừng lỗ và mũi tên chỉ hướng; chờ nhịp hồi thì chỉ có dừng lỗ rộng; vẫn chỉ trình bày kế hoạch đã tính, không thêm quy tắc vào lệnh hay tham số nào"
@@ -25,7 +26,8 @@ data:
   closed_candles_only: {value: true, src: "ADD; nến đang chạy có thể đổi chiều trước khi đóng, quy tắc 'đóng cửa vượt' (DOC tr.6, 40) chỉ đúng với nến đã đóng"}
   csv_columns: {value: "time, open, high, low, close, volume, closed", src: "ADD"}
   never_modify_users_chart: {value: true, src: "ADD; đổi mã/khung/chỉ báo/layout của người dùng cần được phép"}
-  public_source_allowed: {value: "scripts/fetch_klines.py (Binance) và scripts/fetch_fx.py (Yahoo Finance): GET chỉ đọc, không khóa API, không thông tin người dùng", src: "ADD"}
+  public_source_allowed: {value: "scripts/fetch_klines.py (Binance), scripts/fetch_fx.py (Yahoo Finance) và scripts/fetch_gold.py (giá chỉ số XAUUSDT của Binance Futures): GET chỉ đọc, không khóa API, không thông tin người dùng", src: "ADD"}
+  gold_source: {value: "fetch_gold.py lấy indexPriceKlines của XAUUSDT (từ 10/12/2025), bỏ cuối tuần, 17:00-18:00 New York, 1/1, 25/12 và Thứ Sáu Tuần Thánh, gộp 4h/1d theo ngày FX 17:00 New York, ghi cột source; giá CHỈ SỐ, không phải giá sàn", src: "ADD"}
   fx_source: {value: "fetch_fx.py lấy nến 1h (khoảng 730 ngày) và nến 15m (chỉ 60 ngày gần nhất, hỏi xa hơn trả HTTP 422) từ điểm cuối biểu đồ công khai của Yahoo Finance, dựng 4h (và 1d nếu chọn) từ nến 1h theo ngày FX mở 17:00 giờ New York (có đổi giờ mùa hè Mỹ); mặc định ghi m15.csv, h1.csv, h4.csv; không có khối lượng; điểm cuối không chính thức nên có thể đổi hoặc chặn, khi đó nhờ người dùng xuất CSV", src: "ADD"}
 
 scope:
@@ -35,7 +37,7 @@ scope:
     - "Fibonacci retracement và extension"
     - "Phân kỳ/hội tụ MACD, cấu trúc gom/xả"
     - "Kế hoạch vốn và kỷ luật"
-    - "Crypto (hồ sơ mặc định) và ngoại hối FX (hồ sơ fx, [ADD], xem references/fx-profile.md); tài liệu gốc chỉ dạy crypto và khuyên không sang forex khi chưa vững (DOC tr.54, 68)"
+    - "Crypto (hồ sơ mặc định), ngoại hối FX (hồ sơ fx) và vàng XAUUSD (hồ sơ gold), hai hồ sơ sau là [ADD], xem references/fx-profile.md; tài liệu gốc chỉ dạy crypto và khuyên không sang forex khi chưa vững (DOC tr.54, 68)"
   not_covered:
     - "Mẫu nến"
     - "Khối lượng giao dịch như một tín hiệu"
@@ -43,7 +45,7 @@ scope:
     - "Đòn bẩy và ký quỹ (chỉ nhắc kiểm tra riêng ở chart-risk-plan, không mô hình hóa)"
     - "Swap, phí funding, trượt giá (phí sàn và spread thì tính theo mục costs)"
     - "FX: chính sách ngân hàng trung ương, can thiệp tỷ giá, phiên giao dịch"
-    - "Vàng, bạc, chỉ số, cổ phiếu (chưa hiệu chỉnh, chưa có nguồn dữ liệu trong gói)"
+    - "Bạc, chỉ số, cổ phiếu và hợp đồng vàng kiểu XAUUSDT (chưa hiệu chỉnh, chưa có nguồn dữ liệu trong gói)"
 
 # Bộ khung nến theo loại tài sản (chart_calc.py: FRAME_SETS). Tài liệu gốc chỉ có H4 làm khung lọc và H1/M15 để vào lệnh [DOC tr.26, 30, 40];
 # bộ khung dưới đây và việc đọc xu hướng chính từ HAI khung (bối cảnh + chính) là cách đọc biểu đồ của người dùng bộ skill: ADD.
@@ -53,6 +55,7 @@ timeframes:
   frame_sets:
     crypto: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD"}
     fx: {value: {context: "H4", primary: "H1", entry: "M15", entry_alt: "H1 (ngay trên khung chính)"}, src: "ADD"}
+    gold: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD; theo yêu cầu vàng của người dùng 23/12/2026; --asset-class fx hoặc analyze_gold.py --frame-set fx cho bộ khung 4h + 1h + 15m"}
   main_trend: {value: "xu hướng chính = trạng thái UP/DOWN/UNCLEAR của khung bối cảnh và khung chính, cùng một quy tắc: cùng hướng thì rõ; UP và DOWN ngược nhau thì BIAS = STAND_ASIDE (xung đột tầng 1); khung bối cảnh UNCLEAR thì giữ BIAS của khung chính và ghi 'mới một khung xác nhận'; thiếu khung bối cảnh thì chạy bằng một khung và có cờ", src: "ADD"}
   context_gate: {value: true, src: "ADD; analyze --context-warn-only (PARAMS context_gate = false) đưa về cách của 1.3: khung bối cảnh ngược chỉ cảnh báo"}
   entry_on_primary: {value: "truyền cùng tệp cho --primary và --entry-frame (hoặc analyze --dir --entry-on-primary); BIAS chỉ có hướng khi một nến khung chính đã đóng lại phía thuận xu thế; hình vào lệnh có đuôi _vao-lenh", src: "ADD"}
@@ -116,8 +119,8 @@ extended_from_ema:
     share_of_bars_above_ema34_4atr: {value: "2.7% đến 5.2% (BTC H4 5.2, H1 3.8, D1 4.0; ETH H4 2.7, H1 3.2, D1 3.4)", src: "ADD"}
     caveat: {value: "mẫu ngắn (H1 ~38 ngày, H4 ~152 ngày, D1 ~2.5 năm), một loại tài sản, chủ yếu một giai đoạn giảm mạnh; chưa kiểm chứng rằng giá quay lại EMA sau khi vượt ngưỡng; hiệu chỉnh lại bằng scripts/calibrate_extended.py", src: "ADD"}
 
-# Hồ sơ tham số theo loại tài sản. analyze chọn theo tên mã (auto) hoặc --asset-class crypto|fx. Hồ sơ crypto là giá trị mặc định
-# ở mọi mục khác trong tệp này, không đổi so với 1.2. Hồ sơ fx chỉ khác hai tham số dưới đây (và có bộ khung nến riêng: timeframes.frame_sets). Số đo và bảng đầy đủ: fx-profile.md.
+# Hồ sơ tham số theo loại tài sản. analyze chọn theo tên mã (auto) hoặc --asset-class crypto|fx|gold. Hồ sơ crypto là giá trị mặc định
+# ở mọi mục khác trong tệp này, không đổi so với 1.2. Hồ sơ fx và gold chỉ khác hai tham số dưới đây (và có bộ khung nến riêng: timeframes.frame_sets). Số đo và bảng đầy đủ: fx-profile.md.
 profiles:
   crypto:
     flat_rule: {value: "EMA89 đổi dưới 1% giá trong 20 nến thì phẳng", src: "ADD"}
@@ -136,6 +139,12 @@ profiles:
       other_thresholds: {value: "cờ quá xa EMA (6 và 4 ATR) bật ở 1% đến 10% số nến FX, cùng cỡ crypto; hai thang ZigZag cho 1.9 và 4.9 điểm xoay/100 nến H4 ở FX (crypto 2.0 và 5.2), giữ nguyên", src: "ADD"}
       frames_check_2026_12_18: {value: "kiểm lại trên ba khung của bộ khung FX (9 cặp gộp; M15 chỉ 59 ngày gần nhất, 35.588 nến; H1 105.709 nến; H4 26.752 nến). Mốc 0.65 ATR cho UNCLEAR 51% ở M15, 51% ở H1, 52% ở H4 (mốc 1%: 100%, 100%, 99%). Cờ quá xa EMA (EMA89 hoặc EMA34) bật ở 8.9% số nến M15, 6.1% H1, 4.7% H4 (crypto 3.4%-3.8%). Hai thang ZigZag trên H1 (cửa sổ 600 nến): FX 1.9 và 5.1 điểm xoay/100 nến, trong mục tiêu ở 80% và 84% cửa sổ (crypto H1: 2.0 và 5.1, 93% và 91%). Không đổi tham số nào", src: "ADD"}
       caveat: {value: "trong mẫu, một chế độ thị trường, đã thử backtest cơ học (xem backtest-summary.md: chưa thấy lợi thế), chưa kiểm tiến tới; hiệu chỉnh bộ lọc không xét spread và swap; tái hiệu chỉnh bằng scripts/calibrate_flat.py", src: "ADD"}
+  gold:
+    detection: {value: "tên mã XAUUSD (kể cả tiền tố sàn và đuôi broker: OANDA:XAUUSD, XAU/USD, XAUUSDm, XAUUSD.r); XAUUSDT và PAXGUSDT không tính", src: "ADD"}
+    flat_rule: {value: "EMA89 đổi dưới 0.65 x ATR(14) của chính khung trong 20 nến thì phẳng", src: "ADD"}
+    flat_atr: {value: 0.65, src: "ADD"}
+    max_position_pct_equity: {value: null, src: "ADD; như fx"}
+    calibration: {value: "giá chỉ số XAUUSDT 10/12/2025 đến 23/12/2026: UNCLEAR ở H4 52% (mốc 1%: 68%), H1 48%, D1 40%, M15 49%; cờ quá xa EMA 0.6% đến 10.6% số nến; điểm xoay /100 nến H4 1.7 và 5.4; một giai đoạn, mẫu hẹp (fx-profile.md mục 10)", src: "ADD"}
 
 retracement:
   levels_pct: {value: [23.6, 38.2, 50, 61.8, 76.4], src: "DOC tr.2"}
@@ -253,7 +262,9 @@ risk:
   example_equity: {value: 10000, src: "DOC tr.57"}
   example_risk_per_trade: {value: 50, src: "DOC tr.58"}
   example_risk_pct_of_equity: {value: 0.5, src: "ADD (quy đổi từ 50/10000)"}
-  max_position_pct_equity: {value: 10, src: "DOC tr.57-58 (mức chuẩn); dùng làm trần: ADD; chỉ hồ sơ crypto, hồ sơ fx không đặt trần (xem profiles.fx)"}
+  max_position_pct_equity: {value: 10, src: "DOC tr.57-58 (mức chuẩn); dùng làm trần: ADD; chỉ hồ sơ crypto, hồ sơ fx và gold không đặt trần (xem profiles.fx)"}
+  gold_lot: {value: {oz_per_lot: 100, min_lot: 0.01, lot_step: 0.01, pip_usd_per_oz: 0.10}, src: "ADD; quy ước phổ biến của sàn"}
+  gold_min_lot_rule: {value: "số lot = mức lỗ / (khoảng cách dừng lỗ + phí USD/oz) / 100, làm tròn xuống 0.01; dưới 0.01 thì không vào với mức lỗ đó", src: "ADD"}
   report_stop_distance_in_atr: {value: true, src: "ADD"}
   reduce_size_when_stop_wide: {value: true, src: "DOC tr.57, 59"}
   measure_loss_in_capital_currency: {value: true, src: "DOC tr.35"}
@@ -275,11 +286,12 @@ risk:
 costs:
   crypto_fee_pct_side: {value: 0.1, src: "ADD; mức spot cơ bản phổ biến, hợp đồng tương lai thường thấp hơn nhưng có funding"}
   fx_spread_pips_round_trip: {value: 2.0, src: "ADD; thận trọng cho tiền chính, cặp chéo có thể cao hơn"}
-  other_assets: {value: "không đoán phí (vàng, chỉ số, cổ phiếu, mã lạ)", src: "ADD"}
+  gold_fee_pct_side: {value: 0.005, src: "ADD; khoảng 0.36 USD/oz khứ hồi ở giá 3600; --spread-pips tính theo pip vàng 0.10 USD/oz"}
+  other_assets: {value: "không đoán phí (chỉ số, cổ phiếu, bạc, mã lạ)", src: "ADD"}
   not_modelled: {value: "swap, phí funding, trượt giá", src: "ADD"}
 
 # Mã không nhận ra là crypto hay cặp tiền: analyze đặt cờ "chưa hiệu chỉnh" lên đầu và vẫn đọc bằng ngưỡng crypto.
-uncalibrated_assets: {value: "vàng, bạc, dầu, chỉ số, cổ phiếu, mã không nhận ra (chart_calc.asset_kind == other); --asset-class crypto|fx thì tin người dùng và không cảnh báo", src: "ADD"}
+uncalibrated_assets: {value: "bạc, dầu, chỉ số, cổ phiếu, hợp đồng vàng kiểu XAUUSDT, mã không nhận ra (chart_calc.asset_kind == other); --asset-class crypto|fx|gold thì tin người dùng và không cảnh báo", src: "ADD"}
 
 # Hình minh họa do scripts/render_chart.py vẽ. Đây là tham số hiển thị và ví dụ, không phải quy tắc giao dịch.
 illustration:
