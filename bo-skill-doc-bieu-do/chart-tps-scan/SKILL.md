@@ -2,7 +2,7 @@
 name: chart-tps-scan
 description: "Rà soát cả danh sách 24 cặp FOREX của người dùng để tìm mẫu TPS (Thùng Phá Sảnh): tải nến công khai, lọc xu hướng 4h, dò trên nến 15m đã đóng (đường xu hướng của nhịp hồi, phá đường và vượt EMA34, test lại hộp, hình thành Dow), xếp loại CÓ TPS, SẮP KÍCH HOẠT, THEO DÕI, KHÔNG VÀO ĐƯỢC, ĐÃ QUA, KHÔNG CÓ TPS, vẽ hình kế hoạch (đường xu hướng, hộp, mức Dow, điểm vào, dừng lỗ, mục tiêu) và lập nhận định có điều kiện. Dùng khi người dùng nói 'rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không', 'quét TPS', 'cặp nào đang có Thùng Phá Sảnh', 'TPS forex hôm nay', kể cả khi không nêu danh sách cặp. Không dùng cho một cặp riêng lẻ (dùng chart-setup-tps), cho tìm cơ hội theo setup A, B (dùng chart-fx-scan), crypto hay vàng. Không đặt lệnh, không bảo đảm lợi nhuận. EN: scan the user's 24 FX pairs for the TPS pattern."
 metadata:
-  version: "1.10"
+  version: "1.12.3"
   language: "vi, kèm tóm tắt EN"
   source: "Bộ dò chart-playbook/scripts/tps.py và scan_tps.py; định nghĩa TPS từ lời và ảnh của người dùng [ADD]"
 ---
@@ -33,10 +33,10 @@ Chỉ muốn vài cặp thì truyền `--pairs EUR/USD,GBP/JPY`. 15 cặp chéo 
 2. **Quét.** Tạo thư mục mới cho lượt quét (ví dụ `quet-tps/20261222-1400`) rồi chạy từ **thư mục làm việc của người dùng** (không phải thư mục skills, để kết quả và `nhận định/<MÃ>/` nằm trong thư mục làm việc). `THU_MUC_SKILLS` là thư mục skills của agent (Claude Code: `%USERPROFILE%\.claude\skills` trên Windows, `~/.claude/skills` trên Mac và Linux). Cần Python 3; có matplotlib thì thêm `--render` để vẽ hình:
 
    ```
-   python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --out-dir quet-tps/20261222-1400 --tz 7 [--spread-pips 2] [--spread-map GBPNZD=4] [--render [--full]]
+   python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --out-dir quet-tps/20261222-1400 --tz 7 [--spread-pips 2] [--spread-map GBPNZD=4] [--render [--full]] [--keep-scans N]
    ```
 
-   Script tải nến bằng `fetch_fx.py` (chỉ GET công khai tới Yahoo Finance: mã cặp, khung và khoảng thời gian, không có thông tin người dùng), dò TPS cho từng cặp, chạy `analyze` cho cặp có TPS hoặc đang hình thành (khung 1h để lấy ATR, quá xa EMA, phân kỳ), ghi `tps.md`, `tps.json` và trong thư mục từng cặp `a.json`, `bao-cao.txt`, `tps-ke-hoach.json`. Mất chừng vài chục giây cho 24 cặp (chủ yếu là tải). Muốn dùng lại nến đã tải (kể cả thư mục của một lượt `chart-fx-scan`): thêm `--no-fetch` và `--out-dir` trỏ vào thư mục đó (script ghi thêm tệp vào đó). Yahoo chặn hoặc giới hạn thì nhờ người dùng xuất CSV nến 15m, 1h, 4h rồi dùng `--no-fetch`.
+   Script tải nến bằng `fetch_fx.py` (chỉ GET công khai tới Yahoo Finance: mã cặp, khung và khoảng thời gian, không có thông tin người dùng), dò TPS cho từng cặp, chạy `analyze` cho cặp có TPS hoặc đang hình thành (khung 1h để lấy ATR, quá xa EMA, phân kỳ), ghi `tps.md`, `tps.json` và trong thư mục từng cặp `a.json`, `bao-cao.txt`, `tps-ke-hoach.json`. Mất chừng vài chục giây cho 24 cặp (chủ yếu là tải). Muốn dùng lại nến đã tải (kể cả thư mục của một lượt `chart-fx-scan`): thêm `--no-fetch` và `--out-dir` trỏ vào thư mục đó (script ghi thêm tệp vào đó). Yahoo chặn hoặc giới hạn thì nhờ người dùng xuất CSV nến 15m, 1h, 4h rồi dùng `--no-fetch`. Quét xong, các lượt cũ hơn trong cùng thư mục cha tự rút về `tps.md`, `tps.json` và `tps-ke-hoach.json` (cùng cách với `chart-fx-scan`; đặt tên lượt quét theo dạng `YYYYMMDD-HHMM`; `--keep-scans 0` là không dọn).
 3. **Đọc bảng** (đúng như script in, không tự xếp lại):
 
    | Nhóm | Nghĩa | Việc làm |

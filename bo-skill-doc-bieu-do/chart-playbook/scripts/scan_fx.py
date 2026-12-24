@@ -20,6 +20,7 @@ nhóm của cặp nào và không thêm quy tắc vào lệnh nào.
     python scan_fx.py --out-dir quet-forex/x --render                           # vẽ hình kế hoạch và ba hình khung (cần matplotlib)
     python scan_fx.py --out-dir quet-forex/x --plan-only                        # chỉ vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên)
     python scan_fx.py --out-dir quet-forex/x --render --keep 3                  # giữ 3 bộ hình mới nhất mỗi cặp ở nhận định/<MÃ>/ (mặc định 1, 0 là không dọn)
+    python scan_fx.py --out-dir quet-forex/20261221-1400 --keep-scans 0         # không dọn lượt quét cũ (mặc định: lượt cũ chỉ còn tóm tắt và kế hoạch)
     python scan_fx.py --out-dir quet-forex/x --spread-pips 1.5 --spread-map GBPNZD=4,EURNZD=4,XAUUSD=3   # XAUUSD: pip vàng = 0.10 USD/oz
     python scan_fx.py list                                                      # in danh sách cặp mặc định
     python scan_fx.py selftest                                                  # kiểm tra, không cần mạng
@@ -38,8 +39,10 @@ Mã thoát: 0 xong · 1 selftest lỗi hoặc không phân tích được cặp 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import os
 import re
@@ -56,7 +59,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.12.2"
+VERSION = "1.12.3"
 
 # Danh sách cặp tiền của người dùng (24 cặp), đúng thứ tự họ đưa; chart-tps-scan dùng đúng danh sách này. Sửa danh sách thì sửa cả
 # chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
@@ -919,6 +922,66 @@ def drop_old_plan(pair_dir: str, name: str = "ke-hoach.json") -> None:
         os.remove(path)
 
 
+# ---------------------------------------------------------------- dọn lượt quét cũ (v1.12.3; quét forex và quét TPS dùng chung)
+
+SCAN_NAME = re.compile(r"\d{8}-\d{4}(?:\d{2})?")               # thư mục lượt quét đặt tên theo ngày giờ: 20261221-1400
+SUMMARY_FILES = ("quet.json", "tps.json")                       # ghi sau cùng: có tệp này thì lượt quét đã xong
+RESULT_FILES = ("a.json", "bao-cao.txt")
+CANDLE_FILES = ("m15.csv", "h1.csv", "h4.csv", "d1.csv")
+KEEP_SCANS = 1                                                  # [ADD] người dùng chốt ngày 24/12/2026: lượt cũ chỉ giữ tóm tắt
+
+
+def downloaded_pairs(scan_dir: str) -> set:
+    """Các cặp mà nến trong thư mục lượt quét là do script tải về (ghi ở quet.json, tps.json). Nến người dùng tự xuất rồi chép vào không có tên ở đây."""
+    out = set()
+    for name in SUMMARY_FILES:
+        try:
+            with open(os.path.join(scan_dir, name), encoding="utf-8") as fh:
+                out.update(json.load(fh)["meta"].get("downloaded") or [])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+    return out
+
+
+def tidy_old_scans(out_dir: str, pairs, keep: int = KEEP_SCANS, log=print) -> int:
+    """Rút các lượt quét cũ hơn nằm cạnh out_dir về phần tóm tắt (quet.*, tps.*, ke-hoach.json, tps-ke-hoach.json) để thư mục kết quả không tăng
+    mãi. Trả về số tệp đã xóa.
+
+    Mỗi cặp trong pairs (vừa quét được) chỉ còn nến và kết quả chi tiết ở `keep` lượt mới nhất; keep = 0 là không dọn. Cặp lỗi hoặc không có trong lượt
+    này thì giữ dữ liệu cũ. Chỉ xét thư mục tên ngày giờ, đã quét xong và cũ hơn lượt này, nên đổi tên thư mục là giữ được cả lượt. Chỉ xóa tệp do
+    script ghi: nến người dùng tự chép vào và mọi tệp khác được giữ nguyên."""
+    root, name = os.path.split(os.path.abspath(out_dir))
+    if keep < 1 or not SCAN_NAME.fullmatch(name):
+        return 0
+    older = sorted((n for n in os.listdir(root) if SCAN_NAME.fullmatch(n) and n < name
+                    and any(os.path.isfile(os.path.join(root, n, s)) for s in SUMMARY_FILES)), reverse=True)
+    own = {n: downloaded_pairs(os.path.join(root, n)) for n in older}
+    removed = size = failed = 0
+    for pair in pairs:
+        full = [n for n in older if any(os.path.isfile(os.path.join(root, n, pair, x)) for x in RESULT_FILES + CANDLE_FILES)]
+        for n in full[keep - 1:]:
+            pdir = os.path.join(root, n, pair)
+            for x in RESULT_FILES + (CANDLE_FILES if pair in own[n] else ()):
+                path = os.path.join(pdir, x)
+                if not os.path.isfile(path):
+                    continue
+                try:
+                    n_bytes = os.path.getsize(path)
+                    os.remove(path)
+                except OSError:                                 # đang mở trong chương trình khác: để lượt sau dọn
+                    failed += 1
+                else:
+                    removed, size = removed + 1, size + n_bytes
+            with contextlib.suppress(OSError):                  # chỉ xóa được khi thư mục cặp đã rỗng
+                os.rmdir(pdir)
+    if removed:
+        log(f"Dọn lượt quét cũ trong {root}: xóa {removed} tệp nến và kết quả chi tiết ({size / 1048576:.1f} MB), giữ bảng tóm tắt và kế hoạch "
+            "(muốn giữ đủ thì --keep-scans 0).")
+    if failed:
+        log(f"{failed} tệp của lượt quét cũ chưa xóa được (có thể đang mở); lượt quét sau sẽ thử lại.")
+    return removed
+
+
 def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, now=None, log=print,
              plan_only=False, keep=None, risk=None):
     os.makedirs(out_dir, exist_ok=True)
@@ -980,7 +1043,8 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
         parts.append(f"XAUUSD {spread_map[GOLD]:g} pip vàng (0.10 USD/oz)" if GOLD in spread_map else "XAUUSD phí 0.005%/chiều")
     spread_text = " · ".join(parts)
     meta = {"data_until": times[-1] if times else "?", "tz": f"UTC{tz:+g}", "market": market, "stale": stale, "spread_text": spread_text,
-            "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M")}
+            "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M"),
+            "downloaded": sorted(downloaded_pairs(out_dir) | {p for p, (ok, _msg) in fetch_msgs.items() if ok})}
     rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"])))
     if render:
         render_candidates(rows, out_dir, log, plan_only, keep)
@@ -1423,6 +1487,56 @@ def selftest() -> int:
           parse_pairs("EURUSDm, GBPJPY.r; USDJPY-ECN", gold=True) == ["EURUSD", "GBPJPY", "USDJPY"]
           and all(_rejects(t) for t in ("EURUSD/GBPUSD", "EURUSD-GBPUSD", "EURUSDGBPUSD", "EURUSDT")))
 
+    # dọn lượt quét cũ (v1.12.3)
+    with tempfile.TemporaryDirectory() as tmp:
+        def scan_dir(name, pairs=("EURUSD", "GBPUSD"), own=("EURUSD", "GBPUSD"), done=True, extra=()):
+            for p in pairs:
+                os.makedirs(os.path.join(tmp, name, p))
+                for x in RESULT_FILES + CANDLE_FILES[:3] + ("ke-hoach.json",) + tuple(extra):
+                    with open(os.path.join(tmp, name, p, x), "w", encoding="utf-8") as fh:
+                        fh.write("x")
+            if done:
+                with open(os.path.join(tmp, name, "quet.json"), "w", encoding="utf-8") as fh:
+                    json.dump({"meta": {"downloaded": list(own)}, "rows": []}, fh)
+
+        def left(name, pair="EURUSD"):
+            d = os.path.join(tmp, name, pair)
+            return sorted(os.listdir(d)) if os.path.isdir(d) else None
+        scan_dir("20261219-0800", extra=("ghi-chu.txt",))                 # có tệp riêng của người dùng
+        scan_dir("20261220-0800", own=("GBPUSD",))                        # nến EURUSD do người dùng tự chép vào
+        scan_dir("20261221-0800", done=False)                             # chưa có quet.json: đang quét dở
+        scan_dir("20261222-0800")
+        scan_dir("lượt muốn giữ")                                         # đã đổi tên
+        scan_dir("20261223-0800")                                         # lượt vừa quét
+        scan_dir("20261224-0800")                                         # mới hơn lượt vừa quét
+        now_dir, full, said = os.path.join(tmp, "20261223-0800"), left("20261223-0800"), []
+        off = [tidy_old_scans(now_dir, ["EURUSD"], 0, said.append), tidy_old_scans(os.path.join(tmp, "lượt muốn giữ"), ["EURUSD"], 1, said.append)]
+        two = tidy_old_scans(now_dir, ["EURUSD"], 2, said.append)
+        kept_two = left("20261222-0800")
+        one = tidy_old_scans(now_dir, ["EURUSD"], 1, said.append)
+        check("dọn lượt cũ: --keep-scans 0 hoặc thư mục không đặt tên theo ngày giờ thì không dọn; --keep-scans 2 giữ thêm một lượt",
+              off == [0, 0] and two == 7 and kept_two == full and one == 5 and len(said) == 2 and "--keep-scans 0" in said[0], f"{off} {two} {one} {said}")
+        check("dọn lượt cũ: chỉ xóa nến và kết quả chi tiết; giữ quet.json, ke-hoach.json, tệp riêng và nến do người dùng tự chép vào",
+              left("20261222-0800") == ["ke-hoach.json"] and left("20261219-0800") == ["ghi-chu.txt", "ke-hoach.json"]
+              and left("20261220-0800") == ["h1.csv", "h4.csv", "ke-hoach.json", "m15.csv"] and os.path.isfile(os.path.join(tmp, "20261222-0800", "quet.json")),
+              str([left(n) for n in ("20261222-0800", "20261219-0800", "20261220-0800")]))
+        check("dọn lượt cũ: lượt vừa quét, lượt mới hơn, lượt quét dở, lượt đã đổi tên và cặp không có trong lượt này còn đủ tệp",
+              all(left(n) == full for n in ("20261223-0800", "20261224-0800", "20261221-0800", "lượt muốn giữ")) and left("20261222-0800", "GBPUSD") == full)
+        real_remove, said = os.remove, []
+
+        def locked(path):
+            raise PermissionError("tệp đang mở")
+        os.remove = locked
+        try:
+            stuck = tidy_old_scans(now_dir, ["GBPUSD"], 1, said.append)
+        finally:
+            os.remove = real_remove
+        check("dọn lượt cũ: tệp đang bị chương trình khác mở thì báo và để lượt sau, không làm sập lượt quét",
+              stuck == 0 and left("20261222-0800", "GBPUSD") == full and len(said) == 1 and "chưa xóa được" in said[0], str(said))
+        os.remove(os.path.join(tmp, "20261222-0800", "GBPUSD", "ke-hoach.json"))
+        tidy_old_scans(now_dir, ["GBPUSD"], 1, lambda *_: None)
+        check("dọn lượt cũ: thư mục cặp không còn tệp nào thì xóa luôn", left("20261222-0800", "GBPUSD") is None and left("20261219-0800", "GBPUSD") is not None)
+
     fx_dir = os.path.join(HERE, "..", "evals", "usdjpy-fx-profile-real-data", "files")
     if os.path.isdir(fx_dir):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1472,6 +1586,40 @@ def selftest() -> int:
             check("quét lại mà cặp lỗi dữ liệu: ke-hoach.json của lượt trước bị xóa, tệp khác trong thư mục giữ nguyên",
                   re_[0]["stage"] == "ERROR" and not os.path.isfile(os.path.join(tmp, "loi", "USDJPY", "ke-hoach.json"))
                   and os.path.isfile(os.path.join(tmp, "loi", "USDJPY", "ghi-chu.txt")) and os.path.isfile(kh), re_[0]["reason"])
+            # chạy main() thật ba lượt liên tiếp, chỉ thay hàm tải bằng nến đã lưu (v1.12.3)
+            net = {"ok": True}
+
+            def fake_fetch(pair, out_dir, timeout=300):
+                if net["ok"]:
+                    os.makedirs(os.path.join(out_dir, pair), exist_ok=True)
+                    for frame in ("m15", "h1", "h4"):
+                        shutil.copy(os.path.join(fx_dir, f"usdjpy_{frame}_2026-12-17.csv"), os.path.join(out_dir, pair, f"{frame}.csv"))
+                return net["ok"], "" if net["ok"] else "mất mạng"
+            real_fetch, globals()["fetch_pair"] = fetch_pair, fake_fetch
+
+            def turn(name, *extra):
+                err = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                    rc_ = main(["--pairs", "USDJPY", "--out-dir", os.path.join(tmp, "luot", name), *extra])
+                return rc_, err.getvalue()
+
+            def has(name):
+                return sorted(os.listdir(os.path.join(tmp, "luot", name, "USDJPY")))
+            try:
+                turn("20261217-1000")
+                turn("20261217-1000", "--no-fetch", "--spread-pips", "1.5")       # quét lại cùng thư mục bằng spread thật: vẫn nhớ nến do script tải
+                before = has("20261217-1000")
+                _rc, told = turn("20261217-1100")
+                after, newest = has("20261217-1000"), has("20261217-1100")
+                net["ok"] = False
+                rc_off, _t = turn("20261217-1200")
+            finally:
+                globals()["fetch_pair"] = real_fetch
+            check("hai lượt quét liên tiếp: lượt mới đủ tệp, lượt trước chỉ còn kế hoạch và bảng tóm tắt, và có một câu báo đã dọn",
+                  before == newest == ["a.json", "bao-cao.txt", "h1.csv", "h4.csv", "ke-hoach.json", "m15.csv"] and after == ["ke-hoach.json"]
+                  and all(os.path.isfile(os.path.join(tmp, "luot", "20261217-1000", x)) for x in ("quet.md", "quet.json")) and "Dọn lượt quét cũ" in told,
+                  f"{before} {after} {newest} {told[-200:]}")
+            check("lượt quét hỏng vì mất mạng: không dọn gì, dữ liệu lượt trước còn nguyên", rc_off == 1 and has("20261217-1100") == newest)
             if importlib.util.find_spec("matplotlib"):
                 cwd0 = os.getcwd()
                 os.chdir(tmp)                                   # hình vào nhận định/<MÃ>/ của thư mục làm việc: không để bẩn thư mục đang đứng
@@ -1701,6 +1849,8 @@ def main(argv=None) -> int:
     ap.add_argument("--plan-only", action="store_true", help="chỉ vẽ hình kế hoạch, bỏ ba hình còn lại (tự bật --render)")
     ap.add_argument("--keep", type=int, default=None, help="số bộ hình mới nhất giữ lại cho mỗi cặp ở nhận định/<MÃ>/ khi vẽ (mặc định 1: hình lần "
                                                            "quét trước của cặp được thay; 0 là không dọn)")
+    ap.add_argument("--keep-scans", type=int, default=KEEP_SCANS, help="số lượt quét mới nhất còn giữ nến và kết quả chi tiết của mỗi cặp (mặc định 1: "
+                                                                       "các lượt cũ hơn cạnh --out-dir chỉ còn tóm tắt và kế hoạch; 0 là không dọn)")
     ap.add_argument("--json", action="store_true", help="in kết quả JSON thay vì báo cáo văn bản")
     a = ap.parse_args(argv)
     try:
@@ -1710,8 +1860,8 @@ def main(argv=None) -> int:
             raise ValueError("--risk phải dương")
         if a.spread_pips is not None and a.spread_pips < 0:
             raise ValueError("--spread-pips không được âm")
-        if a.keep is not None and a.keep < 0:
-            raise ValueError("--keep không được âm")
+        if (a.keep is not None and a.keep < 0) or a.keep_scans < 0:
+            raise ValueError("--keep và --keep-scans không được âm")
     except ValueError as exc:
         print("Lỗi:", exc)
         return 2
@@ -1720,6 +1870,7 @@ def main(argv=None) -> int:
                                   log=lambda *x: print(*x, file=sys.stderr), risk=a.risk)
     print(json.dumps({"version": VERSION, "meta": meta, "rows": rows}, ensure_ascii=False, indent=1, default=str) if a.json else report)
     print(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: quet.md, quet.json và thư mục từng cặp (a.json, bao-cao.txt, CSV).", file=sys.stderr)
+    tidy_old_scans(a.out_dir, [r["pair"] for r in rows if r["stage"] != "ERROR"], a.keep_scans, log=lambda *x: print(*x, file=sys.stderr))
     return 0 if any(r["stage"] != "ERROR" for r in rows) else 1
 
 

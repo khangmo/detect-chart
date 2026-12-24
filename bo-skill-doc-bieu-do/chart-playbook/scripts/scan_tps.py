@@ -33,6 +33,8 @@ Mã thoát: 0 xong · 1 selftest lỗi hoặc không phân tích được cặp 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -48,7 +50,7 @@ import chart_calc as c  # noqa: E402
 import scan_fx as sf  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.12.2"
+VERSION = "1.12.3"
 
 STAGE_ORDER = {"READY": 0, "NEAR": 1, "WATCH": 2, "BLOCKED": 3, "PASSED": 4, "OUT": 5, "ERROR": 6}
 STAGE_VI = {"READY": "CÓ TPS · CÓ KẾ HOẠCH", "NEAR": "TPS SẮP KÍCH HOẠT", "WATCH": "THEO DÕI",
@@ -532,6 +534,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     spread_text = ", ".join("2 pip mặc định" if s is None else f"{s:g} pip" for s in sp_used) + " khứ hồi"
     meta = {"data_until": times[-1] if times else "?", "tz": f"UTC{tz:+g}", "market": market, "stale": stale, "spread_text": spread_text,
             "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M"), "min_stop_atr": min_stop_atr,
+            "downloaded": sorted(sf.downloaded_pairs(out_dir) | {p for p, (ok, _msg) in fetch_msgs.items() if ok}),
             "history": history_stats(frames_by_pair, P) if history else None}
     rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"])))
     if render:
@@ -721,6 +724,22 @@ def selftest() -> int:
             print("BỎ QUA: không có matplotlib nên không kiểm phần vẽ hình.")
         with open(os.path.join(tmp, "scan", "tps.json"), encoding="utf-8") as fh:
             check("tps.json đọc lại được và ghi tham số đã dùng", json.load(fh)["params"]["min_touches"] == 3)
+        # chạy main() thật hai lượt liên tiếp, chỉ thay hàm tải bằng nến mẫu: lượt cũ rút về tóm tắt (v1.12.3)
+        def fake_fetch(pair, out_dir, timeout=300):
+            shutil.copytree(pdir, os.path.join(out_dir, pair), dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.json", "*.txt"))
+            return True, ""
+        real_fetch, sf.fetch_pair = sf.fetch_pair, fake_fetch
+        try:
+            for name in ("20261103-1500", "20261103-1515"):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    main(["--pairs", "EURJPY", "--no-history", "--out-dir", os.path.join(tmp, "luot", name)])
+        finally:
+            sf.fetch_pair = real_fetch
+        old_, new_ = (sorted(os.listdir(os.path.join(tmp, "luot", n, "EURJPY"))) if os.path.isdir(os.path.join(tmp, "luot", n, "EURJPY")) else []
+                      for n in ("20261103-1500", "20261103-1515"))
+        check("hai lượt quét TPS liên tiếp: lượt mới đủ nến và kết quả, lượt trước không còn nến hay kết quả chi tiết, vẫn còn tps.md và tps.json",
+              {"m15.csv", "h1.csv", "h4.csv", "a.json", "bao-cao.txt"} <= set(new_) and not set(old_) - {"tps-ke-hoach.json"}
+              and all(os.path.isfile(os.path.join(tmp, "luot", "20261103-1500", x)) for x in ("tps.md", "tps.json")), f"{old_} {new_}")
         for name in ("loi", "lech"):                                       # quét lại vào thư mục đã có kế hoạch cũ; khung 4h cũ (v1.12.2)
             shutil.copytree(pdir, os.path.join(tmp, name, "EURJPY"))
         os.remove(os.path.join(tmp, "loi", "EURJPY", "m15.csv"))
@@ -766,6 +785,8 @@ def main(argv=None) -> int:
     ap.add_argument("--render", action="store_true", help="vẽ hình kế hoạch TPS cho cặp CÓ TPS, SẮP KÍCH HOẠT và THEO DÕI có kế hoạch (cần matplotlib), lưu vào nhận định/<MÃ>/")
     ap.add_argument("--full", action="store_true", help="với --render: cặp CÓ TPS vẽ thêm ba hình khung của bộ skill (1h, 15m, 4h)")
     ap.add_argument("--keep", type=int, default=None, help="số bộ hình mới nhất giữ lại cho mỗi cặp ở nhận định/<MÃ>/ (mặc định 1; 0 là không dọn)")
+    ap.add_argument("--keep-scans", type=int, default=sf.KEEP_SCANS, help="số lượt quét mới nhất còn giữ nến và kết quả chi tiết của mỗi cặp (mặc định 1: các lượt "
+                                                                          "cũ hơn cạnh --out-dir chỉ còn tóm tắt và kế hoạch; 0 là không dọn)")
     ap.add_argument("--no-history", action="store_true", help="bỏ phần đếm số lần TPS trong dữ liệu đã tải (mặc định có, vài giây)")
     ap.add_argument("--json", action="store_true", help="in kết quả JSON thay vì báo cáo văn bản")
     a = ap.parse_args(argv)
@@ -774,8 +795,8 @@ def main(argv=None) -> int:
         spread_map = sf.parse_spread_map(a.spread_map)
         params = tps.parse_params(a.params)
         tps.merged_params(params)
-        if (a.spread_pips is not None and a.spread_pips < 0) or (a.keep is not None and a.keep < 0) or a.min_stop_atr < 0:
-            raise ValueError("--spread-pips, --keep và --min-stop-atr không được âm")
+        if (a.spread_pips is not None and a.spread_pips < 0) or (a.keep is not None and a.keep < 0) or a.min_stop_atr < 0 or a.keep_scans < 0:
+            raise ValueError("--spread-pips, --keep, --keep-scans và --min-stop-atr không được âm")
     except ValueError as exc:
         print("Lỗi:", exc)
         return 2
@@ -784,6 +805,7 @@ def main(argv=None) -> int:
                                   history=not a.no_history, log=lambda *x: print(*x, file=sys.stderr))
     print(json.dumps({"version": VERSION, "meta": meta, "rows": rows}, ensure_ascii=False, indent=1, default=str) if a.json else report)
     print(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: tps.md, tps.json và thư mục từng cặp (a.json, bao-cao.txt, CSV).", file=sys.stderr)
+    sf.tidy_old_scans(a.out_dir, [r["pair"] for r in rows if r["stage"] != "ERROR"], a.keep_scans, log=lambda *x: print(*x, file=sys.stderr))
     return 0 if any(r["stage"] != "ERROR" for r in rows) else 1
 
 

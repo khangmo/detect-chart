@@ -3,7 +3,7 @@ name: chart-playbook
 description: "Quy trình đọc biểu đồ giá crypto, ngoại hối (FX) và vàng XAUUSD từ trên xuống theo Dow + EMA 34/89 + Fibonacci + phân kỳ MACD + kế hoạch vốn (từ tài liệu 'Jesse Livermore Fibo', 2018). Dùng bất cứ khi nào người dùng nhờ đọc hoặc phân tích biểu đồ, nến OHLCV, xác định xu hướng, tìm điểm và thời điểm vào lệnh, dừng lỗ, chốt lời, lập kế hoạch, tính lot, kiểm tra một ý tưởng trade, hoặc hỏi 'nên mua/bán chưa', 'vàng giờ thế nào', kể cả khi họ không nhắc tên hệ thống. Điều phối các skill chart-*. Nhận định đầy đủ kèm hình (nến, EMA, mũi tên kịch bản). Khung nến: crypto 1d + 4h (vào 1h hoặc 4h), FX 4h + 1h (vào 15m hoặc 1h), XAUUSD 1d + 4h (vào 1h). Không đặt lệnh, không bảo đảm lợi nhuận, không bao phủ mẫu nến. EN: top-down chart reading for crypto, FX and gold (Dow, EMA 34/89, Fibonacci, MACD divergence, risk plan); use for any chart-analysis or trade-planning request."
 compatibility: "Không cần công cụ riêng. Đầu vào: dữ liệu nến OHLCV hoặc ảnh biểu đồ có EMA. Tùy chọn: Python 3 để chạy scripts/chart_calc.py (lệnh analyze chạy trọn quy trình), scripts/fetch_klines.py (nến crypto công khai của Binance, chỉ đọc), scripts/fetch_fx.py (nến FX 15m, 1h, 4h công khai của Yahoo Finance, chỉ đọc; nến 15m chỉ có 60 ngày gần nhất), scripts/fetch_gold.py và scripts/analyze_gold.py (vàng XAUUSD từ giá chỉ số XAUUSDT công khai của Binance, chỉ đọc) và scripts/render_chart.py (vẽ hình minh họa, cần thêm thư viện matplotlib)."
 metadata:
-  version: "1.12.2"
+  version: "1.12.3"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf (76 trang, chat lớp học Telegram 05-06/2018)"
 ---

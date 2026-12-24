@@ -1,6 +1,6 @@
 # Build Skill Detect Chart — Bộ skill đọc biểu đồ (`chart-*`)
 
-> **Phiên bản bộ skill:** `v1.12.2` (cập nhật 24/12/2026)  
+> **Phiên bản bộ skill:** `v1.12.3` (cập nhật 24/12/2026)  
 > Bộ **13 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto**, **ngoại hối (FX)** và (từ v1.11) **vàng XAUUSD** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả, kế hoạch quản lý vốn cố định, và (từ v1.10) mẫu **TPS (Thùng Phá Sảnh)** do người dùng đặt tên.
 
 Nội dung được tóm lược bằng lời riêng từ tài liệu *Jesse Livermore Fibo* (76 trang, khóa học Telegram tháng 5–6/2018), có gắn nhãn nguồn rõ ràng để phân biệt quy tắc gốc và phần bổ sung.
@@ -139,6 +139,6 @@ Theo báo cáo [backtest/BAO-CAO.md](backtest/BAO-CAO.md) (chạy trên nến đ
 
 ## Tài liệu tham khảo thêm
 
-- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.12.2`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
+- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.12.3`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
 - Chỉ dẫn gọn cho AI agent: [bo-skill-doc-bieu-do/AGENTS.md](bo-skill-doc-bieu-do/AGENTS.md)
 - Báo cáo kiểm thử quá khứ: [backtest/BAO-CAO.md](backtest/BAO-CAO.md)

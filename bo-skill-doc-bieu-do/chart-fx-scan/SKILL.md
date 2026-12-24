@@ -2,7 +2,7 @@
 name: chart-fx-scan
 description: "Rà soát danh sách của người dùng gồm 24 cặp FOREX (8 tiền chính USD, EUR, GBP, JPY, AUD, NZD, CAD, CHF) và vàng XAUUSD để tìm cơ hội vào lệnh: tải nến công khai, chạy bộ skill chart-* cho từng mã (cặp tiền: xu hướng 4h + 1h, vào 15m; vàng: 1d + 4h, vào 1h; chỉ nến đã đóng), xếp loại CÓ KẾ HOẠCH, SẮP KÍCH HOẠT, THEO DÕI, KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC, ĐỨNG NGOÀI, vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên) và nhận định đầy đủ cho mã có thể vào lệnh, kể cả phải chờ. Dùng khi người dùng nói 'rà soát forex', 'quét các cặp forex', 'scan forex', 'hôm nay forex có kèo nào', 'cặp nào vào lệnh được', 'tìm cơ hội vào lệnh trên các cặp', 'vẽ biểu đồ điểm vào cho các cặp', kể cả khi không nêu danh sách. Không dùng cho một mã riêng lẻ, kể cả chỉ vàng (dùng chart-playbook), hay crypto. Không đặt lệnh, không bảo đảm lợi nhuận. EN: scan the user's 24 FX pairs and gold for entries."
 metadata:
-  version: "1.12.2"
+  version: "1.12.3"
   language: "vi, kèm tóm tắt EN"
   source: "Bộ skill chart-*; danh sách 24 cặp do người dùng cung cấp ngày 2026-12-21, thêm vàng XAUUSD ngày 2026-12-23; không có trang nguồn trong tài liệu gốc (chỉ dạy crypto)"
 ---
@@ -44,10 +44,12 @@ Hồ sơ FX của bộ skill được hiệu chỉnh trên 9 cặp: EUR/USD, GBP
 2. **Quét.** Tạo một thư mục mới cho lượt quét (ví dụ `quet-forex/20261221-1400`) rồi chạy từ **thư mục làm việc của người dùng** (không phải thư mục skills, để kết quả và `nhận định/<MÃ>/` nằm trong thư mục làm việc). `THU_MUC_SKILLS` dưới đây là thư mục skills của agent (Claude Code: `.claude/skills` trong thư mục người dùng, tức `%USERPROFILE%\.claude\skills` trên Windows và `~/.claude/skills` trên Mac, Linux); nếu shell không tự đổi `~` hay biến môi trường thì viết đường dẫn đầy đủ. Python 3 với thư viện chuẩn là đủ; muốn có hình thì dùng Python có matplotlib và thêm `--render` (hình kế hoạch và ba hình khung) hoặc `--plan-only` (chỉ hình kế hoạch; cặp THEO DÕI luôn chỉ có hình kế hoạch):
 
    ```
-   python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_fx.py --out-dir quet-forex/20261221-1400 --tz 7 [--risk 50] [--spread-pips 2] [--spread-map GBPNZD=4,EURNZD=4,XAUUSD=3] [--render | --plan-only] [--keep N]
+   python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_fx.py --out-dir quet-forex/20261221-1400 --tz 7 [--risk 50] [--spread-pips 2] [--spread-map GBPNZD=4,EURNZD=4,XAUUSD=3] [--render | --plan-only] [--keep N] [--keep-scans N]
    ```
 
    Script tải nến của từng cặp bằng `chart-playbook/scripts/fetch_fx.py` (chỉ GET công khai tới Yahoo Finance: mã cặp, khung và khoảng thời gian, không có thông tin người dùng) và của vàng bằng `fetch_gold.py` (GET công khai tới Binance), chạy `analyze` cho từng cặp và in bảng; lần thử thật ngày 21/12/2026 mất chừng nửa phút cho 24 cặp (kể cả vẽ hình ba cặp), mạng chậm thì lâu hơn. Ghi `quet.md`, `quet.json` và, trong thư mục từng cặp, nến (CSV), `a.json` (kết quả `analyze --json`) và `bao-cao.txt` (báo cáo đầy đủ của cặp), cùng `ke-hoach.json` (kế hoạch để vẽ) với cặp có thể vào lệnh. Cặp nào tải hoặc phân tích lỗi thì nằm ở nhóm LỖI DỮ LIỆU và các cặp khác vẫn chạy; Yahoo chặn hoặc giới hạn tần suất thì nhờ người dùng xuất CSV nến 15m, 1h, 4h (vàng: 1h, 4h, 1d) từ nền tảng của họ rồi chạy lại với `--no-fetch`.
+
+   **Tự dọn lượt cũ (1.12.3).** Quét xong, mỗi cặp chỉ còn nến và kết quả chi tiết ở lượt mới nhất; các lượt cũ hơn trong cùng thư mục cha rút về `quet.md`, `quet.json` và `ke-hoach.json`. Vì vậy luôn đặt tên lượt quét theo dạng `YYYYMMDD-HHMM`: thư mục tên khác thì không dọn và không bị dọn. Cặp lỗi thì giữ dữ liệu lượt trước; nến người dùng tự chép vào và tệp riêng của họ được giữ. Họ muốn giữ đủ một lượt thì đổi tên thư mục đó, hoặc quét với `--keep-scans N` (0 là không dọn).
 3. **Đọc bảng** (đúng như script in, không tự xếp lại):
 
    | Nhóm | Nghĩa | Việc làm |

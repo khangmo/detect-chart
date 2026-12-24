@@ -3,8 +3,9 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.12.2"
+version: "1.12.3"
 language: "vi"
+changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_2: "sửa lỗi sau rà soát mã: tên mã có đuôi sàn (EURUSDm) dùng hồ sơ fx; bảng quét nhắc C2 hồi sâu và phân kỳ ngược hướng ở khung 4h; báo khi các khung lệch thời điểm; kiểm vốn và mức lỗ; CSV hỏng, trùng dòng; kế hoạch cũ còn sót; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_1: "gỡ nguồn giá Capital.com (thêm ở 1.12.0) theo yêu cầu của người dùng; XAUUSD dùng chỉ số Binance như 1.11.1; bảng quét ghi đúng nguồn khi vàng đọc từ CSV khác; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_0: "thêm nguồn giá Capital.com (đã gỡ ở 1.12.1)"
@@ -315,6 +316,7 @@ illustration:
   intraday_ticks: {value: "khung nhỏ hơn 1 giờ (M15, M30) đánh dấu trục thời gian theo giờ (HH:MM, kèm ngày ở mốc 00:00); khung nhỏ hơn 1 ngày ghi ngày kèm giờ trong thẻ chú thích", src: "ADD"}
   entry_on_primary_filename: {value: "hình vào lệnh ngay trên khung chính đặt tên MÃ_THỜIĐIỂM_KHUNG_vao-lenh.png để không đè lên hình khung chính", src: "ADD"}
   output_folder: {value: "nhận định/<MÃ>/ trong thư mục làm việc khi không truyền --out", src: "ADD; người dùng yêu cầu 18/12/2026"}
+  output_keep_scans: {value: 1, src: "ADD; người dùng chốt ngày 24/12/2026; mỗi cặp chỉ giữ nến và kết quả chi tiết ở lượt quét mới nhất, lượt cũ hơn trong cùng thư mục cha còn quet.*, tps.*, ke-hoach.json, tps-ke-hoach.json; --keep-scans N đổi số, 0 là không dọn; không xóa nến người dùng tự chép vào hay tệp khác"}
   output_keep_sets: {value: 1, src: "ADD; người dùng chốt 'Giữ 1 bộ' ngày 22/12/2026; khi lưu vào thư mục mặc định (không truyền --out) mỗi mã chỉ giữ bộ hình mới nhất (một bộ là mọi hình cùng mã và cùng mốc nến), --keep N đổi số, 0 là không dọn; chỉ xóa tệp có đúng mẫu tên do render_chart.py đặt và không bao giờ xóa bộ vừa vẽ"}
   no_volume_note: {value: "dữ liệu không có khối lượng (ví dụ FX) thì ô khối lượng ghi chú thay vì vẽ cột", src: "ADD"}
   non_default_param_note: {value: "chân hình ghi hồ sơ fx (màu xám) khi asset_class.profile là fx, và dòng 'Tham số ghi đè' (màu cảnh báo) khi người chạy ghi đè tham số bằng --flat-atr, --flat-pct hoặc --cap-pct; kết quả analyze cũ chưa có asset_class thì vẫn ghi khi params.flat_pct khác 1", src: "ADD"}
