@@ -2,7 +2,7 @@
 name: chart-risk-plan
 description: "Kế hoạch vốn và kỷ luật giao dịch: mức lỗ cố định mỗi lệnh, công thức khối lượng theo khoảng cách dừng lỗ, RR tối thiểu 1:1 (ưu tiên 1:2), kỳ vọng mỗi lệnh và tỷ lệ thắng hòa vốn, chốt 50% rồi dời dừng lỗ về hòa vốn, hạn mức ngày/tháng, nghỉ sau 3 lần dính dừng lỗ, không bình quân giá xuống, nhật ký và quy trình kiểm chứng 6 tháng. Dùng mỗi khi người dùng chuẩn bị vào lệnh, hỏi 'vào bao nhiêu', 'all-in được không', 'cắt lỗ thế nào', 'dừng lỗ xa quá', 'DCA có nên không', 'đặt TP thế nào', hoặc muốn đánh giá một hệ thống giao dịch. EN: position sizing, fixed risk per trade, limits, journaling and validation."
 metadata:
-  version: "1.11.0"
+  version: "1.12.2"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 4 và 7 (tr.35-37, 51-65, 73-76)"
 ---
@@ -45,7 +45,7 @@ khối_lượng ≤ 10% vốn / lệnh (trần mặc định, hồ sơ crypto)  
 **Vàng XAUUSD: tính lot và lot tối thiểu** [ADD]. 1 lot = 100 oz, tối thiểu và bước 0.01 lot = 1 oz (quy ước phổ biến; kiểm lại với sàn). `số lot = mức_lỗ / (|vào − dừng_lỗ| + phí) / 100`, làm tròn **xuống** 0.01. Ví dụ mức lỗ 50 USD, vào 3600, dừng lỗ 3565 (35 USD), phí 0.36: 50 / 35.36 / 100 = 0.014 → 0.01 lot, mất 35.36. Cùng mức lỗ đó mà dừng lỗ cách 126 USD thì ra 0.004 lot, dưới mức tối thiểu: **không vào được**, vì 0.01 lot mất khoảng 126 USD, gấp 2.5 lần mức đã định. Khi đó bỏ kèo hoặc chờ nhịp có dừng lỗ gần hơn một cách có lý do cấu trúc; **không** làm tròn lot lên, **không** kéo dừng lỗ lại gần cho vừa (dừng lỗ dưới 1 ATR khung chính dễ bị quét). `analyze` in số lot khi có `--risk` (và `--entry`, `--stop`); `analyze_gold.py` tính cho mọi dừng lỗ của kế hoạch.
 
 - Ví dụ của tài liệu: vốn 10.000$, mỗi lệnh chuẩn 1.000$ (10% vốn), thắng +100$, thua −50$. Dừng lỗ cách điểm vào 10% thì vào 500$ thay vì 1.000$ để vẫn chỉ mất 50$ [DOC tr.57–59]. Mức lỗ 50$ trên 10.000$ là **0.5% vốn** (do người soạn quy đổi) [ADD].
-- Nếu người dùng chưa cho mức lỗ, hỏi; chỉ khi bắt buộc mới dùng 0.5% làm ví dụ và nói rõ đó là ví dụ.
+- Nếu người dùng chưa cho mức lỗ, hỏi; chỉ khi bắt buộc mới dùng 0.5% làm ví dụ và nói rõ đó là ví dụ. Script từ chối mức lỗ không nhỏ hơn vốn (thường do nhập ngược hai số) và nhắc khi mức lỗ vượt 2% vốn [ADD]: nhắc lại điều đó cho người dùng, không tự hạ số của họ.
 - **Đo lỗ theo đồng tiền dùng để tính vốn.** Ví dụ tr.35: tính vốn bằng USD thì cắt khi USD hụt 3%, dù cặp ALT/BTC mới lỗ 1% [DOC tr.35].
 - Tài khoản càng lớn thì % mỗi lệnh càng nhỏ: 25% của 1k khác 25% của 10k [DOC tr.39].
 - **Không all-in.** Tài liệu có một câu khuyên all-in khi "thấy kèo sáng" (tr.39), mâu thuẫn với kế hoạch vốn ở tr.57–59; bộ skill theo kế hoạch vốn. Phép thử nhanh: lệnh dùng X% vốn với dừng lỗ cách s% làm mất X × s% vốn khi dính dừng lỗ. All-in (100% vốn) với dừng lỗ 8% là mất 8% vốn trong một lệnh, gấp 16 lần mức 0.5% của ví dụ [ADD]. Vốn 2.000$ và mức lỗ 0.5% (10$) với dừng lỗ 8% và phí 0.2% khứ hồi cho khối lượng ≈122$, nằm dưới trần 10% vốn (200$).

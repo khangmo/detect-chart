@@ -159,6 +159,11 @@ def trim_bars(frame: str, bars, limit: int):
     return bars[-limit:] if limit > 0 and frame not in ("h4", "d1") else bars
 
 
+def complete_before(rows, step: int, cut_ts: int | None):
+    """Với --until: chỉ giữ nến ĐÃ ĐÓNG trước mốc (nến đang chạy tại mốc đó mang giá sau mốc, tức hậu kiến)."""
+    return rows if cut_ts is None else [r for r in rows if r[0] + step <= cut_ts]
+
+
 def write_csv(path: str, bars, length: timedelta, now: datetime, dec: int, source: str | None = None) -> None:
     """source (fetch_gold.py dùng): thêm cột source để analyze và hình ghi đúng nguồn giá; bỏ trống thì tệp như cũ."""
     with open(path, "w", newline="", encoding="utf-8") as fh:
@@ -291,19 +296,53 @@ def selftest() -> int:
           (decimals_for("USDJPY"), decimals_for("EURJPY"), decimals_for("EURUSD"), decimals_for("GBPCHF")) == (3, 3, 5, 5))
     check("PAIR_RE: nhận 6 chữ hoa, từ chối mã khác", bool(PAIR_RE.match("GBPUSD")) and not PAIR_RE.match("GBP/USD")
           and not PAIR_RE.match("btcusdt1") and not PAIR_RE.match("EURUSD=X"))
+    # --until (v1.12.2), chạy cả main() với dữ liệu giả: giá nhảy từ 1.10 lên 1.25 ngay sau mốc, giá bây giờ là 1.25
+    import contextlib
+    import io
+    base = int(time.time()) // 3600 * 3600
+    mark = base - 300 * 3600 + 1800                                       # mốc nằm giữa một nến 1h: nến đó chưa đóng nên phải bị bỏ
+
+    def fake_chart(pair_, interval, days, now_ts_):
+        ts = [base - (900 - k) * 3600 for k in range(900)]
+        px = [1.10 if t + 3600 <= mark else 1.25 for t in ts]
+        return {"chart": {"error": None, "result": [{"timestamp": ts, "indicators": {"quote": [{"open": px, "high": px, "low": px, "close": px}]},
+                                                     "meta": {"symbol": "EURUSD=X", "regularMarketPrice": 1.25, "exchangeTimezoneName": "Europe/London"}}]}}
+    real_chart, globals()["fetch_chart"] = fetch_chart, fake_chart
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            def go(*extra):
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    rc = main(["EURUSD", "--out-dir", td, "--frames", "h1,h4", *extra])
+                return rc, said.getvalue()
+            rc0, t0 = go("--until", "hôm qua")
+            check("--until sai dạng: báo lỗi gọn (mã 1), không sập và không ghi tệp nào", rc0 == 1 and "--until không đúng định dạng ISO" in t0 and not os.listdir(td), t0)
+            rc1, t1 = go("--until", datetime.fromtimestamp(mark, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+            got = {}
+            for name in ("h1", "h4"):
+                with open(os.path.join(td, name + ".csv"), encoding="utf-8") as fh:
+                    got[name] = [ln.split(",") for ln in fh.read().strip().split("\n")[1:]]
+            check("--until: không có nến đang chạy tại mốc, không giá nào sau mốc lọt vào CSV 1h và 4h, không in giá hiện tại",
+                  rc1 == 0 and int(got["h1"][-1][0]) // 1000 + 3600 <= mark and got["h1"][-1][6] == "1" and all(float(x[4]) == 1.10 for v in got.values() for x in v)
+                  and "1.25" not in t1 and "giá hiện tại" not in t1 and "dựng lại thời điểm" in t1, t1)
+            rc2, t2 = go()
+            check("không có --until thì vẫn in giá hiện tại như cũ", rc2 == 0 and "giá hiện tại 1.25" in t2, t2)
+    finally:
+        globals()["fetch_chart"] = real_chart
     print("\nResult:", "ALL PASSED" if fails == 0 else f"{fails} FAILED")
     return 0 if fails == 0 else 1
 
 
 # ---------------------------------------------------------------- dòng lệnh
 
-def main() -> int:
+def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
-    if len(sys.argv) == 2 and sys.argv[1] == "selftest":
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ["selftest"]:
         return selftest()
     ap = argparse.ArgumentParser(description="Tải nến FX công khai (chỉ đọc) và dựng 15m, 1h, 4h (1d tùy chọn).")
     ap.add_argument("pair", help="ví dụ USDJPY, EURUSD, GBPUSD (hoặc selftest)")
@@ -314,7 +353,7 @@ def main() -> int:
     ap.add_argument("--until", help="chỉ dùng dữ liệu đến thời điểm này (ISO, UTC); mặc định là hiện tại")
     ap.add_argument("--limit", type=int, default=600, help="giữ bấy nhiêu nến cuối cho m15 và h1 (0 = giữ hết); h4 và d1 luôn giữ toàn bộ")
     ap.add_argument("--decimals", type=int, help="số chữ số thập phân khi ghi giá (mặc định theo cặp)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     pair = a.pair.upper()
     if pair in ("XAUUSD", "XAUUSDT"):
         print("Vàng không có trên Yahoo (XAUUSD=X trả 404): chạy fetch_gold.py (chỉ tải) hoặc analyze_gold.py (tải và phân tích).")
@@ -331,11 +370,16 @@ def main() -> int:
         print(f"--days phải từ 30 đến {MAX_DAYS}.")
         return 1
     real_now = int(time.time())
-    now_ts = real_now
+    cut = None
     if a.until:
-        d = datetime.fromisoformat(a.until.replace("Z", "+00:00"))
+        try:
+            d = datetime.fromisoformat(a.until.replace("Z", "+00:00"))
+        except ValueError:
+            print(f"Lỗi: --until không đúng định dạng ISO (ví dụ 2026-12-10T00:00:00Z): {a.until}")
+            return 1
         d = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
-        now_ts = min(int(d.timestamp()), real_now)
+        cut = min(int(d.timestamp()), real_now)
+    now_ts = real_now if cut is None else cut
     now = datetime.fromtimestamp(now_ts, timezone.utc)
     need_m15 = "m15" in frames
     need_h1 = any(f in frames for f in ("h1", "h4", "d1"))
@@ -350,7 +394,7 @@ def main() -> int:
     try:
         if need_h1:
             rows_h1, meta = hourly_rows(fetch_hourly(pair, a.days, real_now))
-            rows_h1 = [r for r in rows_h1 if r[0] < now_ts]
+            rows_h1 = [r for r in complete_before(rows_h1, 3600, cut) if r[0] < now_ts]
             if len(rows_h1) < 200:
                 print(f"Quá ít nến 1h ({len(rows_h1)}); mã có thể không có trên Yahoo hoặc khoảng thời gian quá ngắn.")
                 return 1
@@ -360,7 +404,7 @@ def main() -> int:
         if need_m15:
             rows_15, meta15 = bar_rows(fetch_chart(pair, "15m", MAX_DAYS_15M, real_now), 900)
             meta = meta or meta15
-            rows_15 = [r for r in rows_15 if r[0] < now_ts]
+            rows_15 = [r for r in complete_before(rows_15, 900, cut) if r[0] < now_ts]
             if len(rows_15) < 200:
                 print(f"Quá ít nến 15m ({len(rows_15)}); mã có thể không có trên Yahoo hoặc khoảng thời gian quá ngắn.")
                 return 1
@@ -369,7 +413,9 @@ def main() -> int:
         print("Lỗi:", exc)
         return 1
     os.makedirs(a.out_dir, exist_ok=True)
-    print(f"{pair} (Yahoo {meta.get('symbol')}, múi giờ sàn {meta.get('exchangeTimezoneName')}): giá hiện tại {meta.get('regularMarketPrice')}")
+    price = (f"giá hiện tại {meta.get('regularMarketPrice')}" if cut is None else     # dựng lại quá khứ: in giá bây giờ là lộ hậu kiến
+             f"dựng lại thời điểm {fmt(now)} UTC, chỉ dùng nến đã đóng trước đó")
+    print(f"{pair} (Yahoo {meta.get('symbol')}, múi giờ sàn {meta.get('exchangeTimezoneName')}): {price}")
     unclosed = []
     for f in frames:
         bars = data[f]

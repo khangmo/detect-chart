@@ -17,7 +17,7 @@ python scripts/render_chart.py auto --analysis a.json --dir du_lieu --headline "
 `--dir` tự chọn tệp theo bộ khung của hồ sơ (FX: `h1.csv` chính, `m15.csv` vào lệnh, `h4.csv` bối cảnh), nên không thể nhầm vai trò giữa crypto và FX; thêm `--entry-on-primary` để vào lệnh ngay trên 1h (dùng 1h làm khung vào lệnh). Truyền từng tệp cũng được: `analyze --primary du_lieu/h1.csv --entry-frame du_lieu/m15.csv --context du_lieu/h4.csv ...`. Nến 15m của Yahoo chỉ có 60 ngày gần nhất (mục 5).
 
 - FX bán khống được như mua (bán cặp tiền), nên dùng `--market margin`; chỉ dùng `spot` khi người dùng nói rõ chỉ được mua.
-- `analyze` tự nhận **hồ sơ `fx`** khi tên mã là cặp tiền (USDJPY, EUR/USD, OANDA:GBPUSD). Ép bằng `--asset-class fx` hoặc `--asset-class crypto`. Hồ sơ đã dùng được in ở dòng thứ hai của báo cáo, nằm trong JSON (`asset_class`, `params`) và ghi ở chân mỗi hình. Dữ liệu không có khối lượng mà vẫn chạy hồ sơ crypto thì `analyze` có cờ gợi ý chạy lại với `--asset-class fx`.
+- `analyze` tự nhận **hồ sơ `fx`** khi tên mã là cặp tiền (USDJPY, EUR/USD, OANDA:GBPUSD, và từ 1.12.2 cả tên có đuôi của sàn như EURUSDm, EURUSD.r, EURUSD-ECN; EURUSDT, EURUSDC là crypto). Ép bằng `--asset-class fx` hoặc `--asset-class crypto`. Hồ sơ đã dùng được in ở dòng thứ hai của báo cáo, nằm trong JSON (`asset_class`, `params`) và ghi ở chân mỗi hình. Dữ liệu không có khối lượng mà vẫn chạy hồ sơ crypto thì `analyze` có cờ gợi ý chạy lại với `--asset-class fx`.
 - Dữ liệu từ broker hoặc TradingView thay vì Yahoo: xuất CSV (cột `time, open, high, low, close`, nên có `closed`) và truyền `--exchange "tên nguồn"` cho `render_chart.py` để hình không ghi sai nguồn.
 
 ## 2. Giống và khác crypto

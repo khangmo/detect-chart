@@ -11,6 +11,7 @@ d1.csv, h4.csv, h1.csv để `chart_calc.py analyze --dir THU_MUC` tự chọn �
     python fetch_klines.py BTCUSDT 4h --limit 600 --out btcusdt_h4.csv
     python fetch_klines.py BTCUSDT 1h --limit 600 --out btcusdt_h1.csv
     python fetch_klines.py BTCUSDT 4h --limit 600 --until 2026-12-15T04:00:00Z --out snapshot_h4.csv   # không dùng hậu kiến
+    python fetch_klines.py selftest                                        # kiểm tra không cần mạng
 
 Giới hạn và an toàn:
 - Chỉ gửi yêu cầu GET tới điểm cuối dữ liệu thị trường công khai của Binance (không khóa API, không tài khoản,
@@ -67,20 +68,23 @@ def fetch(symbol: str, interval: str, limit: int, until_ms: int | None):
     raise RuntimeError(f"không tải được dữ liệu ({last}); hãy nhờ người dùng xuất CSV") from last
 
 
-def main() -> int:
+def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ["selftest"]:
+        return selftest()
     ap = argparse.ArgumentParser(description="Tải nến công khai từ Binance (chỉ đọc) về CSV.")
-    ap.add_argument("symbol", help="ví dụ BTCUSDT")
+    ap.add_argument("symbol", help="ví dụ BTCUSDT (hoặc selftest)")
     ap.add_argument("interval", nargs="?", help="ví dụ 15m, 1h, 4h, 1d; bỏ trống khi dùng --out-dir (tải đủ bộ khung crypto 1d, 4h, 1h)")
     ap.add_argument("--limit", type=int, default=600, help="số nến, 1..1000 (mặc định 600)")
     ap.add_argument("--until", help="chỉ lấy nến đã đóng tới thời điểm này (ISO hoặc mili giây); mặc định là hiện tại")
     ap.add_argument("--out", help="tệp CSV đầu ra (một khung)")
     ap.add_argument("--out-dir", help="thư mục ghi d1.csv, h4.csv, h1.csv: bộ khung crypto (dùng thay cho khung và --out)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     symbol = a.symbol.upper()
     if not SYMBOL_RE.match(symbol):
         print("Mã không hợp lệ (chỉ chữ hoa và số).")
@@ -102,7 +106,11 @@ def main() -> int:
     if not 1 <= a.limit <= 1000:
         print("--limit phải từ 1 đến 1000.")
         return 1
-    until_ms = _parse_until(a.until) if a.until else None
+    try:
+        until_ms = _parse_until(a.until) if a.until else None
+    except (ValueError, OverflowError):
+        print(f"Lỗi: --until không đúng định dạng ISO (ví dụ 2026-12-15T04:00:00Z) hay mili giây: {a.until}")
+        return 1
     for iv, out in jobs:
         rc = download(symbol, iv, a.limit, until_ms, out)
         if rc:
@@ -133,6 +141,56 @@ def download(symbol: str, interval: str, limit: int, until_ms: int | None, out: 
     print(f"{symbol} {interval}: {len(rows)} nến, mở từ {first} đến {last_t} UTC; "
           f"{n_open} nến chưa đóng (chart_calc.py sẽ bỏ); đã ghi {out}")
     return 0
+
+
+def selftest() -> int:
+    """Kiểm tra không cần mạng: chạy main() thật, chỉ thay hàm tải bằng nến giả."""
+    import contextlib
+    import io
+    import tempfile
+    fails = 0
+
+    def check(name, cond, extra=""):
+        nonlocal fails
+        print(("OK   " if cond else "FAIL ") + name + ("" if cond else f"  [{extra}]"))
+        fails += 0 if cond else 1
+
+    def ms(*x):
+        return int(datetime(*x, tzinfo=timezone.utc).timestamp() * 1000)
+
+    four = ms(2026, 12, 15, 4)
+    check("_parse_until: ISO có Z, có múi giờ, không ghi múi giờ (UTC), mili giây và giây đều ra cùng một mốc",
+          {_parse_until(x) for x in ("2026-12-15T04:00:00Z", "2026-12-15T11:00:00+07:00", "2026-12-15T04:00:00", str(four), str(four // 1000))} == {four})
+
+    def fake(symbol, interval, limit, until_ms):                          # 10 nến, nến cuối đang chạy lúc 05:30 ngày 15/12/2026
+        step = {"1h": 3600000, "4h": 14400000, "1d": 86400000}[interval]
+        first = ms(2026, 12, 15, 5, 30) // step * step - 9 * step
+        return [[first + k * step, "100.0", "101.0", "99.0", "100.5", "7", first + (k + 1) * step - 1] for k in range(10)]
+
+    def go(*argv):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rc = main(list(argv))
+        return rc, said.getvalue()
+    real, globals()["fetch"] = fetch, fake
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "h4.csv")
+            rc, said = go("BTCUSDT", "4h", "--out", p, "--until", "hôm qua")
+            check("--until sai dạng: báo lỗi gọn (mã 1), không sập và không ghi tệp", rc == 1 and "--until không đúng định dạng" in said and not os.path.exists(p), said)
+            rc, said = go("BTCUSDT", "4h", "--out", p, "--until", "2026-12-15T04:00:00Z")
+            with open(p, encoding="utf-8") as fh:
+                rows = [ln.split(",") for ln in fh.read().strip().split("\n")]
+            check("--until 04:00: nến cuối là nến 00:00–04:00 đã đóng, nến đang chạy tại mốc bị bỏ",
+                  rc == 0 and rows[0] == ["time", "open", "high", "low", "close", "volume", "closed"] and int(rows[-1][0]) == ms(2026, 12, 15) and rows[-1][6] == "1", said)
+            rc, said = go("BTCUSDT", "--out-dir", os.path.join(td, "bo"), "--until", "2026-12-15T04:00:00Z")
+            check("--out-dir: ghi đủ d1.csv, h4.csv, h1.csv", rc == 0 and sorted(os.listdir(os.path.join(td, "bo"))) == ["d1.csv", "h1.csv", "h4.csv"], said)
+            check("mã, khung hoặc --limit không hợp lệ: báo lỗi (mã 1)",
+                  [go("BTC/USDT", "4h", "--out", p)[0], go("BTCUSDT", "7h", "--out", p)[0], go("BTCUSDT", "4h", "--out", p, "--limit", "0")[0]] == [1, 1, 1])
+    finally:
+        globals()["fetch"] = real
+    print("\nResult:", "ALL PASSED" if fails == 0 else f"{fails} FAILED")
+    return 0 if fails == 0 else 1
 
 
 if __name__ == "__main__":

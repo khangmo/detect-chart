@@ -27,6 +27,8 @@ Không đặt lệnh, không bảo đảm lợi nhuận. Mẫu này chưa có th
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
@@ -37,7 +39,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.12.1"
+VERSION = "1.12.2"
 
 # Mọi ngưỡng là [ADD]: suy từ ảnh ví dụ, CHƯA hiệu chỉnh trên dữ liệu; sửa bằng --params hoặc đối số params.
 PARAMS = {
@@ -109,6 +111,11 @@ def load_pair_frames(pair_dir):
             raise ValueError(f"thiếu {name} trong {pair_dir}")
         out.append(c.closed_only(c.load_ohlcv(p)))
     return out[0], out[1]
+
+
+def pair_lags(m15, h4, tz=0.0):
+    """Khung 15m hoặc 4h dừng sớm hơn khung kia (chart_calc.frame_lags); rỗng khi hai khung khớp thời điểm."""
+    return c.frame_lags([("entry", "M15", m15, c.bar_seconds(m15) or 900), ("context", "H4", h4, c.bar_seconds(h4) or 14400)], tz)
 
 
 def prepare(m15, P=None):
@@ -514,6 +521,14 @@ def explain(m15, h4, P=None, i_now=None, tz=7.0, limit=40):
     return out
 
 
+def _when(text, fmt, flag, shape):
+    """Giờ người dùng gõ ở dòng lệnh; sai dạng thì ValueError nói rõ dạng cần."""
+    try:
+        return datetime.strptime(text.strip(), fmt).replace(tzinfo=timezone.utc)
+    except ValueError:
+        raise ValueError(f"{flag} cần dạng {shape} (đang là '{text}')") from None
+
+
 def main(argv=None):
     for s in (sys.stdout, sys.stderr):
         try:
@@ -549,14 +564,18 @@ def main(argv=None):
         return 2
     try:
         P = merged_params(parse_params(a.params))
+        at = _when(a.at, "%Y-%m-%d %H:%M", "--at", "'YYYY-MM-DD HH:MM'") if a.cmd == "explain" and a.at else None
+        start = _when(a.start, "%Y-%m-%d", "--start", "YYYY-MM-DD") if a.cmd == "history" and a.start else None
         m15, h4 = load_pair_frames(a.dir)
     except (ValueError, OSError) as exc:
         print("Lỗi:", exc)
         return 2
+    for g in pair_lags(m15, h4, a.tz):
+        print(f"CẢNH BÁO: dữ liệu lệch thời điểm, {g['text']}: tải lại hai khung cùng lúc", file=sys.stderr)
     if a.cmd == "explain":
         idx = None
-        if a.at:
-            want = datetime.strptime(a.at, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc) - timedelta(hours=a.tz)
+        if at:
+            want = at - timedelta(hours=a.tz)
             idx = next((i for i, t in enumerate(m15["time"]) if t == want), None)
             if idx is None:
                 print(f"Lỗi: không có nến 15m mở lúc {a.at} (UTC{a.tz:+g}) trong dữ liệu")
@@ -567,7 +586,6 @@ def main(argv=None):
         res = detect_pair(m15, h4, P)
         print(json.dumps(res, ensure_ascii=False, indent=1, default=str) if a.json else describe(res, a.tz, a.symbol))
         return 0
-    start = datetime.strptime(a.start, "%Y-%m-%d").replace(tzinfo=timezone.utc) if a.start else None
     ev, seen = history(m15, h4, P, start)
     if a.json:
         print(json.dumps({"events": ev, "bars_checked": seen}, ensure_ascii=False, indent=1, default=str))
@@ -695,6 +713,13 @@ def selftest():
     ev, seen = history(m15, h4, P)
     check("history: tìm thấy đúng nến kích hoạt này (mỗi sự kiện đếm một lần, ở nến kích hoạt đầu tiên)", any(e["trigger"]["i"] == i0 for e in ev) and seen > 100,
           str([e["trigger"]["i"] for e in ev]))
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        codes = [main(["explain", "--dir", d, "--at", "hôm qua"]), main(["history", "--dir", d, "--start", "2026-13-01"]), main(["explain", "--dir", d, "--at", "2026-11-03 14:45"])]
+    check("--at, --start sai dạng: báo lỗi gọn nêu dạng cần (mã 2) thay vì sập; đúng dạng thì chạy như cũ",
+          codes == [2, 2, 0] and "--at cần dạng" in said.getvalue() and "--start cần dạng" in said.getvalue(), said.getvalue()[:200])
+    check("pair_lags: hai khung tải cùng lúc thì không báo; khung 4h thiếu 12 nến thì báo đúng khung đó",
+          pair_lags(m15, h4) == [] and [g["label"] for g in pair_lags(m15, head_frame(h4, len(h4["close"]) - 12))] == ["H4"])
     print()
     print("Result: " + ("ALL PASSED" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0

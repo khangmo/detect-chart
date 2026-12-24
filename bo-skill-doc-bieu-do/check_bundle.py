@@ -8,6 +8,7 @@ Kiểm tra thêm (v1.1): mỗi tình huống trong evals/ có prompt.md (có ph�
 thư mục, có expected_outcome), ít nhất một tệp trong graders/ (có type, focus, weight và nội dung); tệp `files/...` được
 prompt nhắc tới có tồn tại; mọi tệp .py biên dịch được; rules-spec.yaml và case.yaml đọc được nếu máy có PyYAML (không có
 thì bỏ qua bước này, không tính là lỗi).
+Từ v1.12.2: số phiên bản ghi trong chart-playbook/SKILL.md, rules-spec.yaml, các script và hai README phải trùng nhau.
 Không cần thư viện ngoài (tự đọc frontmatter đơn giản)."""
 from __future__ import annotations
 
@@ -117,6 +118,24 @@ def check_python_and_yaml(problems, notes) -> None:
     notes.append(f"yaml: {len(yaml_files)} tệp đọc được")
 
 
+def check_versions(problems) -> None:
+    """Số phiên bản ghi ở nhiều nơi phải bằng số trong chart-playbook/SKILL.md. README ngoài gói chỉ có trong kho gốc: không thấy thì bỏ qua."""
+    book = os.path.join(ROOT, "chart-playbook")
+    m = re.search(r'^\s*version: "([\d.]+)"', read(os.path.join(book, "SKILL.md")), re.M)
+    if not m:
+        problems.append("chart-playbook/SKILL.md: không thấy số phiên bản")
+        return
+    places = [(os.path.join(book, "references", "rules-spec.yaml"), r'^version: "([\d.]+)"'),
+              (os.path.join(ROOT, "README.md"), r"^- (\d+\.\d+(?:\.\d+)?) \(\d"),
+              (os.path.join(os.path.dirname(ROOT), "README.md"), r"Phiên bản bộ skill:\*\* `v([\d.]+)`")]
+    scripts = os.path.join(book, "scripts")
+    places += [(os.path.join(scripts, n), r'^VERSION = "([\d.]+)"') for n in sorted(os.listdir(scripts)) if n.endswith(".py")]
+    for path, pattern in places:
+        found = re.findall(pattern, read(path), re.M) if os.path.isfile(path) else []
+        if found and found[-1] != m.group(1):                    # lịch sử phiên bản: lấy dòng cuối
+            problems.append(f"{os.path.relpath(path, ROOT)}: ghi phiên bản {found[-1]}, chart-playbook ghi {m.group(1)}")
+
+
 def main() -> int:
     problems, notes = [], []
     skills = sorted(d for d in os.listdir(ROOT) if d.startswith("chart-") and os.path.isdir(os.path.join(ROOT, d)))
@@ -167,6 +186,7 @@ def main() -> int:
                     problems.append(f"{name}: số trang ngoài phạm vi: {num}")
     check_evals(skills, problems, notes)
     check_python_and_yaml(problems, notes)
+    check_versions(problems)
     print("\n".join(notes))
     if problems:
         print("\nVẤN ĐỀ:")

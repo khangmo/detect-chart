@@ -38,6 +38,7 @@ Mã thoát: 0 xong · 1 selftest lỗi hoặc không phân tích được cặp 
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib.util
 import json
 import os
@@ -55,7 +56,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.12.1"
+VERSION = "1.12.2"
 
 # Danh sách cặp tiền của người dùng (24 cặp), đúng thứ tự họ đưa; chart-tps-scan dùng đúng danh sách này. Sửa danh sách thì sửa cả
 # chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
@@ -90,16 +91,16 @@ def display(pair: str) -> str:
 
 
 def parse_pairs(text: str, gold: bool = False):
-    """'EUR/USD, gbpusd; USD-JPY' -> ['EURUSD', 'GBPUSD', 'USDJPY'] (bỏ trùng, giữ thứ tự). Không phải cặp tiền thì ValueError.
+    """'EUR/USD, gbpusd; USD-JPY' -> ['EURUSD', 'GBPUSD', 'USDJPY'] (bỏ trùng, giữ thứ tự; đuôi của sàn như EURUSDm, EURUSD.r được bỏ đi).
+    Không phải cặp tiền thì ValueError.
     gold=True (lượt quét forex): nhận thêm vàng XAUUSD (XAU/USD, XAUUSDm...); quét TPS không nhận."""
     out = []
     for tok in re.split(r"[\s,;]+", text.strip()):
         if not tok:
             continue
-        p = re.sub(r"[^A-Za-z]", "", tok).upper()
-        if gold and (c.is_gold(tok) or p == GOLD):
-            p = GOLD
-        elif len(p) != 6 or c.detect_asset_class(p)[0] != "fx":
+        letters = re.sub(r"[^A-Za-z]", "", tok).upper()
+        p = GOLD if gold and (c.is_gold(tok) or letters == GOLD) else c.fx_pair(tok)
+        if not p:
             raise ValueError(f"'{tok}' không phải cặp tiền hợp lệ (ví dụ EUR/USD hoặc EURUSD{'; vàng: XAUUSD' if gold else ''})")
         if p not in out:
             out.append(p)
@@ -246,9 +247,26 @@ def blockers_of(res: dict, d: int):
     return out
 
 
-def warnings_of(res: dict):
-    """Cảnh báo chỉ để biết (không đổi nhóm): đi ngang quanh EMA, xu hướng chính mới một khung xác nhận, chuỗi đỉnh-đáy chưa đồng nhất."""
+def warnings_of(res: dict, d: int):
+    """Cảnh báo chỉ để biết (không đổi nhóm): C2 hồi sâu, phân kỳ ngược hướng ở khung bối cảnh 4h của cặp tiền, đi ngang quanh EMA, xu hướng
+    chính mới một khung xác nhận, chuỗi đỉnh-đáy chưa đồng nhất.
+
+    Hai điều đầu là dòng 'C2 hồi 50–76.4%' [DOC tr.6] và 'phân kỳ MACD (FX: cả khung bối cảnh H4)' [DOC tr.32–33, 55] trong bảng quyết định của
+    chart-playbook. Để là cảnh báo chứ không chặn: chặn sẽ đổi quy tắc vào lệnh, mà backtest chưa đủ chắc để làm vậy."""
     out = []
+    prim = res["frames"]["primary"]
+    if (prim.get("depth_robustness") or {}).get("class_used") == "DEEP":
+        legs = [(s.get("legs") or {}) for s in (prim.get("scales") or {}).values()]
+        depth = max((x["depth_max"] for x in legs if x.get("class") == "DEEP" and x.get("depth_max") is not None), default=None)
+        out.append("C2 hồi sâu" + (f" {depth:.0%}" if depth is not None else "") + " quãng C1 (mức 50–76.4%): xu thế cũ yếu, giảm khối lượng hoặc "
+                   "đứng ngoài")
+    if (res.get("asset_class") or {}).get("profile") == "fx":
+        ctx = res["frames"].get("context") or {}
+        against = "bearish_divergence" if d > 0 else "bullish_convergence"
+        if any(v.get("type") == against and v.get("status") == "STANDING" for v in ctx.get("divergences") or []):
+            tf_ctx = TF_VI.get(ctx.get("label"), ctx.get("label"))
+            out.append(f"phân kỳ giảm còn hiệu lực ở khung bối cảnh {tf_ctx}: có thể đảo chiều giảm, tài liệu dặn không mua mới" if d > 0 else
+                       f"hội tụ tăng còn hiệu lực ở khung bối cảnh {tf_ctx}: có thể đảo chiều tăng, cân nhắc trước khi bán mới")
     for name in ("primary", "entry"):
         fr = res["frames"].get(name) or {}
         sf = fr.get("side_flips") or {}
@@ -607,7 +625,7 @@ def classify(pair: str, res: dict, a_check_fn=None, now=None, plan_fn=None, a_re
         return row
     d = 1 if b["bias"] == "LONG_ONLY" else -1
     bl = blockers_of(res, d)
-    row["blockers"], row["warnings"] = bl, warnings_of(res)
+    row["blockers"], row["warnings"] = bl, warnings_of(res, d)
     found = [s for s in (_a_setup(pair, res, d, bl, a_check_fn, now, a_ref_fn), _b_setup(pair, res, d, bl, plan_fn, now)) if s]
     row["setups"] = found
     live = [s for s in found if s["stage"]]
@@ -760,6 +778,17 @@ def _ref_block(L, rows, intro):
                      + (f" · hình: {r['plan_image']}" if r.get("plan_image") else ""))
         else:
             L.append(head + "không vẽ kế hoạch vì " + (r.get("chart_skip") or "không dựng được kế hoạch"))
+        for w in r["warnings"]:
+            L.append(f"  - lưu ý: {w}")
+
+
+def lag_line(rows):
+    """Dòng cảnh báo khi các khung của một cặp dừng ở thời điểm khác nhau (CSV cũ mới lẫn lộn khi quét bằng --no-fetch); None nếu không có."""
+    bad = [r for r in rows if r.get("frame_lag")]
+    if not bad:
+        return None
+    return ("> **DỮ LIỆU LỆCH THỜI ĐIỂM:** " + "; ".join(f"{r['name']}: {r['frame_lag']}" for r in bad)
+            + ". Kết quả của các cặp này có thể sai: tải lại rồi quét lại.")
 
 
 def build_report(rows, meta) -> str:
@@ -792,6 +821,8 @@ def build_report(rows, meta) -> str:
         L.append(f"> **DỮ LIỆU CŨ:** nến vào lệnh cuối của {meta['stale']} cặp đóng cửa cách đây hơn {STALE_HOURS:g} giờ (thường là thị trường đóng "
                  f"cửa cuối tuần, hoặc nguồn dữ liệu chậm). Kết quả chỉ phản ánh lần đóng cửa gần nhất: quét lại khi thị trường mở và trước "
                  f"khi quyết định.")
+    if lag_line(rows):
+        L += ["", lag_line(rows)]
     by = {k: [r for r in rows if r["stage"] == k] for k in STAGE_ORDER}
     if by["READY"]:
         L.append("")
@@ -880,6 +911,14 @@ def build_report(rows, meta) -> str:
 
 # ---------------------------------------------------------------- chạy cả lượt quét
 
+def drop_old_plan(pair_dir: str, name: str = "ke-hoach.json") -> None:
+    """Xóa tệp kế hoạch mà lượt quét trước đã ghi vào cùng thư mục, chỉ đúng tệp đó: cặp nay đứng ngoài, bị chặn hoặc lỗi dữ liệu thì không
+    được còn kế hoạch cũ để vẽ hay đọc nhầm."""
+    path = os.path.join(pair_dir, name)
+    if os.path.isfile(path):
+        os.remove(path)
+
+
 def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, now=None, log=print,
              plan_only=False, keep=None, risk=None):
     os.makedirs(out_dir, exist_ok=True)
@@ -898,11 +937,12 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     rows, results = [], {}
     for pair in pairs:
         pdir = os.path.join(out_dir, pair)
-        if fetch and not fetch_msgs.get(pair, (False, ""))[0]:
-            rows.append({"pair": pair, "name": display(pair), "stage": "ERROR", "reason": "không tải được nến: " + fetch_msgs[pair][1],
-                         "side": None, "waiting": "", "trend": "", "setups": [], "blockers": [], "warnings": [], "plan": None})
-            continue
         try:
+            drop_old_plan(pdir)
+            if fetch and not fetch_msgs.get(pair, (False, ""))[0]:
+                rows.append({"pair": pair, "name": display(pair), "stage": "ERROR", "reason": "không tải được nến: " + fetch_msgs[pair][1],
+                             "side": None, "waiting": "", "trend": "", "setups": [], "blockers": [], "warnings": [], "plan": None})
+                continue
             ov = cost_overrides(pair, spread, spread_map)
             res, note, frames = analyze_pair(pair, pdir, market, tz, ov)
             a_json = os.path.join(pdir, "a.json")
@@ -914,6 +954,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
                            lambda hypo=False, p=pdir, j=a_json: a_ref_check(p, j, hypo))
             if note:
                 row["warnings"].append(note)
+            row["frame_lag"] = "; ".join(g["text"] for g in res.get("frame_lags") or [])
             if pair == GOLD:                                    # lot tối thiểu 0.01: ghi vào thẻ, bảng; dừng lỗ không vào được thì không vẽ
                 row["price_source"] = (res.get("data_source") or {}).get("id")
                 apply_gold_lots(row, res, risk)
@@ -1352,6 +1393,36 @@ def selftest() -> int:
     check("thứ tự nhóm: CÓ KẾ HOẠCH trước, ĐỨNG NGOÀI sau", STAGE_ORDER["READY"] < STAGE_ORDER["NEAR"] < STAGE_ORDER["WATCH"] < STAGE_ORDER["BLOCKED"] < STAGE_ORDER["OUT"])
 
     # đầu-cuối ngoại tuyến trên nến USDJPY thật đã lưu (chart-playbook/evals/usdjpy-fx-profile-real-data/files)
+    # hai lưu ý của playbook (v1.12.2): C2 hồi sâu, phân kỳ ngược hướng ở khung bối cảnh 4h của cặp tiền; chỉ nhắc, không đổi nhóm
+    gd = bt()
+    gd["frames"]["primary"]["depth_robustness"] = {"robust": False, "class_used": "DEEP"}
+    gd["frames"]["primary"]["scales"] = {"primary": {"legs": {"direction": "UP", "class": "SHALLOW", "depth_max": 0.44}},
+                                         "detail": {"legs": {"direction": "UP", "class": "DEEP", "depth_max": 0.63}}}
+    rdeep, rflat = classify("EURUSD", gd, None, now, PF), classify("EURUSD", bt(), None, now, PF)
+    check("C2 hồi sâu 63%: vẫn CÓ KẾ HOẠCH như cũ nhưng có lưu ý giảm khối lượng hoặc đứng ngoài; hồi nông thì không",
+          rdeep["stage"] == rflat["stage"] == "READY" and rdeep["blockers"] == [] and any("C2 hồi sâu 63%" in w and "giảm khối lượng" in w for w in rdeep["warnings"])
+          and not any("C2 hồi" in w for w in rflat["warnings"]), str(rdeep["warnings"]))
+
+    def with_div(kind, status="STANDING", profile="fx", side=1):
+        g = bt() if side > 0 else copy.deepcopy(gsel)
+        g["asset_class"] = {"profile": profile}
+        g["frames"]["primary"]["divergences"] = []
+        g["frames"]["context"]["divergences"] = [{"type": kind, "status": status}]
+        return classify("EURUSD", g, None, now, PF)
+    dv_l, dv_s = with_div("bearish_divergence"), with_div("bullish_convergence", side=-1)
+    quiet = [with_div("bearish_divergence", "FAILED"), with_div("bullish_convergence"), with_div("bearish_divergence", side=-1),
+             with_div("bearish_divergence", profile="gold")]
+    check("phân kỳ ngược hướng còn hiệu lực ở khung 4h của cặp tiền: có lưu ý ở cả lệnh mua và bán, không đổi nhóm; đã hỏng, cùng hướng, hồ sơ vàng thì không nhắc",
+          dv_l["stage"] == dv_s["stage"] == "READY" and any("phân kỳ giảm còn hiệu lực ở khung bối cảnh 4h" in w for w in dv_l["warnings"])
+          and any("hội tụ tăng còn hiệu lực ở khung bối cảnh 4h" in w for w in dv_s["warnings"])
+          and not any("khung bối cảnh 4h" in w for x in quiet for w in x["warnings"]), str([dv_l["warnings"], dv_s["warnings"]]))
+    rep_n = build_report([dict(near_img, warnings=["lưu ý thử"], frame_lag="khung bối cảnh H4 dừng ở 2026-11-17 09:00, thiếu ít nhất 120 nến")], meta_t)
+    check("bảng quét in lưu ý ngay dưới cặp SẮP KÍCH HOẠT (trước đây chỉ in cho CÓ KẾ HOẠCH) và một dòng cảnh báo khi các khung lệch thời điểm",
+          "  - lưu ý: lưu ý thử" in rep_n and "DỮ LIỆU LỆCH THỜI ĐIỂM:** EUR/USD: khung bối cảnh H4" in rep_n and "LỆCH THỜI ĐIỂM" not in rep_t)
+    check("parse_pairs bỏ đuôi của sàn (EURUSDm, GBPJPY.r, USDJPY-ECN); hai cặp dính nhau thì báo lỗi chứ không âm thầm bỏ một cặp",
+          parse_pairs("EURUSDm, GBPJPY.r; USDJPY-ECN", gold=True) == ["EURUSD", "GBPJPY", "USDJPY"]
+          and all(_rejects(t) for t in ("EURUSD/GBPUSD", "EURUSD-GBPUSD", "EURUSDGBPUSD", "EURUSDT")))
+
     fx_dir = os.path.join(HERE, "..", "evals", "usdjpy-fx-profile-real-data", "files")
     if os.path.isdir(fx_dir):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1385,6 +1456,22 @@ def selftest() -> int:
             check("USDJPY: ghi ke-hoach.json đúng bằng kế hoạch trong kết quả, báo cáo có mục Kế hoạch tham khảo",
                   os.path.isfile(kh) and json.load(open(kh, encoding="utf-8")) == json.loads(json.dumps(cpf, default=str))
                   and "**Kế hoạch tham khảo**" in rep and "vào ≈ 162.140" in rep)
+            for name, spoil in (("lech", "h4.csv"), ("loi", "h1.csv")):           # quét lại vào thư mục đã có kế hoạch cũ (v1.12.2)
+                again = os.path.join(tmp, name, "USDJPY")
+                shutil.copytree(os.path.join(tmp, "USDJPY"), again)
+                with open(os.path.join(again, "ghi-chu.txt"), "w", encoding="utf-8") as fh:
+                    fh.write("của người dùng")
+                with open(os.path.join(again, spoil), encoding="utf-8") as fh:
+                    lines = fh.read().splitlines()
+                with open(os.path.join(again, spoil), "w", encoding="utf-8") as fh:
+                    fh.write("\n".join(lines[:-60] if name == "lech" else ["hỏng"]) + "\n")
+            _rl, _ml, rep_lag = run_scan(["USDJPY"], os.path.join(tmp, "lech"), fetch=False, tz=7.0, now=now_fx, log=lambda *_: None)
+            check("USDJPY với khung 4h cũ hơn 60 nến: bảng nói rõ dữ liệu lệch thời điểm; lượt quét bình thường thì không",
+                  "DỮ LIỆU LỆCH THỜI ĐIỂM" in rep_lag and "khung bối cảnh H4 dừng ở" in rep_lag and "LỆCH THỜI ĐIỂM" not in rep and r["frame_lag"] == "")
+            re_, _me, _re = run_scan(["USDJPY"], os.path.join(tmp, "loi"), fetch=False, tz=7.0, now=now_fx, log=lambda *_: None)
+            check("quét lại mà cặp lỗi dữ liệu: ke-hoach.json của lượt trước bị xóa, tệp khác trong thư mục giữ nguyên",
+                  re_[0]["stage"] == "ERROR" and not os.path.isfile(os.path.join(tmp, "loi", "USDJPY", "ke-hoach.json"))
+                  and os.path.isfile(os.path.join(tmp, "loi", "USDJPY", "ghi-chu.txt")) and os.path.isfile(kh), re_[0]["reason"])
             if importlib.util.find_spec("matplotlib"):
                 cwd0 = os.getcwd()
                 os.chdir(tmp)                                   # hình vào nhận định/<MÃ>/ của thư mục làm việc: không để bẩn thư mục đang đứng
@@ -1529,6 +1616,10 @@ def selftest() -> int:
             check("quét trộn: cặp tiền thiếu nến nằm ở LỖI DỮ LIỆU, vàng vẫn chạy; tiêu đề nêu cả hai bộ khung",
                   [x["stage"] for x in sorted(rows_m, key=lambda x: x["pair"])] == ["ERROR", "READY"]
                   and "1 cặp tiền và XAUUSD" in rep_m and "(XAUUSD: 1d + 4h, vào lệnh 1h)" in rep_m, rep_m[:300])
+            had = os.path.isfile(os.path.join(pdir, "ke-hoach.json"))
+            r_out, _m, _r = scan(50.0, market="spot")                       # spot không bán khống: cùng nến nhưng thành ĐỨNG NGOÀI
+            check("quét lại vào cùng thư mục mà mã chuyển sang ĐỨNG NGOÀI: ke-hoach.json cũ không còn sót lại",
+                  had and r_out["stage"] == "OUT" and not os.path.isfile(os.path.join(pdir, "ke-hoach.json")), r_out["stage"])
     else:
         print("BỎ QUA: không thấy dữ liệu vàng của evals, không chạy phần đầu-cuối của XAUUSD.")
     ov = exposure_lines([{"pair": "XAUUSD", "stage": "READY", "side": "LONG"}, {"pair": "EURUSD", "stage": "NEAR", "side": "LONG"}])

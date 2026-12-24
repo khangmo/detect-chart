@@ -152,11 +152,6 @@ def build(h1_rows, m15_rows, frames):
     return {f: out[f] for f in frames}, dropped
 
 
-def complete_before(rows, step: int, cut_ts: int | None):
-    """Với --until: chỉ giữ nến ĐÃ ĐÓNG trước mốc (nến đang chạy tại mốc đó mang giá sau mốc, tức hậu kiến)."""
-    return rows if cut_ts is None else [r for r in rows if r[0] + step <= cut_ts]
-
-
 # ---------------------------------------------------------------- tự kiểm tra (không cần mạng)
 
 def selftest() -> int:
@@ -218,8 +213,8 @@ def selftest() -> int:
           str([b[0].strftime("%d %H") for b in built["h4"]]))
     check("chỉ ghi khung được chọn", list(build(h1, h1[:4], ("m15", "h4"))[0]) == ["m15", "h4"])
     check("--until: bỏ nến chưa đóng tại mốc (không lấy giá sau mốc); không có --until thì giữ cả nến đang chạy",
-          len(complete_before(h1, 3600, base + 3 * 3600)) == 3 and len(complete_before(h1, 3600, base + 3 * 3600 + 1800)) == 3
-          and len(complete_before(h1, 3600, None)) == 64)
+          len(fx.complete_before(h1, 3600, base + 3 * 3600)) == 3 and len(fx.complete_before(h1, 3600, base + 3 * 3600 + 1800)) == 3
+          and len(fx.complete_before(h1, 3600, None)) == 64)
     # CSV có cột source, và chart_calc đọc lại đúng
     import tempfile
 
@@ -280,12 +275,12 @@ def main(argv=None) -> int:
     try:
         h1_rows = m15_rows = None
         if any(f in frames for f in ("h1", "h4", "d1")):
-            h1_rows = complete_before(fetch_index("1h", START_TS, now_ts + (0 if cut else 1)), 3600, cut)
+            h1_rows = fx.complete_before(fetch_index("1h", START_TS, now_ts + (0 if cut else 1)), 3600, cut)
             if len(h1_rows) < 200:
                 print(f"Quá ít nến 1h ({len(h1_rows)}) trước mốc yêu cầu; chỉ số chỉ có từ 10/12/2025.")
                 return 1
         if "m15" in frames:
-            m15_rows = complete_before(fetch_index("15m", now_ts - M15_DAYS * 86400, now_ts + (0 if cut else 1)), 900, cut)
+            m15_rows = fx.complete_before(fetch_index("15m", now_ts - M15_DAYS * 86400, now_ts + (0 if cut else 1)), 900, cut)
             if len(m15_rows) < 200:
                 print(f"Quá ít nến 15m ({len(m15_rows)}) trước mốc yêu cầu; chỉ số chỉ có từ 10/12/2025.")
                 return 1

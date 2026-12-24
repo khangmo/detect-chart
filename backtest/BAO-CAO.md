@@ -58,7 +58,7 @@ Không thấy bằng chứng. Tôi chia lệnh theo mức đi ngang lúc vào, �
 
 Giới hạn: chỉ thử ba thước đo, đo trạng thái trước khi vào (thị trường có thể đổi sau đó), và mỗi nhóm chỉ khoảng 150 lệnh nên chênh lệch dưới khoảng 10 điểm phần trăm khó thấy.
 
-**Lệch giữa chữ và mã (chưa sửa):** `chart-trend-filter/SKILL.md` ghi giá cắt qua lại EMA liên tục là `UNCLEAR`, nhưng `chart_calc.py` chỉ đo EMA 89 phẳng, chưa đếm số lần cắt.
+**Lệch giữa chữ và mã (đã sửa ở v1.7):** lúc chạy backtest, `chart-trend-filter/SKILL.md` ghi giá cắt qua lại EMA liên tục là `UNCLEAR` nhưng `chart_calc.py` chỉ đo EMA 89 phẳng. Từ v1.7 `analyze` đếm số lần giá đổi phía và cảnh báo (không tự đổi BIAS), chữ và mã đã khớp.
 
 ## Đổi giả định thì sao (trung bình mỗi lệnh)
 
@@ -107,13 +107,14 @@ Những điểm tài liệu không quy định, tôi tự chọn:
 - **Chạy lại được:** chạy lại từ nến đã lưu trong `du-lieu/` ra đúng từng lệnh.
 - Lượt chạy đầu bỏ sót hai luật (76,4% và khung vào cho setup B). Thêm vào thì kết luận không đổi.
 
-## Lỗi trong bộ skill phát hiện được (chưa sửa)
+## Lỗi trong bộ skill phát hiện được (đã sửa ở v1.7)
 
-Ở hình khung vào lệnh, khi điểm cuối C1 đã nằm **sau** giá vào, `render_chart.py` vẫn tính RR tới đó như một mục tiêu. Ví dụ tín hiệu mua BNBUSDT ở 946,79 mà hình ghi "đỉnh C1 923,93 · RR 3.65".
+Lúc chạy backtest (v1.6.2), ở hình khung vào lệnh, khi điểm cuối C1 đã nằm **sau** giá vào, `render_chart.py` vẫn tính RR tới đó như một mục tiêu. Ví dụ tín hiệu mua BNBUSDT ở 946,79 mà hình ghi "đỉnh C1 923,93 · RR 3.65".
 
 - Xảy ra ở 247/3768 tín hiệu setup A (7%).
 - Trong đó 24 lần hình còn ghi **đạt chuẩn**.
 - `chart_calc.py` tính đúng, nên số liệu backtest không bị ảnh hưởng.
+- Từ v1.7 điểm cuối C1 đã bị vượt thì không còn được lấy làm mục tiêu; `render_chart.py selftest` kiểm đúng ca BNBUSDT này.
 
 ![Ví dụ lỗi](loi-muc-tieu-sau-gia.png)
 
@@ -128,8 +129,10 @@ Những điểm tài liệu không quy định, tôi tự chọn:
 
 ## Chạy lại
 
+Ngày 24/12/2026, tín hiệu và lệnh của luật gốc được tính lại bằng mã v1.12.2: trùng khớp 595/595 lệnh, nên các con số ở trên vẫn đúng với bản hiện tại.
+
 ```powershell
-cd D:\MCP_CLAUDE\Connect-WhatApp\jesse-livermore-fibo\backtest
+cd D:\MCP_CLAUDE\SKILL_CHART\backtest
 ```
 
 ```powershell

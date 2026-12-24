@@ -48,7 +48,7 @@ import chart_calc as c  # noqa: E402
 import scan_fx as sf  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.12.1"
+VERSION = "1.12.2"
 
 STAGE_ORDER = {"READY": 0, "NEAR": 1, "WATCH": 2, "BLOCKED": 3, "PASSED": 4, "OUT": 5, "ERROR": 6}
 STAGE_VI = {"READY": "CÓ TPS · CÓ KẾ HOẠCH", "NEAR": "TPS SẮP KÍCH HOẠT", "WATCH": "THEO DÕI",
@@ -360,6 +360,8 @@ def build_report(rows, meta) -> str:
         L.append("")
         L.append(f"> **DỮ LIỆU CŨ:** nến 15m cuối của {meta['stale']} cặp đóng cửa cách đây hơn {sf.STALE_HOURS:g} giờ (thường là thị trường đóng cửa cuối tuần, hoặc nguồn "
                  f"dữ liệu chậm). Kết quả chỉ phản ánh lần đóng cửa gần nhất: quét lại khi thị trường mở và trước khi quyết định.")
+    if sf.lag_line(rows):
+        L += ["", sf.lag_line(rows)]
     by = {k: [r for r in rows if r["stage"] == k] for k in STAGE_ORDER}
 
     def head(r):
@@ -487,10 +489,11 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     for pair in pairs:
         pdir = os.path.join(out_dir, pair)
         err = {"pair": pair, "name": sf.display(pair), "stage": "ERROR", "side": None, "waiting": "", "trend": "", "blockers": [], "warnings": [], "plan": None}
-        if fetch and not fetch_msgs.get(pair, (False, ""))[0]:
-            rows.append(dict(err, reason="không tải được nến: " + fetch_msgs[pair][1]))
-            continue
         try:
+            sf.drop_old_plan(pdir, "tps-ke-hoach.json")
+            if fetch and not fetch_msgs.get(pair, (False, ""))[0]:
+                rows.append(dict(err, reason="không tải được nến: " + fetch_msgs[pair][1]))
+                continue
             m15, h4 = tps.load_pair_frames(pdir)
             frames_by_pair[pair] = (m15, h4)
             t = tps.detect_pair(m15, h4, P)
@@ -511,6 +514,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
                 last = m15["time"][-1] + timedelta(minutes=BAR_MIN)
                 row["last_time"] = (last + timedelta(hours=tz)).strftime("%Y-%m-%d %H:%M")
                 row["age_hours"] = round((now - last).total_seconds() / 3600.0, 2)
+            row["frame_lag"] = "; ".join(g["text"] for g in tps.pair_lags(m15, h4, tz))
             row["files"] = {"dir": pdir}
             if res is not None:
                 row["files"].update(analysis=os.path.join(pdir, "a.json"), report=os.path.join(pdir, "bao-cao.txt"))
@@ -717,6 +721,19 @@ def selftest() -> int:
             print("BỎ QUA: không có matplotlib nên không kiểm phần vẽ hình.")
         with open(os.path.join(tmp, "scan", "tps.json"), encoding="utf-8") as fh:
             check("tps.json đọc lại được và ghi tham số đã dùng", json.load(fh)["params"]["min_touches"] == 3)
+        for name in ("loi", "lech"):                                       # quét lại vào thư mục đã có kế hoạch cũ; khung 4h cũ (v1.12.2)
+            shutil.copytree(pdir, os.path.join(tmp, name, "EURJPY"))
+        os.remove(os.path.join(tmp, "loi", "EURJPY", "m15.csv"))
+        with open(os.path.join(pdir, "h4.csv"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        with open(os.path.join(tmp, "lech", "EURJPY", "h4.csv"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines[:-12]) + "\n")
+        rows_x = run_scan(["EURJPY"], os.path.join(tmp, "loi"), fetch=False, now=now, log=lambda *a: None, history=False)[0]
+        check("quét lại mà cặp lỗi dữ liệu: tps-ke-hoach.json của lượt trước bị xóa",
+              rows_x[0]["stage"] == "ERROR" and os.path.isfile(re_["files"]["plan"]) and not os.path.isfile(os.path.join(tmp, "loi", "EURJPY", "tps-ke-hoach.json")))
+        rep_l = run_scan(["EURJPY"], os.path.join(tmp, "lech"), fetch=False, now=now, log=lambda *a: None, history=False)[2]
+        check("khung 4h cũ hơn 12 nến: báo cáo TPS nói rõ dữ liệu lệch thời điểm; lượt quét bình thường thì không",
+              "DỮ LIỆU LỆCH THỜI ĐIỂM" in rep_l and "khung bối cảnh H4 dừng ở" in rep_l and "LỆCH THỜI ĐIỂM" not in rep_e)
     finally:
         os.chdir(cwd)
         shutil.rmtree(tmp, ignore_errors=True)

@@ -3,8 +3,9 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.12.1"
+version: "1.12.2"
 language: "vi"
+changes_in_1_12_2: "sửa lỗi sau rà soát mã: tên mã có đuôi sàn (EURUSDm) dùng hồ sơ fx; bảng quét nhắc C2 hồi sâu và phân kỳ ngược hướng ở khung 4h; báo khi các khung lệch thời điểm; kiểm vốn và mức lỗ; CSV hỏng, trùng dòng; kế hoạch cũ còn sót; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_1: "gỡ nguồn giá Capital.com (thêm ở 1.12.0) theo yêu cầu của người dùng; XAUUSD dùng chỉ số Binance như 1.11.1; bảng quét ghi đúng nguồn khi vàng đọc từ CSV khác; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_0: "thêm nguồn giá Capital.com (đã gỡ ở 1.12.1)"
 changes_in_1_11_1: "thêm XAUUSD vào lượt quét chart-fx-scan theo yêu cầu của người dùng: hàng vàng dùng hồ sơ gold (1d + 4h, vào 1h), giá chỉ số Binance, phí và lot của vàng; scan_fx.py có --risk; quét TPS vẫn chỉ 24 cặp tiền; không đổi quy tắc hay tham số vào lệnh"
@@ -238,6 +239,7 @@ fx_scan:
   gold: {value: "giá chỉ số XAUUSDT của Binance (fetch_gold.py); phí 0.005%/chiều, --spread-pips của cặp tiền không áp, --spread-map XAUUSD=N (1 pip = 0.10 USD/oz) thay phí giả định; --risk ghi lot từng dừng lỗ (1 lot = 100 oz, tối thiểu 0.01): dừng lỗ không đủ lot thì không vẽ, không dừng lỗ nào đủ thì nói không vào được với mức lỗ đó; không đổi nhóm của hàng", src: "ADD"}
   stages: {value: ["CÓ KẾ HOẠCH (READY)", "SẮP KÍCH HOẠT (NEAR)", "THEO DÕI (WATCH)", "KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC (BLOCKED)", "ĐỨNG NGOÀI (OUT)"], src: "ADD; chỉ là cách xếp các trạng thái setup A và B đã có, không thêm quy tắc vào lệnh"}
   blockers: {value: ["giá quá xa EMA ở phía thuận xu thế (khung chính hoặc khung vào)", "phân kỳ ngược hướng còn hiệu lực ở khung chính", "C2 hồi quá 76.4% (REVERSAL_RISK)", "setup B: khung vào chưa đóng cửa cùng phía hai EMA"], src: "ADD; đúng các điều kiện mà backtest/mo_phong.py áp dụng theo playbook"}
+  notes_only: {value: ["C2 hồi 50-76.4% (DOC tr.6): xu thế cũ yếu, giảm khối lượng hoặc đứng ngoài", "phân kỳ ngược hướng còn hiệu lực ở khung bối cảnh H4 của cặp tiền (DOC tr.32-33, 55)", "giá đổi phía quanh EMA nhiều lần", "xu hướng chính mới một khung xác nhận", "chuỗi đỉnh-đáy thang chính chưa đồng nhất"], src: "ADD; in thành dòng 'lưu ý' dưới từng cặp, không đổi nhóm (hai điều đầu thêm ở v1.12.2)"}
   rr_check: {value: "A: render_chart.entry_rr (dừng lỗ sát hoặc rộng, từ 1 ATR khung chính, RR >= 1 sau phí); B: analyze --entry --stop tại giá đóng cửa cuối của khung vào với dừng lỗ sát hoặc rộng của kế hoạch từ 1 ATR khung chính, mục tiêu theo extension của chu kỳ, rồi cản gần nhất, rồi điểm cuối C1", src: "ADD"}
   stale_hours: {value: 3, src: "ADD; nến vào lệnh cuối đóng cửa cách đây quá chừng này giờ thì ghi cờ dữ liệu cũ (thường là cuối tuần)"}
   fetch_workers: {value: 3, src: "ADD; tải song song, Yahoo có thể giới hạn tần suất"}
@@ -266,6 +268,7 @@ risk:
   example_equity: {value: 10000, src: "DOC tr.57"}
   example_risk_per_trade: {value: 50, src: "DOC tr.58"}
   example_risk_pct_of_equity: {value: 0.5, src: "ADD (quy đổi từ 50/10000)"}
+  warn_risk_pct_of_equity: {value: 2, src: "ADD; mức lỗ một lệnh vượt 2% vốn thì analyze và size nhắc, không chặn; mức lỗ không nhỏ hơn vốn hoặc số không dương thì từ chối"}
   max_position_pct_equity: {value: 10, src: "DOC tr.57-58 (mức chuẩn); dùng làm trần: ADD; chỉ hồ sơ crypto, hồ sơ fx và gold không đặt trần (xem profiles.fx)"}
   gold_lot: {value: {oz_per_lot: 100, min_lot: 0.01, lot_step: 0.01, pip_usd_per_oz: 0.10}, src: "ADD; quy ước phổ biến của sàn"}
   gold_min_lot_rule: {value: "số lot = mức lỗ / (khoảng cách dừng lỗ + phí USD/oz) / 100, làm tròn xuống 0.01; dưới 0.01 thì không vào với mức lỗ đó", src: "ADD"}

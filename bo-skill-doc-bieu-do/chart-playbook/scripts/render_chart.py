@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import csv
 import io
 import json
 import math
@@ -44,7 +43,12 @@ import subprocess
 import sys
 import tempfile
 import textwrap
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:                      # chạy bằng python -I thì thư mục của script không tự vào sys.path
+    sys.path.insert(0, HERE)
+import chart_calc as cc  # noqa: E402
 
 try:
     import matplotlib
@@ -58,8 +62,6 @@ try:
 except ImportError:
     HAVE_MPL = False
 
-TIME_KEYS = ("time", "timestamp", "open_time", "opentime", "date", "datetime")
-TRUE = {"1", "true", "t", "yes", "y"}
 UP, DOWN = "#26a69a", "#ef5350"
 C34, C89 = "#ff9800", "#2962ff"
 INK, MUTED, GRID = "#131722", "#6b7280", "#e9ebf0"
@@ -94,15 +96,6 @@ def step_decimals(step):
     return 8
 
 
-def decimals_of(s):
-    s = str(s).strip().lower()
-    if "e" in s:
-        return 8
-    if "." not in s:
-        return 0
-    return len(s.split(".")[1].rstrip("0"))
-
-
 def parse_tz(s):
     try:
         t = str(s).upper().replace("UTC", "").strip()
@@ -111,63 +104,12 @@ def parse_tz(s):
         return 0.0
 
 
-def parse_time(value):
-    s = str(value).strip()
-    if not s:
-        return None
-    try:
-        x = float(s)
-    except ValueError:
-        x = None
-    if x is not None:
-        if x > 1e14:
-            x /= 1e6
-        elif x > 1e11:
-            x /= 1e3
-        try:
-            return datetime.fromtimestamp(x, timezone.utc)
-        except (OverflowError, OSError, ValueError):
-            return None
-    try:
-        d = datetime.fromisoformat(s.replace("Z", "+00:00").replace(" UTC", "+00:00"))
-    except ValueError:
-        return None
-    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
-
-
-def ema(vals, n):
-    a = 2.0 / (n + 1)
-    e = vals[0]
-    out = [e]
-    for v in vals[1:]:
-        e = a * v + (1 - a) * e
-        out.append(e)
-    return out
-
-
 def load_frame(path, dropped):
-    with open(path, newline="", encoding="utf-8-sig") as fh:
-        rows = list(csv.DictReader(fh))
-    if not rows:
-        raise ValueError(f"{path}: tệp rỗng")
-    km = {(k or "").strip().lower(): k for k in rows[0].keys()}
-    for need in ("open", "high", "low", "close"):
-        if need not in km:
-            raise ValueError(f"{path}: thiếu cột {need}")
-    tkey = next((km[k] for k in TIME_KEYS if k in km), None)
-    ckey, vkey = km.get("closed"), km.get("volume")
-    bars, dec = [], 0
-    for r in rows:
-        try:
-            o, h, l, c = (float(r[km[k]]) for k in ("open", "high", "low", "close"))
-            v = float(r[vkey]) if vkey and r.get(vkey) not in (None, "") else 0.0
-        except (TypeError, ValueError):
-            continue
-        closed = (str(r[ckey]).strip().lower() in TRUE) if ckey else True
-        bars.append(dict(t=parse_time(r[tkey]) if tkey else None, o=o, h=h, l=l, c=c, v=v, closed=closed))
-        dec = max(dec, decimals_of(r[km["close"]]))
-    if tkey and all(b["t"] is not None for b in bars):
-        bars.sort(key=lambda b: b["t"])
+    """(nến, số lẻ của giá) của một khung, đọc bằng chính hàm của chart_calc: cùng cách bỏ dòng hỏng và dòng trùng giờ thì số thứ tự nến trên
+    hình mới khớp kết quả analyze."""
+    src = cc.load_ohlcv(path)
+    keys = ("time", "open", "high", "low", "close", "volume", "closed")
+    bars = [dict(zip(("t", "o", "h", "l", "c", "v", "closed"), row)) for row in zip(*(src[k] for k in keys))]
     extra = int(dropped or 0) - sum(1 for b in bars if not b["closed"])   # analyze đã bỏ thêm nến (vd. --drop-last)
     for b in reversed(bars):
         if extra <= 0:
@@ -175,15 +117,16 @@ def load_frame(path, dropped):
         if b["closed"]:
             b["closed"] = False
             extra -= 1
-    return bars, dec
+    return bars, src["decimals"]
 
 
 def indicators(bars):
+    """EMA 34/89 và MACD của các nến đã đóng, tính bằng chart_calc nên đường trên hình trùng số trong kết quả analyze; chỗ chưa đủ nến là nan
+    (matplotlib bỏ trống)."""
     cl = [b["c"] for b in bars if b["closed"]]
-    m = [a - b for a, b in zip(ema(cl, 12), ema(cl, 26))]
-    sg = ema(m, 9)
-    return dict(n_closed=len(cl), e34=ema(cl, 34), e89=ema(cl, 89), macd=m, sig=sg,
-                hist=[a - b for a, b in zip(m, sg)])
+    line, sig, hist = cc.macd(cl)
+    rows = dict(e34=cc.ema(cl, 34), e89=cc.ema(cl, 89), macd=line, sig=sig, hist=hist)
+    return dict({k: [math.nan if x is None else x for x in v] for k, v in rows.items()}, n_closed=len(cl))
 
 
 def local(b, tz):
@@ -1990,6 +1933,12 @@ def setup_mpl():
     plt.rcParams["axes.unicode_minus"] = False
 
 
+def short_history(ctx, role):
+    """True khi khung chưa đủ nến cho EMA 89 và độ dốc của nó (mã mới niêm yết): kết quả analyze không có số để vẽ hình của khung đó."""
+    fr = ctx.fr[role]
+    return fr.get("ema89") is None or (fr.get("trend") or {}).get("ema_slow_change_pct") is None
+
+
 def cmd_auto(args):
     if not HAVE_MPL:
         sys.stderr.write("Không có matplotlib nên không vẽ được hình. Cài bằng: python -m pip install matplotlib "
@@ -2004,13 +1953,22 @@ def cmd_auto(args):
     outdir = args.out or default_out_dir(ctx.symbol)
     os.makedirs(outdir, exist_ok=True)
     only = {s.strip() for s in args.only.split(",") if s.strip()}
+    short = {r: ctx.frames[r]["ind"]["n_closed"] for r in ctx.frames if short_history(ctx, r)}
+    for r in ("primary", "entry"):                       # hai khung này nuôi cả thẻ, mũi tên lẫn RR: thiếu số thì không vẽ hình nào
+        if r in short:
+            sys.stderr.write(f"Lỗi dữ liệu: khung {tf(ctx, r)} mới có {short[r]} nến đã đóng, chưa đủ cho EMA 89 và độ dốc của nó nên không vẽ "
+                             "được hình; trình bày kịch bản bằng chữ.\n")
+            return 2
     outs = []
     if "primary" in only:
         outs.append(draw_primary(ctx, outdir))
     if "entry" in only and "entry" in ctx.frames:
         outs.append(draw_entry(ctx, outdir))
     if "context" in only and "context" in ctx.frames:
-        outs.append(draw_context(ctx, outdir))
+        if "context" in short:
+            sys.stderr.write(f"Bỏ qua hình khung bối cảnh {tf(ctx, 'context')}: mới có {short['context']} nến đã đóng, chưa đủ cho EMA 89.\n")
+        else:
+            outs.append(draw_context(ctx, outdir))
     for p in outs:
         print(p)
     tidy_default_dir(args, ctx, outdir)
@@ -2124,6 +2082,53 @@ def _selftest_prune(bad):
     for name, ok in checks:
         if not ok:
             bad.append(name)
+
+
+def _selftest_frames(btc, bad):
+    """Nến và chỉ báo của hình là của chart_calc (v1.12.2): tệp có dòng trùng giờ và dòng hỏng vẫn khớp số thứ tự nến của kết quả analyze; khung chưa
+    đủ nến cho EMA 89 thì báo gọn chứ không sập."""
+    if not all(os.path.isfile(p) for p in btc.values()):
+        return
+    roles = ("primary", "entry", "context")
+    with tempfile.TemporaryDirectory() as tmp:
+        text = {}
+        for r in roles:
+            with open(btc[r], encoding="utf-8") as fh:
+                text[r] = fh.read().splitlines()
+
+        def write(name, lines):
+            p = os.path.join(tmp, name)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            return p
+
+        h4 = text["primary"]
+        broken = ",".join("nan" if i in (1, 2, 3, 4) else x for i, x in enumerate(h4[200].split(",")))
+        messy = write("h4_lap.csv", h4[:300] + h4[280:300] + [broken] + h4[300:])
+        good, messy_bars = load_frame(btc["primary"], 0), load_frame(messy, 0)
+        res = cc.analyze(*(cc.closed_only(cc.load_ohlcv(btc[r])) for r in roles), "BTCUSDT", "margin", 7.0)
+        ind, fr = indicators(good[0]), res["frames"]["primary"]
+        if messy_bars != good:
+            bad.append("load_frame: tệp H4 bị lặp 20 dòng và có một dòng nan phải cho đúng dãy nến của tệp sạch")
+        if any(abs(a - b) > 1e-6 * abs(b) for a, b in ((ind["e34"][-1], fr["ema34"]), (ind["e89"][-1], fr["ema89"]))) or not math.isnan(ind["e89"][87]):
+            bad.append("indicators: EMA trên hình phải trùng số của analyze, và để trống khi chưa đủ 89 nến")
+
+        def draw(files, only):
+            res_ = cc.analyze(*(cc.closed_only(cc.load_ohlcv(files[r])) for r in roles), "BTCUSDT", "margin", 7.0)
+            ja, out = os.path.join(tmp, "a.json"), os.path.join(tmp, "hinh_" + only)
+            with open(ja, "w", encoding="utf-8") as fh:
+                json.dump(res_, fh, default=str)
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
+                code = cmd_auto(argparse.Namespace(analysis=ja, primary=files["primary"], entry_frame=files["entry"], context=files["context"], out=out,
+                                                   exchange=None, headline=None, only=only, dir=None))
+            return code, said.getvalue(), os.listdir(out) if os.path.isdir(out) else []
+        code, said, pngs = draw(dict(btc, context=write("d1_60.csv", text["context"][:1] + text["context"][-60:])), "context")
+        if code != 0 or pngs or "Bỏ qua hình khung bối cảnh 1d" not in said:
+            bad.append(f"khung bối cảnh chỉ có 60 nến (mã mới niêm yết): phải bỏ qua đúng hình đó kèm một câu, thực tế mã {code}: {said!r} {pngs}")
+        code, said, pngs = draw(dict(btc, primary=write("h4_80.csv", h4[:1] + h4[-80:])), "primary")
+        if code != 2 or pngs or "chưa đủ cho EMA 89" not in said:
+            bad.append(f"khung chính chỉ có 80 nến: phải báo lỗi dữ liệu (mã 2), thực tế mã {code}: {said!r} {pngs}")
 
 
 def cmd_selftest(_args):
@@ -2477,9 +2482,10 @@ def cmd_selftest(_args):
                      ("thư mục mặc định cho EUR/USD", default_out_dir("EUR/USD") == os.path.join(OUTPUT_ROOT, "EURUSD")),
                      ("tên mã không có ký tự hợp lệ", safe_symbol("?") == "MA"),
                      ("nice_step", nice_step(0.9) in (0.1, 0.2, 0.25)), ("step_decimals", step_decimals(0.25) == 2),
-                     ("decimals_of", decimals_of("6.99100000") == 3)):
+                     ("decimals_of", cc.decimals_of("6.99100000") == 3)):
         if not ok:
             bad.append(name)
+    _selftest_frames(btc, bad)
     _selftest_prune(bad)
     if bad:
         print("LỖI:\n- " + "\n- ".join(bad))

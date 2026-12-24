@@ -71,7 +71,7 @@ Chỉ ba ô dương (+0,08 với 13 lệnh, +0,03 với 254 lệnh, +0,01 với 
 ## Chạy lại
 
 ```powershell
-cd D:\MCP_CLAUDE\Connect-WhatApp\jesse-livermore-fibo\backtest\nen-roi-pha
+cd D:\MCP_CLAUDE\SKILL_CHART\backtest\nen-roi-pha
 ```
 
 ```powershell

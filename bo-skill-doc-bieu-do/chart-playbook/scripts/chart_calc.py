@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chart_calc.py v1.12.1 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
+"""chart_calc.py v1.12.2 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
 
 Mục đích: cho agent chạy được mã một cách nhất quán các phần có công thức rõ ràng (EMA, MACD, ATR, điểm xoay
 ZigZag hai thang, C1/C2 theo hướng xu thế, độ hồi, Fibo extension, lọc mục tiêu theo RR, khối lượng, kỳ vọng) và
@@ -40,6 +40,7 @@ Nhãn nguồn: hằng số mặc định nằm trong PARAMS, mỗi giá trị c�
 from __future__ import annotations
 
 import argparse
+import bisect
 import csv
 import json
 import math
@@ -49,7 +50,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.12.1"
+VERSION = "1.12.2"
 Pivot = Tuple[int, float, str]  # (chỉ số nến, giá, 'H' hoặc 'L')
 
 # Tham số. "DOC" = tài liệu gốc; "ADD" = bổ sung của người soạn (phải hiệu chỉnh), xem rules-spec.yaml.
@@ -160,16 +161,41 @@ def gold_lot_size(risk_amount: float, entry: float, stop: float, cost: float = 0
             "max_stop": risk_amount / min_oz - cost, "fits": lots >= GOLD_LOT_STEP - 1e-12}
 
 
-def detect_asset_class(symbol: str) -> Tuple[str, str]:
-    """Đoán loại tài sản từ tên mã: XAUUSD là gold; hai nhóm ba chữ cái đều là mã tiền tệ (USDJPY, EUR/USD, OANDA:GBPUSD) thì FX, còn
-    lại crypto.
+def fx_pair(symbol: str) -> Optional[str]:
+    """Mã chuẩn 6 chữ cái của một cặp tiền (EURUSD), kể cả khi tên có tiền tố sàn, dấu ngăn hoặc đuôi của broker: OANDA:EUR_USD, EUR/USD,
+    EURUSDm, EURUSD.r, EURUSD-ECN, USDJPY=X. None nếu không phải cặp tiền.
 
-    Mã crypto như BTCUSDT, ETHBTC hay EURUSDT (7 chữ cái) không bị nhận nhầm. Muốn khác thì truyền asset_class rõ ràng."""
+    EURUSDT và EURUSDC là cặp crypto (USDT, USDC) nên không tính; chỉ EURUSDc với chữ c viết thường mới là đuôi tài khoản cent của sàn."""
+    known = _FX_MAJOR + _FX_OTHER
+
+    def pair_of(s: str) -> Optional[str]:
+        return s if len(s) == 6 and s[:3] != s[3:] and s[:3] in known and s[3:] in known else None
+
+    name = symbol.split(":")[-1].strip()
+    plain = pair_of("".join(ch for ch in name if ch.isalpha()).upper())
+    if plain:
+        return plain
+    # đuôi là tối đa 5 chữ cái dính liền (m, pro, micro), hoặc một dấu (không phải / hay khoảng trắng) rồi tối đa 5 chữ, số (.r, _i, -ECN, =X)
+    m = re.fullmatch(r"([A-Za-z]{3})[/_\-\s]*([A-Za-z]{3})(?:([A-Za-z]{1,5})|[^A-Za-z0-9/\s]([A-Za-z0-9]{1,5}))", name)
+    if not m:
+        return None
+    code, word = m.group(1) + m.group(2), m.group(3) or ""
+    if (word or m.group(4)).upper() in known:                       # hai mã gõ liền (EURUSDGBP): không đoán, để báo lỗi
+        return None
+    if word[:1] in tuple("tTcC") and not (word in ("c", "cent") and code.isupper()):
+        return None
+    return pair_of(code.upper())
+
+
+def detect_asset_class(symbol: str) -> Tuple[str, str]:
+    """Đoán loại tài sản từ tên mã: XAUUSD là gold; cặp tiền (USDJPY, EUR/USD, OANDA:GBPUSD, và tên có đuôi sàn như EURUSDm: xem fx_pair) thì
+    FX, còn lại crypto.
+
+    Mã crypto như BTCUSDT, ETHBTC hay EURUSDT không bị nhận nhầm. Muốn khác thì truyền asset_class rõ ràng."""
     if is_gold(symbol):
         return "gold", f"mã {symbol} là vàng giao ngay"
-    s = "".join(ch for ch in symbol.split(":")[-1] if ch.isalpha()).upper()
-    known = _FX_MAJOR + _FX_OTHER
-    if len(s) == 6 and s[:3] != s[3:] and s[:3] in known and s[3:] in known:
+    s = fx_pair(symbol)
+    if s:
         major = s[:3] in _FX_MAJOR and s[3:] in _FX_MAJOR
         return "fx", (f"mã {symbol} là cặp tiền {s[:3]}/{s[3:]}"
                       + ("" if major else " (ngoài nhóm 8 tiền chính đã hiệu chỉnh: ngưỡng chưa được kiểm trên cặp này)"))
@@ -744,6 +770,26 @@ def pick_targets(levels: Dict[float, float], entry: float, stop: float, min_rr: 
             "verdict": "OK" if tp1 else "KE_CHUA_DAT_CHUAN", "all_passed": bool(rows) and not any(r["beyond_entry"] for r in rows)}
 
 
+RISK_WARN_PCT = 0.02      # ADD: mức lỗ một lệnh vượt chừng này vốn thì nhắc (không chặn). Ví dụ của tài liệu là 0.5% [DOC tr.57-59]
+
+
+def check_money(equity: Optional[float], risk: Optional[float]) -> Optional[str]:
+    """Kiểm vốn và mức lỗ người dùng đưa. Số không dương, hoặc mức lỗ không nhỏ hơn vốn, là nhập sai: ValueError. Mức lỗ lớn bất thường so với
+    vốn thì trả một câu nhắc (không chặn, người dùng quyết). None nếu không có gì phải nói."""
+    for name, v in (("vốn", equity), ("mức lỗ", risk)):
+        if v is not None and not float(v) > 0:
+            raise ValueError(f"{name} phải là số dương (đang là {float(v):g})")
+    if equity is None or risk is None:
+        return None
+    if float(risk) >= float(equity):
+        raise ValueError(f"mức lỗ {float(risk):g} không nhỏ hơn vốn {float(equity):g}: kiểm tra lại, có thể hai số bị nhập ngược")
+    share = float(risk) / float(equity)
+    if share > RISK_WARN_PCT:
+        return (f"Mức lỗ {float(risk):g} là {share:.1%} vốn cho một lệnh, cao so với ví dụ 0.5% của tài liệu [DOC tr.57-59]: thua 3 lệnh liên tiếp "
+                f"là mất khoảng {min(1.0, 3 * share):.0%} vốn.")
+    return None
+
+
 def position_size(equity: float, risk_amount: float, entry: float, stop: float,
                   max_pct_equity: Optional[float] = 0.10, cost: float = 0.0) -> Dict:
     """Khối lượng (giá trị lệnh) = mức lỗ / (khoảng cách dừng lỗ % + phí khứ hồi %), có trần % vốn (mặc định 10%).
@@ -952,8 +998,30 @@ def _parse_time(value) -> Optional[datetime]:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+def decimals_of(text) -> int:
+    """Số chữ số thập phân có nghĩa của một giá ghi trong CSV, để hình ghi giá đúng số lẻ của nguồn."""
+    s = str(text).strip().lower()
+    if "e" in s:
+        return 8
+    return len(s.split(".")[1].rstrip("0")) if "." in s else 0
+
+
+def _is_true(value) -> bool:
+    """Ô cột closed: 1, true, yes...; bảng tính hay ghi 1.0 thay cho 1 nên cũng nhận."""
+    s = str(value).strip().lower()
+    if s in _TRUE:
+        return True
+    try:
+        return float(s) == 1.0
+    except ValueError:
+        return False
+
+
 def load_ohlcv(path: str, drop_last: bool = False) -> Dict:
-    """Đọc CSV nến. Trả về dict các danh sách song song; cột closed (nếu có) cho biết nến đã đóng chưa."""
+    """Đọc CSV nến. Trả về dict các danh sách song song; cột closed (nếu có) cho biết nến đã đóng chưa.
+
+    Dòng thiếu giá hoặc giá là nan/inf bị bỏ (skipped_rows). Nhiều dòng cùng giờ mở (hai lần xuất dữ liệu ghép lại) thì giữ một dòng: ưu tiên
+    dòng đã đóng, rồi tới dòng ghi sau (duplicate_rows). render_chart.py dùng lại hàm này nên chỉ số nến trên hình khớp kết quả analyze."""
     with open(path, newline="", encoding="utf-8-sig") as fh:
         rows = list(csv.DictReader(fh))
     if not rows:
@@ -966,7 +1034,7 @@ def load_ohlcv(path: str, drop_last: bool = False) -> Dict:
     ckey, vkey = keymap.get("closed"), keymap.get("volume")
     skey = keymap.get("source")                                  # nguồn giá (fetch_gold.py ghi), tùy chọn
     source = next((str(r[skey]).strip() for r in rows if skey and str(r.get(skey) or "").strip()), None)
-    recs, skipped = [], 0
+    recs, skipped, decimals = [], 0, 0
     for r in rows:
         try:
             o, h, l, c = (float(r[keymap[k]]) for k in ("open", "high", "low", "close"))
@@ -974,18 +1042,33 @@ def load_ohlcv(path: str, drop_last: bool = False) -> Dict:
         except (TypeError, ValueError):
             skipped += 1
             continue
+        if not all(math.isfinite(x) for x in (o, h, l, c)):      # một ô nan sẽ lan ra EMA của mọi nến phía sau
+            skipped += 1
+            continue
         t = _parse_time(r[tkey]) if tkey else None
-        closed = (str(r[ckey]).strip().lower() in _TRUE) if ckey else True
-        recs.append((t, o, h, l, c, v, closed))
+        recs.append((t, o, h, l, c, v if math.isfinite(v) else 0.0, _is_true(r[ckey]) if ckey else True))
+        decimals = max(decimals, decimals_of(r[keymap["close"]]))
     if not recs:
         raise ValueError(f"{path}: không có dòng hợp lệ")
-    if tkey and all(r[0] is not None for r in recs):
-        recs.sort(key=lambda r: r[0])
+    time_ok = bool(tkey) and all(r[0] is not None for r in recs)
+    duplicates = 0
+    if time_ok:
+        recs.sort(key=lambda r: r[0])                            # sắp xếp ổn định: cùng giờ thì giữ thứ tự trong tệp
+        kept: List[Tuple] = []
+        for rec in recs:
+            if kept and kept[-1][0] == rec[0]:
+                duplicates += 1
+                if rec[6] or not kept[-1][6]:
+                    kept[-1] = rec
+            else:
+                kept.append(rec)
+        recs = kept
     bad = sum(1 for _t, o, h, l, c, _v, _c in recs if h < max(o, c) - 1e-12 or l > min(o, c) + 1e-12 or h < l)
     out = {"time": [r[0] for r in recs], "open": [r[1] for r in recs], "high": [r[2] for r in recs],
            "low": [r[3] for r in recs], "close": [r[4] for r in recs], "volume": [r[5] for r in recs],
            "closed": [r[6] for r in recs], "has_time": bool(tkey and recs[0][0] is not None),
-           "has_closed_col": ckey is not None, "path": path, "skipped_rows": skipped, "bad_ohlc_rows": bad, "source": source}
+           "has_closed_col": ckey is not None, "path": path, "skipped_rows": skipped, "bad_ohlc_rows": bad, "source": source,
+           "time_ok": time_ok, "duplicate_rows": duplicates, "decimals": decimals}
     if drop_last:
         out["closed"][-1] = False
     return out
@@ -1023,6 +1106,27 @@ def same_frame(a: Dict, b: Dict) -> bool:
     return bool(ca) and len(ca) == len(cb) and ca[0] == cb[0] and ca[-1] == cb[-1] and a["time"][-1] == b["time"][-1]
 
 
+def frame_lags(frames: Sequence[Tuple[str, str, Optional[Dict], Optional[int]]], tz_hours: float = 0.0) -> List[Dict]:
+    """Khung nào dừng sớm hơn các khung khác từ một nến đã đóng trở lên (tải khác lúc, hoặc CSV xuất khác ngày).
+
+    frames: [(vai trò, nhãn khung, bars, độ dài nến tính bằng giây)]. missing đếm theo THỜI GIAN CÓ NẾN của khung khác sau lúc khung này dừng, nên
+    cuối tuần và giờ nghỉ không bị tính là thiếu; dữ liệu tải cùng lúc luôn cho 0 vì nến kế tiếp của khung lớn chưa đóng. text là một câu để ghi
+    vào cờ hay bảng quét."""
+    have = [(role, label, b["time"], sec, b["time"][-1] + timedelta(seconds=sec)) for role, label, b, sec in frames
+            if b is not None and sec and b.get("time_ok", b.get("has_time"))]
+    if len(have) < 2:
+        return []
+    top = max(have, key=lambda f: f[4])
+    out = []
+    for role, label, _times, sec, end in have:
+        missing = max((len(ts) - bisect.bisect_left(ts, end)) * s for _r, _l, ts, s, _e in have) // sec
+        if missing >= 1:
+            until, newest = _fmt_time(end, tz_hours), _fmt_time(top[4], tz_hours)
+            out.append({"role": role, "label": label, "until": until, "missing": missing, "newest_label": top[1], "newest_until": newest,
+                        "text": f"khung {_ROLE_VI[role]} {label} dừng ở {until}, thiếu ít nhất {missing} nến so với khung {top[1]} (đến {newest})"})
+    return out
+
+
 def _frame_set_flags(profile: str, prep: Dict, erep: Optional[Dict], crep: Optional[Dict], entry_on_primary: bool) -> List[str]:
     """Cờ khi các khung truyền vào không khớp bộ khung của hồ sơ (FRAME_SETS), hoặc thiếu khung bối cảnh. Kết quả vẫn tính được:
     các tham số theo ATR dùng chung cho mọi khung, nhưng mức tin cậy chỉ được kiểm trên bộ khung của hồ sơ."""
@@ -1055,6 +1159,7 @@ def _frame_set_flags(profile: str, prep: Dict, erep: Optional[Dict], crep: Optio
 
 _STATE_VI = {"UP": "tăng", "DOWN": "giảm", "UNCLEAR": "chưa rõ"}
 _SCALE_VI = {"primary": "chính", "detail": "chi tiết"}
+_ROLE_VI = {"primary": "chính", "entry": "vào lệnh", "context": "bối cảnh"}
 
 
 def _trend_frames_text(t: Dict) -> str:
@@ -1182,7 +1287,9 @@ def analyze(primary: Dict, entry_frame: Optional[Dict] = None, context: Optional
 
     asset_class: "auto" (đoán theo tên mã, xem detect_asset_class), "crypto", "fx" hoặc "gold"; chọn hồ sơ tham số trong PROFILES.
     overrides: ghi đè tham số trong PARAMS chỉ cho lần phân tích này (ví dụ {"flat_atr": 1.2}); được ghi lại trong kết quả.
-    plan: {"entry", "stop", "equity", "risk"}; XAUUSD có "risk" thì kết quả có thêm lot (gold_min_lot, plan_check.lots)."""
+    plan: {"entry", "stop", "equity", "risk"}; XAUUSD có "risk" thì kết quả có thêm lot (gold_min_lot, plan_check.lots). Vốn, mức lỗ vô lý thì
+    ValueError (check_money)."""
+    money_note = check_money(plan.get("equity"), plan.get("risk")) if plan else None
     profile, why = resolve_profile(asset_class, symbol)
     kind = asset_kind(symbol)
     if kind == "other" and asset_class in PROFILES:       # người dùng nói rõ loại tài sản thì tin, không cảnh báo
@@ -1198,6 +1305,8 @@ def analyze(primary: Dict, entry_frame: Optional[Dict] = None, context: Optional
             res["costs"]["usd_per_oz"] = trade_cost(primary["close"][-1], float(PARAMS["fee_pct_side"]), float(PARAMS["spread_pips"]),
                                                     pip_size(symbol))
         res["costs"]["text"] = cost_text(res["costs"])              # câu dùng chung cho báo cáo và hình
+    if money_note:
+        (res["plan_check"]["warnings"] if res.get("plan_check") else res["flags"]).insert(0, money_note)
     res["asset_class"] = {"profile": profile, "reason": why, "overrides": dict(overrides or {})}
     source = primary.get("source")
     if source:
@@ -1233,6 +1342,10 @@ def _gold_min_lot(risk: float, cost: float, atr_primary: Optional[float]) -> Dic
 def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[Dict], symbol: str, market: str,
                   tz_hours: float, plan: Optional[Dict], profile: str, gold: bool = False) -> Dict:
     flags: List[str] = []
+    for name, bars in (("chính", primary), ("vào lệnh", entry_frame), ("bối cảnh", context)):
+        if bars is not None and not bars["close"]:
+            raise ValueError(f"khung {name} không có nến đã đóng nào"
+                             + (" (cột closed phải ghi 1 hoặc true ở nến đã đóng)" if bars.get("has_closed_col") else ""))
     if len(primary["close"]) < 30:
         raise ValueError(f"khung chính chỉ có {len(primary['close'])} nến đã đóng; cần ít nhất 30 "
                          f"(nên từ {PARAMS['min_bars_primary']} để EMA 89 ổn định)")
@@ -1253,9 +1366,16 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
             flags.append(f"Khung {name}: CSV không có cột closed; mặc định coi mọi nến là đã đóng "
                          f"(nếu nến cuối đang chạy, chạy lại với --drop-last).")
         if bars.get("skipped_rows"):
-            flags.append(f"Khung {name}: bỏ {bars['skipped_rows']} dòng hỏng.")
+            flags.append(f"Khung {name}: bỏ {bars['skipped_rows']} dòng hỏng (thiếu giá, hoặc giá không phải số).")
+        if bars.get("duplicate_rows"):
+            flags.append(f"Khung {name}: {bars['duplicate_rows']} dòng trùng giờ mở nến, mỗi giờ chỉ giữ một dòng (ưu tiên nến đã đóng, rồi dòng ghi sau).")
         if bars.get("bad_ohlc_rows"):
             flags.append(f"Khung {name}: {bars['bad_ohlc_rows']} dòng có high/low không khớp open/close.")
+
+    lags = frame_lags([(role, rep["label"], bars, rep["bar_seconds"]) for role, rep, bars in
+                       (("primary", prep, primary), ("entry", erep, entry_frame), ("context", crep, context)) if rep is not None], tz_hours)
+    for lg in lags:
+        flags.insert(0, f"DỮ LIỆU LỆCH THỜI ĐIỂM: {lg['text']}. Tải lại mọi khung cùng lúc rồi chạy lại trước khi tin kết luận.")
 
     novol = [n for n, b in (("chính", primary), ("vào lệnh", entry_frame), ("bối cảnh", context))
              if b is not None and not any(v > 0 for v in b["volume"])]
@@ -1422,7 +1542,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
            "frame_set": frame_set,
            "frames": {"primary": prep, "entry": erep, "context": crep},
            "cycle": _cycle_json(cyc, context, tz_hours),
-           "setups": setups, "plan_check": plan_out, "flags": flags}
+           "setups": setups, "plan_check": plan_out, "frame_lags": lags, "flags": flags}
     return res
 
 
@@ -1465,6 +1585,8 @@ def _obstacle_target(out: Dict, pl: Dict, entry: float, stop: float, long_side: 
 
 def _check_plan(plan: Dict, b_detail: Dict, legs: Dict, cycle: Optional[Dict] = None, cost_of=None, gold: bool = False) -> Dict:
     entry, stop = float(plan["entry"]), float(plan["stop"])
+    if not (entry > 0 and stop > 0):
+        raise ValueError(f"giá vào và dừng lỗ phải dương (đang là {entry:g} và {stop:g})")
     cost = cost_of(entry) if cost_of else 0.0
     out: Dict = {"entry": entry, "stop": stop, "stop_pct": abs(entry - stop) / entry, "cost": cost, "warnings": []}
     long_side = entry > stop
@@ -1595,6 +1717,9 @@ def format_report(res: Dict) -> str:
            if fr["entry"] else [])
     L.append(f"# {res['asset']} · nến ĐÃ ĐÓNG đến {res['data_until'] or 'không rõ (CSV không có cột time)'} ({res['tz']}) · "
              + " · ".join(roles) + f" · thị trường: {res['market']}")
+    if res.get("frame_lags"):
+        L.append("CẢNH BÁO: dữ liệu các khung LỆCH THỜI ĐIỂM (" + ", ".join(f"{g['label']} thiếu ít nhất {g['missing']} nến" for g in res["frame_lags"])
+                 + "): kết luận dưới đây có thể sai, tải lại mọi khung cùng lúc rồi chạy lại")
     ac, p_ = res.get("asset_class") or {}, res.get("params") or {}
     if ac:
         flat_txt = (f"EMA 89 phẳng khi đổi dưới {float(p_['flat_atr']):g} ATR/{p_.get('flat_lookback', 20)} nến"
@@ -2694,6 +2819,96 @@ def selftest() -> int:
               rn_["cycle"] is None and any("chưa xác định được đầu chu kỳ" in f for f in rn_["flags"])
               and all((rn_["setups"]["B"][s_].get("plan") or {}).get("levels", {}) == {} for s_ in ("detail", "primary")))
 
+    # Các lỗi sửa ở v1.12.2: mỗi phép tái hiện đúng tình huống từng cho kết quả sai hoặc không được báo
+    import contextlib
+    import io
+    yes = {"EURUSDm": "EURUSD", "EURUSD.r": "EURUSD", "EURUSD_i": "EURUSD", "EURUSD-ECN": "EURUSD", "GBPJPYpro": "GBPJPY", "EURUSDmicro": "EURUSD",
+           "EURUSDc": "EURUSD", "EURUSD.P": "EURUSD", "USDJPY=X": "USDJPY", "OANDA:EUR_USD": "EURUSD", "eurusdm": "EURUSD", "EUR/USD.raw": "EURUSD",
+           "USDSEK.a": "USDSEK", "USDJPY": "USDJPY", "EUR/USD": "EURUSD"}
+    no = ("EURUSDT", "EURUSDC", "eurusdt", "eurusdc", "EURUSDT.P", "EURUSDTPERP", "GBPUSDT", "USDCUSDT", "BTCUSDT", "ETHBTC", "SOLUSDm", "XAGUSDm",
+          "EURUSD/GBPUSD", "EURUSD-GBPUSD", "EURUSDGBPUSD", "EURUSDGBP", "EURUSD-JPY", "US30", "AAPL", "?", "")
+    wrong = [k for k, v in yes.items() if fx_pair(k) != v] + [k for k in no if fx_pair(k) is not None]
+    check("fx_pair: bỏ được đuôi của sàn (EURUSDm, EURUSD.r, -ECN, =X); EURUSDT, EURUSDC là crypto; hai cặp gõ liền không bị đoán bừa", not wrong, str(wrong))
+    check("mã có đuôi sàn dùng hồ sơ, phí và pip của cặp tiền; vàng và crypto không đổi",
+          detect_asset_class("EURUSDm")[0] == "fx" and asset_kind("GBPJPY.r") == "fx" and pip_size("USDJPYm") == 0.01 and pip_size("EURUSD.r") == 0.0001
+          and detect_asset_class("XAUUSDm")[0] == "gold" and detect_asset_class("EURUSDT")[0] == "crypto" and asset_kind("EURUSDC") == "crypto")
+
+    def refuses(fn, *a_):
+        try:
+            fn(*a_)
+        except ValueError as exc_:
+            return str(exc_)
+        return ""
+    check("vốn, mức lỗ vô lý bị từ chối: số không dương, nan, mức lỗ bằng hoặc lớn hơn vốn",
+          all(refuses(check_money, *m_) for m_ in ((0, 50), (-1, 50), (10000, 0), (10000, -50), (None, -5), (float("nan"), 50), (1000, 1000)))
+          and "nhập ngược" in refuses(check_money, 1000, 5000))
+    check("mức lỗ trên 2% vốn thì nhắc; 0.5%, đúng 2% hoặc thiếu một trong hai số thì không",
+          "3.0% vốn" in (check_money(10000, 300) or "") and [check_money(*m_) for m_ in ((10000, 50), (10000, 200), (None, 50), (10000, None))] == [None] * 4)
+    out_ = io.StringIO()
+    with contextlib.redirect_stdout(out_):
+        codes = [main(["chart_calc.py", "size", *m_, "100", "95"]) for m_ in (("1000", "5000"), ("10000", "500"), ("10000", "50"))]
+    check("lệnh size: mức lỗ lớn hơn vốn thì báo lỗi (mã 1), 5% vốn thì vẫn tính kèm một cảnh báo, 0.5% thì không cảnh báo",
+          codes == [1, 0, 0] and out_.getvalue().count("Lỗi: mức lỗ") == 1 and out_.getvalue().count("CẢNH BÁO:") == 1, out_.getvalue())
+
+    def spans(start, sec, n_):
+        return {"time": [start + timedelta(seconds=sec * k_) for k_ in range(n_)], "time_ok": True}
+    mon, fri, sun = (datetime(2026, 12, *x_, tzinfo=timezone.utc) for x_ in ((14, 0), (18, 18), (20, 22)))
+    h1s, m15s, h4s = spans(mon, 3600, 47), spans(mon, 900, 191), spans(mon, 14400, 11)     # tải cùng lúc 47 giờ 50 phút sau nến đầu
+    late = frame_lags([("primary", "H1", h1s, 3600), ("entry", "M15", m15s, 900), ("context", "H4", spans(mon, 14400, 10), 14400)])
+    wk15 = {"time": spans(fri, 900, 16)["time"] + spans(sun, 900, 8)["time"], "time_ok": True}
+    wk = frame_lags([("primary", "H1", spans(fri, 3600, 4), 3600), ("entry", "M15", wk15, 900)])
+    check("lệch khung: tải cùng lúc thì không báo dù nến 1h, 4h đang chạy chưa đóng; thiếu một nến 4h thì báo; cuối tuần không tính là thiếu",
+          frame_lags([("primary", "H1", h1s, 3600), ("entry", "M15", m15s, 900), ("context", "H4", h4s, 14400)]) == []
+          and [(g_["role"], g_["missing"]) for g_ in late] == [("context", 1)] and [(g_["role"], g_["missing"]) for g_ in wk] == [("primary", 2)],
+          f"{late} {wk}")
+
+    with tempfile.TemporaryDirectory() as td_:
+        p_ = os.path.join(td_, "x.csv")
+        head_ = "time,open,high,low,close,volume,closed\n"
+        with open(p_, "w", encoding="utf-8") as fh:
+            fh.write(head_ + "1000,1,2,0.5,1.5,1,1.0\n2000,1,2,0.5,1.25,1,1\n2000,1,2,0.5,1.9,1,0\n3000,1,2,0.5,1.1,1,0\n3000,1,2,0.5,1.2,1,1\n"
+                     "4000,1,2,0.5,1.3,1,1\n4000,1,2,0.5,1.4,1,1\n5000,1,2,0.5,nan,1,1\n6000,1,inf,0.5,1.2,1,1\n7000,1,2,0.5,,1,1\n")
+        b_ = load_ohlcv(p_)
+        check("CSV: trùng giờ thì giữ nến đã đóng, cùng đã đóng thì giữ dòng ghi sau; ô nan, inf, trống bị bỏ và được đếm; closed ghi 1.0 là đã đóng",
+              b_["close"] == [1.5, 1.25, 1.2, 1.4] and b_["duplicate_rows"] == 3 and b_["skipped_rows"] == 3 and all(b_["closed"]) and b_["decimals"] == 2,
+              str({k_: b_[k_] for k_ in ("close", "duplicate_rows", "skipped_rows", "closed", "decimals")}))
+        with open(p_, "w", encoding="utf-8") as fh:
+            fh.write(head_ + "".join(f"{3600 * k_},1,2,0.5,1.5,1,x\n" for k_ in range(40)))
+        check("cột closed không có dòng nào là đã đóng: lỗi nói đúng nguyên nhân",
+              "cột closed" in refuses(lambda: analyze(closed_only(load_ohlcv(p_)), None, None, "EURUSD")))
+        fx3 = [_fixture(f"usdjpy_{k_}_2026-12-17.csv", "usdjpy-fx-profile-real-data") for k_ in ("h1", "m15", "h4")]
+        if all(os.path.isfile(x_) for x_ in fx3):
+            clean = [closed_only(load_ohlcv(x_)) for x_ in fx3]
+
+            def plain(r_):
+                return json.dumps({k_: v_ for k_, v_ in r_.items() if k_ not in ("asset", "asset_class", "flags")}, default=str)
+            ra, rb = analyze(*clean, "USDJPY", "margin", 7.0), analyze(*clean, "USDJPYm", "margin", 7.0)
+            check("nến USDJPY thật: mã USDJPYm cho kết quả y hệt USDJPY (trước đây bị đọc bằng ngưỡng crypto); ba khung tải cùng lúc không bị báo lệch",
+                  plain(ra) == plain(rb) and rb["asset_class"]["profile"] == "fx" and ra["bias"]["bias"] == "LONG_ONLY" and ra["frame_lags"] == [])
+            with open(fx3[0], encoding="utf-8") as fh:
+                ls_ = fh.read().splitlines()
+            broken = ",".join("nan" if i_ in (1, 2, 3, 4) else x_ for i_, x_ in enumerate(ls_[300].split(",")))
+            with open(p_, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(ls_[:400] + ls_[350:400] + [broken] + ls_[400:]) + "\n")
+            rm_ = analyze(closed_only(load_ohlcv(p_)), clean[1], clean[2], "USDJPY", "margin", 7.0)
+            check("nến USDJPY thật bị lặp 50 dòng và có một dòng nan: kết quả y hệt tệp sạch, và hai cờ nói đã bỏ gì",
+                  plain(rm_) == plain(ra) and any("50 dòng trùng giờ" in x_ for x_ in rm_["flags"]) and any("bỏ 1 dòng hỏng" in x_ for x_ in rm_["flags"]),
+                  str(rm_["flags"][:3]))
+            old4 = dict(clean[2], **{k_: clean[2][k_][:-30] for k_ in ("time", "open", "high", "low", "close", "volume", "closed")})
+            rl = analyze(clean[0], clean[1], old4, "USDJPY", "margin", 7.0)
+            check("nến USDJPY thật mà khung 4h thiếu 30 nến cuối: báo lệch thời điểm ở cờ đầu tiên và ngay đầu báo cáo",
+                  [g_["role"] for g_ in rl["frame_lags"]] == ["context"] and 28 <= rl["frame_lags"][0]["missing"] <= 30
+                  and rl["flags"][0].startswith("DỮ LIỆU LỆCH THỜI ĐIỂM: khung bối cảnh H4") and "LỆCH THỜI ĐIỂM" in format_report(rl).split("KHUNG")[0],
+                  str(rl["frame_lags"]))
+            px_ = clean[0]["close"][-1]
+            pl_ = {"entry": px_, "stop": px_ - 1.0, "equity": 1000.0, "risk": 50.0}
+            check("analyze: mức lỗ 5% vốn được nhắc đầu tiên trong phần kiểm tra kế hoạch; mức lỗ lớn hơn vốn, giá âm thì từ chối",
+                  "5.0% vốn" in analyze(*clean, "USDJPY", "margin", 7.0, pl_)["plan_check"]["warnings"][0]
+                  and bool(refuses(analyze, *clean, "USDJPY", "margin", 7.0, dict(pl_, risk=5000.0)))
+                  and bool(refuses(analyze, *clean, "USDJPY", "margin", 7.0, dict(pl_, stop=-1.0))))
+        else:
+            print("SKIP các phép v1.12.2 trên nến USDJPY thật (fixture files not found)")
+
     print("\nResult:", "ALL PASSED" if fails == 0 else f"{fails} FAILED")
     return 0 if fails == 0 else 1
 
@@ -2820,6 +3035,9 @@ def main(argv: List[str]) -> int:
             return 0
         if cmd == "size" and len(argv) in (6, 7):
             eq, risk, entry, stop = map(float, argv[2:6])
+            note = check_money(eq, risk)
+            if note:
+                print("CẢNH BÁO:", note)
             cap_pct = float(argv[6]) if len(argv) == 7 else 100.0 * float(PARAMS["max_pct_equity"])
             r = position_size(eq, risk, entry, stop, cap_pct / 100.0 if cap_pct > 0 else None)
             print(f"stop {r['stop_pct']:.2%} -> notional {r['notional']:.2f}"
