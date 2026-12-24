@@ -39,7 +39,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.12.3"
+VERSION = "1.12.4"
 
 # Mọi ngưỡng là [ADD]: suy từ ảnh ví dụ, CHƯA hiệu chỉnh trên dữ liệu; sửa bằng --params hoặc đối số params.
 PARAMS = {

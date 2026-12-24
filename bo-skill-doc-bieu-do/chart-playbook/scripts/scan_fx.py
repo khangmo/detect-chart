@@ -59,7 +59,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.12.3"
+VERSION = "1.12.4"
 
 # Danh sách cặp tiền của người dùng (24 cặp), đúng thứ tự họ đưa; chart-tps-scan dùng đúng danh sách này. Sửa danh sách thì sửa cả
 # chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).

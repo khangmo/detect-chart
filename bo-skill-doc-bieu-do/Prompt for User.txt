@@ -5,6 +5,8 @@ CÁCH DÙNG
 - Mỗi chức năng có một dòng tên, prompt nằm ngay dòng dưới. Chép prompt rồi thay chỗ trong [ngoặc vuông].
 - Mở phiên Claude ở D:\MCP_CLAUDE\SKILL_CHART để kết quả luôn về một chỗ.
 - Muốn chắc Claude dùng đúng bộ skill này thì thêm "Theo bộ skill chart," ở đầu câu.
+- Prompt nào xin nhận định cũng đã có câu yêu cầu vẽ hình. Nếu Claude vẫn chỉ trả lời bằng chữ thì nhắn thêm:
+Vẽ hình minh họa cho nhận định vừa rồi, có các mức giá và mũi tên kịch bản, rồi gửi hình cho mình xem.
 - Vốn 10.000$ và mức lỗ 50$ mỗi lệnh (0,5% vốn): đổi khi tài khoản thay đổi.
 
 
@@ -13,13 +15,13 @@ CÁCH DÙNG
 ========================================
 
 1.1 Quét 24 cặp forex và vàng, xếp nhóm, vẽ kế hoạch
-Rà soát các cặp forex và vàng xem có cơ hội vào lệnh không. Vốn 10.000$, lỗ tối đa 50$ mỗi lệnh, spread [1,5 pip]. Vẽ hình kế hoạch.
+Rà soát các cặp forex và vàng xem có cơ hội vào lệnh không. Vốn 10.000$, lỗ tối đa 50$ mỗi lệnh, spread [1,5 pip]. Vẽ hình kế hoạch và gửi hình cho mình xem.
 
 1.2 Quét mẫu TPS (Thùng Phá Sảnh)
-Rà soát tất cả các cặp forex xem có cặp nào theo mẫu TPS không. Vẽ hình cho cặp có hoặc sắp có.
+Rà soát tất cả các cặp forex xem có cặp nào theo mẫu TPS không. Vẽ hình cho cặp có hoặc sắp có và gửi hình cho mình xem.
 
 1.3 Nhận định trọn gói một mã (crypto, forex, vàng): 8 mục, 3 hình
-Nhận định [BTC/USDT] kèm hình minh họa. Tài khoản bán khống được, vốn 10.000$, lỗ tối đa 50$ mỗi lệnh.
+Nhận định [BTC/USDT]. Tài khoản bán khống được, vốn 10.000$, lỗ tối đa 50$ mỗi lệnh. Vẽ 3 hình minh họa và gửi hình cho mình xem.
 (Bản chi tiết ở mục 6.)
 
 
@@ -28,16 +30,16 @@ Nhận định [BTC/USDT] kèm hình minh họa. Tài khoản bán khống đư�
 ========================================
 
 2.1 Chấm một ý định vào lệnh
-Mình định [bán EUR/USD] ở [giá vào], dừng lỗ [giá]. Kèo này có đúng hệ thống không, RR sau phí bao nhiêu?
+Mình định [bán EUR/USD] ở [giá vào], dừng lỗ [giá]. Kèo này có đúng hệ thống không, RR sau phí bao nhiêu? Vẽ hình có điểm vào, dừng lỗ, mục tiêu và gửi hình cho mình xem.
 
 2.2 Tính khối lượng, ra lot
 Mình định [mua XAUUSD] ở [giá vào], dừng lỗ [giá]. Vốn 10.000$, lỗ tối đa 50$ thì vào bao nhiêu lot?
 
 2.3 Tìm điểm chốt lời
-[XAUUSD] nên chốt lời ở đâu theo chu kỳ hiện tại? Cho mình điểm neo, các mức và mức nào đã đạt.
+[XAUUSD] nên chốt lời ở đâu theo chu kỳ hiện tại? Cho mình điểm neo, các mức và mức nào đã đạt. Vẽ hình có các mức đó và gửi hình cho mình xem.
 
 2.4 Xử lý lệnh đang giữ
-Mình đang [mua GBP/JPY] từ [giá], dừng lỗ [giá]. Giờ nên giữ, chốt bớt, dời dừng lỗ hay cắt?
+Mình đang [mua GBP/JPY] từ [giá], dừng lỗ [giá]. Giờ nên giữ, chốt bớt, dời dừng lỗ hay cắt? Vẽ hình minh họa và gửi hình cho mình xem.
 
 2.5 Đánh giá tỷ lệ thắng, lúc nào nên nghỉ
 Mình thắng [4/10 lệnh], RR [1:2]. Về lâu dài có lãi không, và khi nào nên nghỉ giao dịch?
@@ -48,28 +50,28 @@ Mình thắng [4/10 lệnh], RR [1:2]. Về lâu dài có lãi không, và khi n
 ========================================
 
 3.1 Xu hướng chính
-Xu hướng chính của [AUD/USD] thế nào? Giờ nên mua, bán hay đứng ngoài?
+Xu hướng chính của [AUD/USD] thế nào? Giờ nên mua, bán hay đứng ngoài? Vẽ hình minh họa và gửi hình cho mình xem.
 
 3.2 Cấu trúc Dow, C1 và C2
-Đỉnh đáy đáng kể của [BTC/USDT] ở đâu, C1 và C2 là đoạn nào, đã phá đỉnh hay đáy chưa?
+Đỉnh đáy đáng kể của [BTC/USDT] ở đâu, C1 và C2 là đoạn nào, đã phá đỉnh hay đáy chưa? Vẽ hình minh họa và gửi hình cho mình xem.
 
 3.3 Độ sâu nhịp hồi
-Nhịp hồi của [ETH/USDT] sâu bao nhiêu phần trăm? Xu thế cũ còn khỏe không?
+Nhịp hồi của [ETH/USDT] sâu bao nhiêu phần trăm? Xu thế cũ còn khỏe không? Vẽ hình minh họa và gửi hình cho mình xem.
 
 3.4 Setup A: hồi về vùng EMA
-[EUR/JPY] có đang hồi về vùng EMA 34/89 không? Phải chờ nến nào, ở giá nào mới vào được?
+[EUR/JPY] có đang hồi về vùng EMA 34/89 không? Phải chờ nến nào, ở giá nào mới vào được? Vẽ hình minh họa và gửi hình cho mình xem.
 
 3.5 Setup B: phá cản rồi test lại
-[GBP/USD] vừa phá cản, vào luôn được không hay chờ test lại? Vùng test ở đâu?
+[GBP/USD] vừa phá cản, vào luôn được không hay chờ test lại? Vùng test ở đâu? Vẽ hình minh họa và gửi hình cho mình xem.
 
 3.6 Setup C: phân kỳ, gom hay xả
-[SOL/USDT] có phân kỳ hay hội tụ MACD không? Đang gom hay đang xả, mua được chưa?
+[SOL/USDT] có phân kỳ hay hội tụ MACD không? Đang gom hay đang xả, mua được chưa? Vẽ hình minh họa và gửi hình cho mình xem.
 
 3.7 Đường xu hướng
-Đường xu hướng của nhịp hồi trên [EUR/JPY] khung 15m đi qua điểm nào, có hợp lệ không, đã bị phá chưa?
+Đường xu hướng của nhịp hồi trên [EUR/JPY] khung 15m đi qua điểm nào, có hợp lệ không, đã bị phá chưa? Vẽ hình có đường đó và gửi hình cho mình xem.
 
 3.8 Mẫu TPS ở một cặp
-[GBP/JPY] có TPS không? Nếu không thì thiếu điều kiện nào?
+[GBP/JPY] có TPS không? Nếu không thì thiếu điều kiện nào? Vẽ hình khung 15m và gửi hình cho mình xem.
 
 
 ========================================
@@ -77,15 +79,15 @@ Nhịp hồi của [ETH/USDT] sâu bao nhiêu phần trăm? Xu thế cũ còn kh
 ========================================
 
 4.1 Đọc bằng nến của sàn bạn
-Đọc [XAUUSD] bằng nến mình xuất từ sàn [tên sàn]: [đường dẫn tệp 1d, 4h, 1h].
+Đọc [XAUUSD] bằng nến mình xuất từ sàn [tên sàn]: [đường dẫn tệp 1d, 4h, 1h]. Vẽ hình minh họa và gửi hình cho mình xem.
 (Cặp tiền thì cần tệp 4h, 1h, 15m.)
 
 4.2 Đọc từ ảnh chụp
-Đây là ảnh biểu đồ [mã] khung [4h]. Đọc giúp mình theo bộ skill.
+Đây là ảnh biểu đồ [mã] khung [4h]. Đọc giúp mình theo bộ skill. Tải được nến của mã này thì vẽ lại hình có các mức giá và gửi hình cho mình xem.
 (Ảnh phải thấy EMA 34 và EMA 89.)
 
 4.3 Luyện trên quá khứ, không lộ kết quả
-Đọc [BTC/USDT] như thể đang là [7:00 ngày 15/09/2026], không dùng diễn biến sau đó. Rồi cho mình biết sau đó giá đi thế nào.
+Đọc [BTC/USDT] như thể đang là [7:00 ngày 15/09/2026], không dùng diễn biến sau đó. Vẽ hình tại thời điểm đó và gửi hình cho mình xem. Rồi cho mình biết sau đó giá đi thế nào.
 (Forex chỉ lùi được khoảng 8 tuần.)
 
 4.4 Đếm TPS trong quá khứ
@@ -95,10 +97,10 @@ Nhịp hồi của [ETH/USDT] sâu bao nhiêu phần trăm? Xu thế cũ còn kh
 Lập cho mình mẫu nhật ký giao dịch và cách kiểm chứng hệ thống này trước khi dùng tiền thật.
 
 4.6 Đo ngưỡng cho tài sản mới
-Mình muốn đọc [bạc XAGUSD]. Đo lại ngưỡng từ nến này trước rồi mới nhận định: [đường dẫn tệp].
+Mình muốn đọc [bạc XAGUSD]. Đo lại ngưỡng từ nến này trước rồi mới nhận định kèm hình: [đường dẫn tệp].
 
 4.7 Giải thích thuật ngữ, quy tắc
-Giải thích [vùng giá trị] cho người mới, kèm số trang trong tài liệu gốc.
+Giải thích [vùng giá trị] cho người mới, kèm hình minh họa và số trang trong tài liệu gốc.
 
 4.8 Chạy lại backtest
 Chạy lại backtest trong D:\MCP_CLAUDE\SKILL_CHART, cho mình kết quả theo từng setup.
@@ -132,7 +134,7 @@ Dùng skill chart-playbook nhận định BTC/USDT trên Binance.
 - Thị trường: có bán khống (hoặc: chỉ spot, không bán khống).
 - Vốn 10.000$, mức lỗ tối đa mỗi lệnh 0,5% (50$).
 - Chỉ dùng nến đã đóng, lấy dữ liệu công khai của Binance, không đụng vào chart tôi đang mở.
-- Trả lời theo mẫu 8 mục của skill, vẽ 3 hình minh họa (4h, 1h, 1d). Chạy từ D:\MCP_CLAUDE\SKILL_CHART để hình vào thư mục nhận định ở đó (mỗi mã một thư mục con), rồi gửi hình cho tôi xem.
+- Trả lời theo mẫu 8 mục của skill và bắt buộc kèm 3 hình minh họa (4h, 1h, 1d), đừng chỉ trả lời bằng chữ; không vẽ được thì nói rõ lý do. Chạy từ D:\MCP_CLAUDE\SKILL_CHART để hình vào thư mục nhận định ở đó (mỗi mã một thư mục con), rồi gửi hình cho tôi xem.
 - Vẽ hình bằng Python ở D:\MCP_CLAUDE\SKILL_CHART\.venv. Thiếu matplotlib thì cài giúp tôi trong môi trường ảo.
 
 (Forex: đổi khung thành 4h bối cảnh, 1h chính, 15m tìm điểm vào, dữ liệu Yahoo Finance. Vàng XAUUSD: khung như BTC, giá chỉ số của Binance.)

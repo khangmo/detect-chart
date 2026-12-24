@@ -2,7 +2,7 @@
 name: chart-fib-extension
 description: "Đặt mục tiêu chốt lời bằng Fibonacci extension kiểu trend-based, vẽ một lần từ đầu chu kỳ (đầu chu kỳ, cuối C1 đầu tiên, cuối C2 đầu tiên) sau khi giá phá đỉnh hoặc đáy C1. Có cách tìm đầu chu kỳ, công thức giá từng mức 100/161.8/261.8, cách chia chốt lời từng phần, dời dừng lỗ về hòa vốn, kiểm tra RR, và cảnh báo không dùng extension để bắt đảo chiều. Dùng khi người dùng hỏi 'chốt lời ở đâu', 'target', 'mục tiêu giá', 'kéo Fibo mở rộng', 'neo Fibo ở đâu', 'có nên chốt ở 1.618 không', 'đặt TP thế nào', hoặc khi lập kế hoạch lệnh có TP. EN: trend-based Fibonacci extension anchored at the start of the cycle, for profit targets and partial exits; never a reversal call."
 metadata:
-  version: "1.7"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1B (tr.10-22) và ví dụ tr.31, 66-67, 70-72"
 ---
@@ -69,6 +69,8 @@ Kiểm chứng công thức với biểu đồ trong tài liệu: NULSBTC (tr.67
 - **Không tin tuyệt đối:** với ≥10 mức Fibo, giá lúc nào cũng gần một mức nào đó nên rất dễ "trúng" do ngẫu nhiên; đo xem extension có tốt hơn mức ngẫu nhiên không trước khi tin [ADD].
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi chốt lời ở đâu: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC --only primary,context` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 EXTENSION: chu kỳ tăng (khung lớn) · P0=100 · P1=140 · P2=120 (nến khung lớn đã đóng cửa > 140)

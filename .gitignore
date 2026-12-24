@@ -21,6 +21,9 @@ __pycache__/
 # Packaged skill archives
 bo-skill-chart-*.zip
 
+# Đường dẫn Python riêng của từng máy (render_chart.py)
+python-ve-hinh.txt
+
 # Generated scan outputs
 quet-forex/
 quet-tps/

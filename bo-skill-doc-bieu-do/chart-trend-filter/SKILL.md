@@ -2,7 +2,7 @@
 name: chart-trend-filter
 description: "Bộ lọc xu hướng từ trên xuống: EMA 34 và 89 đọc xu hướng chính từ hai khung (crypto 1d + 4h, FX 4h + 1h; hai khung ngược hướng thì đứng ngoài) kết hợp khung vào lệnh (crypto 1h hoặc 4h, FX 15m hoặc 1h); kết luận chỉ-mua, chỉ-bán hay đứng ngoài. Gồm quy tắc giá nằm giữa hai EMA, EMA đi ngang, ba lần dính dừng lỗ, không dùng giao cắt EMA làm tín hiệu, và bài quét nhanh chọn mã. Dùng khi người dùng hỏi 'nên mua hay bán', 'xu hướng 4h thế nào', 'xu hướng chính là gì', 'có vào lệnh ở khung nhỏ được không', 'EMA 89 nói gì', 'giá nằm giữa hai EMA thì sao', hoặc trước mọi setup vào lệnh. EN: EMA 34/89 trend filter that reads the main trend from two frames (crypto 1d + 4h, FX 4h + 1h), with entry-frame agreement and stand-aside rules."
 metadata:
-  version: "1.7"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 2, 4, 5 (tr.23-31, 36-42); ngưỡng quá xa EMA và hồ sơ FX: ADD"
 ---
@@ -93,6 +93,8 @@ Tài liệu nói giá cách xa MA thì sẽ quay lại [DOC tr.23] nhưng không
 Bật H4, chỉ giữ EMA 89, duyệt danh sách altcoin: mã nằm trên EMA 89 là ứng viên; mã nằm dưới thì loại. Cách này cho biết ngay ai đang đánh ngược xu thế [DOC tr.28]. Sau đó mới đọc kỹ từng ứng viên.
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi xu hướng hay nên mua, bán hay đứng ngoài: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 TREND_FILTER: khung chính 4h=UP (close 8420 > EMA34 8310 > EMA89 8105; EMA89 +2.1% / 20 nến = +1.4 ATR)

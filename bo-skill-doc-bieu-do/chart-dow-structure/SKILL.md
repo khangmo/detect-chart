@@ -2,7 +2,7 @@
 name: chart-dow-structure
 description: "Xác định cấu trúc thị trường theo lý thuyết Dow: các điểm xoay (swing), xu thế cấp 1 (C1) và xu thế cấp 2 (C2), đỉnh/đáy cao dần hay thấp dần, phá cấu trúc, và khi nào C2 trở thành C1 mới. Dùng trước khi kéo Fibonacci, trước khi chọn setup, hoặc khi người dùng hỏi 'xu hướng đang là gì', 'điểm xoay ở đâu', 'đỉnh/đáy nào đáng kể', 'sideway hay có trend', 'đã phá đỉnh/đáy chưa', 'nhịp hồi kết thúc chưa'. Đây là nền tảng của mọi skill chart-* khác. EN: swing/pivot detection and primary vs secondary trend (Dow theory); prerequisite for the Fibonacci and setup skills."
 metadata:
-  version: "1.6"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf; phần định nghĩa chi tiết là [BASE]/[ADD]"
 ---
@@ -54,6 +54,8 @@ Tài liệu gốc nhắc đi nhắc lại "Dow là nền tảng": vẽ Fibo sai 
 **Bước 5 – Chỉ kéo Fibo khi điểm xoay đã rõ.** Chưa thấy đỉnh/đáy rõ thì chờ; nếu giá đi tiếp thì dời điểm neo theo [DOC tr.9]. Với Fibo extension, chỉ vẽ sau khi giá đã phá đỉnh/đáy C1 [DOC tr.15, 21], và vẽ một lần từ đầu chu kỳ trên khung lớn chứ không kéo lại cho từng nhịp gần [DOC tr.16, 21, 22]; cách tìm đầu chu kỳ ở `chart-fib-extension`.
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi đỉnh đáy hay C1, C2 ở đâu: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC --only primary` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 STRUCTURE: state=DOWNTREND | frame=H1

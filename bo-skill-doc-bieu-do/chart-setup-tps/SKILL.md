@@ -2,7 +2,7 @@
 name: chart-setup-tps
 description: "Nhận diện mẫu TPS (Thùng Phá Sảnh) mà người dùng đặt tên: khung 4h giá nằm trên cả EMA34 và EMA89 (dưới cả hai khi bán); trên khung 15m nhịp hồi có đường xu hướng nối các đỉnh thấp dần chạm vùng EMA34, một nến đóng cửa phá đường và vượt EMA34, giá quay lại test hộp rồi hình thành Dow (đóng cửa vượt đỉnh vừa lập sau cú phá). Gồm máy trạng thái (đường đang hình thành, đã phá, đang test, kích hoạt, đã qua), dừng lỗ sát và rộng, mục tiêu đầu là đỉnh neo, bộ dò tps.py và lệnh giải thích vì sao một cặp không có TPS. Dùng khi người dùng nhắc 'TPS', 'Thùng Phá Sảnh', 'có TPS không', 'phá trendline rồi test lại EMA34 có Dow', hoặc nhờ kiểm một biểu đồ 15m theo mẫu này. Mẫu hiếm, mọi ngưỡng là [ADD] suy từ lời và ảnh của người dùng, chưa có thống kê. EN: TPS pattern (trendline break plus EMA34 reclaim, retest, Dow formation, filtered by the 4h trend) with a detector."
 metadata:
-  version: "1.10"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Lời mô tả và 8 ảnh ví dụ của người dùng (không có tài liệu viết); ba cách vào lệnh riêng lẻ trong Jesse Livermore Fibo.pdf tr.25, 37, 40"
 ---
@@ -62,7 +62,7 @@ python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --out-dir quet-tp
 
 ## Trả lời người dùng
 
-Nêu theo thứ tự: 4h cho phép phía nào; trạng thái; đường (các điểm chạm, giờ), nến phá, hộp, lần test, mức Dow; kế hoạch (vào, hai dừng lỗ kèm ATR 1h, mục tiêu 1, RR sau phí) hoặc lý do không vào; cờ cảnh báo; điều kiện hủy (đóng cửa thủng đáy hộp). Có hình thì gửi `<MÃ>_<thời điểm>_15m_tps.png` trong `nhận định/<MÃ>/`. Luôn nói: kịch bản có điều kiện, TPS hiếm và chưa có thống kê, định nghĩa là [ADD].
+Nêu theo thứ tự: 4h cho phép phía nào; trạng thái; đường (các điểm chạm, giờ), nến phá, hộp, lần test, mức Dow; kế hoạch (vào, hai dừng lỗ kèm ATR 1h, mục tiêu 1, RR sau phí) hoặc lý do không vào; cờ cảnh báo; điều kiện hủy (đóng cửa thủng đáy hộp). **Luôn kèm hình khi có nến (1.12.4):** `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --pairs CẶP --out-dir THU_MUC --no-fetch --render` (nến nằm ở `THU_MUC/<CẶP>/`) vẽ `<MÃ>_<thời điểm>_15m_tps.png` vào `nhận định/<MÃ>/`; không có kế hoạch để vẽ thì vẽ khung 15m bằng `render_chart.py auto --only entry`. Luôn nói: kịch bản có điều kiện, TPS hiếm và chưa có thống kê, định nghĩa là [ADD].
 
 ## Những điều không làm
 

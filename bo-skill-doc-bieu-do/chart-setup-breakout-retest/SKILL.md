@@ -2,7 +2,7 @@
 name: chart-setup-breakout-retest
 description: "Setup phá cản theo Dow rồi test lại: sau khi C2 kết thúc và giá đóng cửa vượt đỉnh (hoặc đáy) của C1, hoặc phá trendline ngược xu thế, vào lệnh khi giá quay lại thử ngưỡng vừa phá và giữ được; dừng lỗ dưới đáy C2 hoặc dưới mức vừa phá; chốt lời bằng Fibo extension của chu kỳ, chia phần. Dùng khi người dùng hỏi 'phá cản rồi có đuổi theo không', 'breakout', 'retest', 'test lại', 'phá trendline', 'phá đỉnh cũ', 'vào lệnh sau khi phá', hoặc muốn một kế hoạch trọn bộ gồm vùng mua, dừng lỗ, mục tiêu 1 và 2. EN: breakout and retest entry with extension targets and partial exits."
 metadata:
-  version: "1.7"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1B, 2, 4 (tr.10-22, 25, 31, 36-37, 66-67)"
 ---
@@ -55,6 +55,8 @@ Lệnh `chart_calc.py analyze` trả các trạng thái này cho cả hai thang 
 - Có thể dùng khung vào lệnh (crypto 1h; FX 15m) để canh thời điểm vào, còn extension vẽ một lần từ đầu chu kỳ trên khung lớn (crypto 1d, FX 4h) [DOC tr.16, 22; cách tìm đầu chu kỳ: ADD].
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi phá cản rồi vào được chưa: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC --only primary` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 SETUP B (LONG): state=RETEST_WAIT · H4 BIAS=LONG_ONLY

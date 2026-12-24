@@ -3,8 +3,9 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.12.3"
+version: "1.12.4"
 language: "vi"
+changes_in_1_12_4: "mọi nhận định về một mã đều kèm hình, kể cả câu hỏi hẹp, theo yêu cầu của người dùng; render_chart.py tự chuyển sang Python có matplotlib; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_2: "sửa lỗi sau rà soát mã: tên mã có đuôi sàn (EURUSDm) dùng hồ sơ fx; bảng quét nhắc C2 hồi sâu và phân kỳ ngược hướng ở khung 4h; báo khi các khung lệch thời điểm; kiểm vốn và mức lỗ; CSV hỏng, trùng dòng; kế hoạch cũ còn sót; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_1: "gỡ nguồn giá Capital.com (thêm ở 1.12.0) theo yêu cầu của người dùng; XAUUSD dùng chỉ số Binance như 1.11.1; bảng quét ghi đúng nguồn khi vàng đọc từ CSV khác; không đổi quy tắc hay tham số vào lệnh"
@@ -303,6 +304,7 @@ uncalibrated_assets: {value: "bạc, dầu, chỉ số, cổ phiếu, hợp đ�
 
 # Hình minh họa do scripts/render_chart.py vẽ. Đây là tham số hiển thị và ví dụ, không phải quy tắc giao dịch.
 illustration:
+  required_when: {value: "mọi câu trả lời có nhận định về một mã mà có nến, kể cả câu hỏi hẹp (xu hướng, độ hồi, điểm vào, mục tiêu, lệnh đang giữ); không cần khi chỉ tính khối lượng, hỏi khái niệm hay thống kê, hoặc người dùng bảo không cần hình", src: "ADD; người dùng yêu cầu 24/12/2026"}
   value_zone: {value: "vùng giá khung vào phải chạm để có nhịp hồi: bán = từ EMA thấp hơn của khung vào tới P2; mua = từ P2 tới EMA cao hơn", src: "ADD"}
   example_entry_scenario_1: {value: "EMA gần giá nhất của khung vào (nến đóng cửa lại dưới/trên cả hai EMA); EMA dịch chuyển nên chỉ là ví dụ, tính lại khi giá vào thực tế khác", src: "ADD"}
   example_stop_scenario_1: {value: "dừng lỗ rộng của kế hoạch = P2 ± 0.25 ATR khung chính", src: "ADD"}

@@ -2,7 +2,7 @@
 name: chart-setup-ema-value-zone
 description: "Setup vào lệnh thuận xu hướng tại 'vùng giá trị' EMA 34/89: giá hồi về hoặc thủng nhẹ EMA nhưng không giữ được đà ngược, rồi một nến khung vào lệnh (crypto 1h hoặc 4h; FX 15m hoặc 1h) đóng cửa lại phía thuận xu thế trên cả hai EMA. Gồm máy trạng thái chờ-kích hoạt-vô hiệu, dừng lỗ, chốt lời, điều kiện không dùng (đi ngang, ba lần dính dừng lỗ) và bản gương cho chiều bán. Dùng khi xu hướng chính (hai khung) đã rõ và người dùng hỏi điểm vào, pullback, 'giá về EMA có mua không', 'bật EMA 89', 'canh vào lệnh ở khung nhỏ'. EN: trend-continuation entry when price re-closes beyond EMA 34/89 after a pullback."
 metadata:
-  version: "1.7"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 2 và 5 (tr.23-26, 37-42)"
 ---
@@ -61,6 +61,8 @@ Lệnh `chart_calc.py analyze` trả trạng thái này cho khung vào, cả b�
 - Khung vào đã giữ cùng phía xu thế một thời gian dài và giá quá xa EMA: không có nhịp hồi để vào; không bắt chạy theo (chờ `PULLED_BACK` rồi `TRIGGER`).
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi có vào ở vùng EMA được chưa: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC --only primary,entry` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 SETUP A (LONG): state=TRIGGER · frame=H1 · H4 BIAS=LONG_ONLY

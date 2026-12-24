@@ -28,6 +28,8 @@ Nguồn ghi trên hình (--exchange) mặc định là Binance với crypto và 
 thì lấy nguồn trong kết quả (cột source của CSV, fetch_gold.py ghi "chỉ số Binance XAUUSDT"), không có thì ghi "CSV (nguồn không ghi)".
 Dữ liệu lấy từ nơi khác (broker, TradingView) thì nêu rõ để hình không ghi sai nguồn. Dữ liệu không có khối lượng (FX, vàng) thì ô
 khối lượng ghi chú thay vì vẽ cột; hồ sơ FX, hồ sơ vàng hoặc tham số bị ghi đè được nêu ở chân hình.
+Python đang dùng thiếu matplotlib thì script tự chạy lại bằng Python khác có thư viện này (v1.12.4): biến CHART_PYTHON, đường dẫn ghi trong
+chart-playbook/python-ve-hinh.txt, hoặc .venv ở thư mục gói hay kho gốc.
 Mã thoát: 0 xong · 1 selftest lỗi (prune: có tệp không xóa được) · 2 lỗi dữ liệu hoặc đối số · 3 thiếu matplotlib (prune không cần matplotlib).
 """
 from __future__ import annotations
@@ -1933,6 +1935,28 @@ def setup_mpl():
     plt.rcParams["axes.unicode_minus"] = False
 
 
+PYTHON_NOTE = "python-ve-hinh.txt"
+
+
+def drawing_python(scripts_dir=HERE):
+    """Python khác trên máy có matplotlib, để vẫn có hình khi agent gọi script bằng Python thiếu thư viện này. Thử lần lượt: biến môi trường
+    CHART_PYTHON; đường dẫn ghi ở dòng đầu của chart-playbook/python-ve-hinh.txt; .venv ở hai thư mục cha của chart-playbook (thư mục gói và kho gốc).
+    None nếu không có. Không dò trong thư mục làm việc: đó có thể là thư mục của người khác, không nên chạy chương trình nằm sẵn ở đó."""
+    book = os.path.dirname(os.path.abspath(scripts_dir))
+    found = [os.environ.get("CHART_PYTHON")]
+    with contextlib.suppress(OSError, UnicodeDecodeError):
+        with open(os.path.join(book, PYTHON_NOTE), encoding="utf-8-sig") as fh:
+            found.append(fh.readline().strip())
+    exe = os.path.join("Scripts", "python.exe") if os.name == "nt" else os.path.join("bin", "python")
+    found += [os.path.join(d, ".venv", exe) for d in (os.path.dirname(book), os.path.dirname(os.path.dirname(book)))]
+    for p in found:
+        if p and os.path.isfile(p):
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                if subprocess.run([p, "-I", "-c", "import matplotlib"], capture_output=True, timeout=60).returncode == 0:
+                    return p
+    return None
+
+
 def short_history(ctx, role):
     """True khi khung chưa đủ nến cho EMA 89 và độ dốc của nó (mã mới niêm yết): kết quả analyze không có số để vẽ hình của khung đó."""
     fr = ctx.fr[role]
@@ -1942,7 +1966,8 @@ def short_history(ctx, role):
 def cmd_auto(args):
     if not HAVE_MPL:
         sys.stderr.write("Không có matplotlib nên không vẽ được hình. Cài bằng: python -m pip install matplotlib "
-                         "(nên dùng môi trường ảo). Nếu không cài được: trình bày kịch bản bằng chữ và nói rõ không vẽ được hình.\n")
+                         f"(nên dùng môi trường ảo), hoặc ghi đường dẫn Python đã có matplotlib vào chart-playbook/{PYTHON_NOTE}. "
+                         "Nếu không cài được: trình bày kịch bản bằng chữ và nói rõ không vẽ được hình.\n")
         return 3
     setup_mpl()
     try:
@@ -2082,6 +2107,29 @@ def _selftest_prune(bad):
     for name, ok in checks:
         if not ok:
             bad.append(name)
+
+
+def _selftest_other_python(bad):
+    """Python thiếu matplotlib (giả lập bằng -S) vẫn vẽ được nhờ Python khác đã khai; không khai gì thì vẫn báo mã 3 như cũ (v1.12.4). Đưa tệp phân tích
+    không tồn tại để đo nhanh: mã 2 nghĩa là đã qua bước tìm matplotlib và đọc tới dữ liệu."""
+    with tempfile.TemporaryDirectory() as tmp:
+        book = os.path.join(tmp, "kho", "goi", "chart-playbook")
+        os.makedirs(os.path.join(book, "scripts"))
+        for name in ("render_chart.py", "chart_calc.py"):
+            with open(os.path.join(HERE, name), "rb") as src, open(os.path.join(book, "scripts", name), "wb") as dst:
+                dst.write(src.read())
+
+        def code(note=None, **extra):
+            path = os.path.join(book, PYTHON_NOTE)
+            if note is not None:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(note + "\n")
+            env = dict({k: v for k, v in os.environ.items() if k != "CHART_PYTHON"}, **extra)
+            return subprocess.run([sys.executable, "-B", "-S", os.path.join(book, "scripts", "render_chart.py"), "auto", "--analysis", os.path.join(tmp, "khong-co.json")],
+                                  capture_output=True, env=env).returncode
+        got = [code(), code(CHART_PYTHON=sys.executable), code(note=os.path.join(tmp, "sai", "python.exe")), code(note=sys.executable)]
+        if got != [3, 2, 3, 2]:
+            bad.append(f"tự chuyển sang Python có matplotlib: cần mã [3, 2, 3, 2] cho (không khai, CHART_PYTHON, tệp ghi sai, tệp ghi đúng), thực tế {got}")
 
 
 def _selftest_frames(btc, bad):
@@ -2486,6 +2534,7 @@ def cmd_selftest(_args):
         if not ok:
             bad.append(name)
     _selftest_frames(btc, bad)
+    _selftest_other_python(bad)
     _selftest_prune(bad)
     if bad:
         print("LỖI:\n- " + "\n- ".join(bad))
@@ -2554,6 +2603,9 @@ def main(argv=None):
     pr.add_argument("--apply", action="store_true", help="xóa thật; không có cờ này chỉ liệt kê các tệp sẽ bị xóa")
     sub.add_parser("selftest", help="vẽ thử từ dữ liệu mẫu BTCUSDT (cần matplotlib)")
     args = ap.parse_args(argv)
+    other = drawing_python() if args.cmd in ("auto", "plan", "selftest") and not HAVE_MPL else None
+    if other:                                                       # giữ nguyên đối số, đầu ra và mã thoát
+        return subprocess.run([other, "-B", "-I", os.path.abspath(__file__), *(sys.argv[1:] if argv is None else argv)]).returncode
     if args.cmd == "auto":
         return cmd_auto(args)
     if args.cmd == "plan":

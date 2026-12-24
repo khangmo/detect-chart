@@ -2,7 +2,7 @@
 name: chart-risk-plan
 description: "Kế hoạch vốn và kỷ luật giao dịch: mức lỗ cố định mỗi lệnh, công thức khối lượng theo khoảng cách dừng lỗ, RR tối thiểu 1:1 (ưu tiên 1:2), kỳ vọng mỗi lệnh và tỷ lệ thắng hòa vốn, chốt 50% rồi dời dừng lỗ về hòa vốn, hạn mức ngày/tháng, nghỉ sau 3 lần dính dừng lỗ, không bình quân giá xuống, nhật ký và quy trình kiểm chứng 6 tháng. Dùng mỗi khi người dùng chuẩn bị vào lệnh, hỏi 'vào bao nhiêu', 'all-in được không', 'cắt lỗ thế nào', 'dừng lỗ xa quá', 'DCA có nên không', 'đặt TP thế nào', hoặc muốn đánh giá một hệ thống giao dịch. EN: position sizing, fixed risk per trade, limits, journaling and validation."
 metadata:
-  version: "1.12.2"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 4 và 7 (tr.35-37, 51-65, 73-76)"
 ---
@@ -64,6 +64,7 @@ Ví dụ tr.58 (10 lệnh/tháng, thắng +100$, thua −50$, RR 1:2): thắng 9
 - **Cắt khi đường giá đi sai kế hoạch**, kể cả chưa chạm dừng lỗ [DOC tr.61]. Dừng lỗ vẫn phải đặt sẵn.
 - Đặt cảnh báo giá thay vì nhìn chart liên tục [DOC tr.63]. Chốt lời rất khó; chấp nhận không chốt được đỉnh [DOC tr.63–64].
 - Điểm cắt lỗ của lệnh đang giữ dài hạn là dưới hỗ trợ, tức Dow đã chuyển giảm; sau đó chờ dấu hiệu gom mới vào lại [DOC tr.61].
+- **Trả lời về lệnh đang giữ thì kèm hình ba khung của mã đó** (1.12.4; `chart-playbook/SKILL.md`, mục Hình minh họa) và nói giá vào, dừng lỗ của người dùng nằm ở đâu so với các mức trên hình. Chỉ tính khối lượng thì không cần hình [ADD].
 
 ## 5. Hạn mức và lúc phải nghỉ
 

@@ -2,7 +2,7 @@
 name: chart-trendline
 description: "Vẽ và kiểm tra đường xu hướng (trendline) theo cách bộ skill dò được bằng máy: trong xu hướng tăng là đường nối các đỉnh thấp dần của nhịp hồi (trong xu hướng giảm là các đáy cao dần), bắt đầu từ đỉnh neo, tối thiểu 3 điểm chạm trong dung sai theo ATR, đủ dốc, không nến nào đóng cửa vượt đường trước khi phá, cắt râu bất thường; khi nào coi là bị phá (nến đóng cửa vượt đường, râu không tính), khi nào đường mất ý nghĩa; quan hệ với setup B và mẫu TPS. Dùng khi người dùng hỏi 'vẽ trendline thế nào', 'đường xu hướng đi qua đâu', 'phá trendline chưa', 'trendline có hợp lệ không', 'phá trend', hoặc trước khi dùng phá trendline làm tín hiệu vào lệnh. EN: how the bundle draws and validates a descending or ascending trendline and decides that it is broken."
 metadata:
-  version: "1.10"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf tr.17, 25, 31, 37, 67 (phá trendline là một cách vào lệnh, ví dụ REQBTC, ONTBTC, NULSBTC; tài liệu không dạy cách vẽ); cách đo là [ADD]"
 ---
@@ -45,6 +45,8 @@ python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py explain --dir THU_MUC_
 ```
 
 In bộ lọc 4h, rồi mọi cặp (đỉnh neo, điểm chạm thứ hai) đã thử, mới nhất trước, kèm lý do bị loại (thiếu điểm chạm, quá thoải, đã bị đóng cửa vượt, nhịp hồi quá sâu...) hoặc trạng thái nếu hợp lệ. `tps.py detect --json` trả về `line.touches` (giờ mở nến UTC và giá từng điểm chạm), `line.slope_per_bar`, `line.anchor`. Ngưỡng nằm ở `PARAMS` của `tps.py`; đổi bằng `--params` và nói với người dùng đã đổi gì.
+
+**Luôn kèm hình khi có nến (1.12.4):** `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --pairs CẶP --out-dir THU_MUC --no-fetch --render` (nến nằm ở `THU_MUC/<CẶP>/`) vẽ đường, hộp và mức Dow khi có đường hợp lệ. Không có đường hợp lệ thì vẽ khung 15m bằng `render_chart.py auto --only entry` rồi nói vì sao không kẻ được đường (`chart-playbook/SKILL.md`, mục Hình minh họa).
 
 ## Khi người dùng tự vẽ
 

@@ -2,7 +2,7 @@
 name: chart-divergence-accumulation
 description: "Nhận diện phân kỳ/hội tụ MACD (12,26,9, tốt nhất ở H4) và cấu trúc gom hàng/xả hàng (đáy-đỉnh cao dần so với thấp dần) để làm đèn cảnh báo; kèm setup C: mua sau khi gom hàng đã xác nhận (bản an toàn và bản sớm), cùng quy tắc không bình quân giá xuống. Dùng khi người dùng hỏi 'có phân kỳ không', 'hội tụ chưa', 'sắp đảo chiều chưa', 'đang gom hay đang xả', 'đáy chưa', 'có nên bắt đáy', 'cá mập gom hàng', 'nên giữ hay cắt', hoặc trước khi mua thêm hay giữ lệnh sau một đợt tăng dài. EN: MACD divergence/convergence and accumulation/distribution structure as warning lights, plus a confirmed-accumulation entry."
 metadata:
-  version: "1.5"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 3 và 6 (tr.32-36, 43-55, 61, 70)"
 ---
@@ -70,6 +70,8 @@ Chú ý: "cá/cá mập" là cách diễn giải của tài liệu, không có b
 - Tin tức dùng cho hai việc: đẩy giá (thường là tin đồn) hoặc xả hàng ở cuối sóng (lúc đó thường có phân kỳ); tín hiệu kỹ thuật mới là căn cứ giữ hay xả [DOC tr.47].
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi có phân kỳ không, đang gom hay xả: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC --only primary` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 WARNINGS: bearish divergence on H4 (price HH 8420 > 8250; MACD hist 62 < 118, cả hai > 0) → khả năng đảo chiều giảm (tr.33), chưa xác nhận; không mua mới

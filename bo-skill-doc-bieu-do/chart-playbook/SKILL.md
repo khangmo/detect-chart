@@ -1,9 +1,9 @@
 ---
 name: chart-playbook
-description: "Quy trình đọc biểu đồ giá crypto, ngoại hối (FX) và vàng XAUUSD từ trên xuống theo Dow + EMA 34/89 + Fibonacci + phân kỳ MACD + kế hoạch vốn (từ tài liệu 'Jesse Livermore Fibo', 2018). Dùng bất cứ khi nào người dùng nhờ đọc hoặc phân tích biểu đồ, nến OHLCV, xác định xu hướng, tìm điểm và thời điểm vào lệnh, dừng lỗ, chốt lời, lập kế hoạch, tính lot, kiểm tra một ý tưởng trade, hoặc hỏi 'nên mua/bán chưa', 'vàng giờ thế nào', kể cả khi họ không nhắc tên hệ thống. Điều phối các skill chart-*. Nhận định đầy đủ kèm hình (nến, EMA, mũi tên kịch bản). Khung nến: crypto 1d + 4h (vào 1h hoặc 4h), FX 4h + 1h (vào 15m hoặc 1h), XAUUSD 1d + 4h (vào 1h). Không đặt lệnh, không bảo đảm lợi nhuận, không bao phủ mẫu nến. EN: top-down chart reading for crypto, FX and gold (Dow, EMA 34/89, Fibonacci, MACD divergence, risk plan); use for any chart-analysis or trade-planning request."
+description: "Quy trình đọc biểu đồ giá crypto, ngoại hối (FX) và vàng XAUUSD từ trên xuống theo Dow + EMA 34/89 + Fibonacci + phân kỳ MACD + kế hoạch vốn (từ tài liệu 'Jesse Livermore Fibo', 2018). Dùng bất cứ khi nào người dùng nhờ đọc hoặc phân tích biểu đồ, nến OHLCV, xác định xu hướng, tìm điểm và thời điểm vào lệnh, dừng lỗ, chốt lời, lập kế hoạch, tính lot, kiểm tra một ý tưởng trade, hoặc hỏi 'nên mua/bán chưa', 'vàng giờ thế nào', kể cả khi họ không nhắc tên hệ thống. Điều phối các skill chart-*. Mọi nhận định kèm hình (nến, EMA, mũi tên kịch bản). Khung nến: crypto 1d + 4h (vào 1h hoặc 4h), FX 4h + 1h (vào 15m hoặc 1h), XAUUSD 1d + 4h (vào 1h). Không đặt lệnh, không bảo đảm lợi nhuận, không bao phủ mẫu nến. EN: top-down chart reading for crypto, FX and gold (Dow, EMA 34/89, Fibonacci, MACD divergence, risk plan); use for any chart-analysis or trade-planning request."
 compatibility: "Không cần công cụ riêng. Đầu vào: dữ liệu nến OHLCV hoặc ảnh biểu đồ có EMA. Tùy chọn: Python 3 để chạy scripts/chart_calc.py (lệnh analyze chạy trọn quy trình), scripts/fetch_klines.py (nến crypto công khai của Binance, chỉ đọc), scripts/fetch_fx.py (nến FX 15m, 1h, 4h công khai của Yahoo Finance, chỉ đọc; nến 15m chỉ có 60 ngày gần nhất), scripts/fetch_gold.py và scripts/analyze_gold.py (vàng XAUUSD từ giá chỉ số XAUUSDT công khai của Binance, chỉ đọc) và scripts/render_chart.py (vẽ hình minh họa, cần thêm thư viện matplotlib)."
 metadata:
-  version: "1.12.3"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf (76 trang, chat lớp học Telegram 05-06/2018)"
 ---
@@ -175,13 +175,23 @@ HÌNH: {PNG khung chính} · {PNG khung vào lệnh} · {PNG khung bối cảnh}
 
 **Vì sao:** một đoạn chữ dài khó cho người đọc thấy giá đang ở đâu, mốc nào quan trọng và kịch bản đi từ đâu tới đâu. Một hình có nến, EMA 34/89, các mức giá và mũi tên kịch bản cho họ đối chiếu ngay với biểu đồ của mình. Hình là một phần của nhận định, không phải đồ trang trí: mọi con số trên hình lấy từ kết quả `analyze` và dữ liệu nến, không tự đặt.
 
-**Khi nào:** mỗi lần đưa ra nhận định đầy đủ (báo cáo 8 mục) trên dữ liệu nến. Không cần khi người dùng chỉ hỏi một việc hẹp (chỉ tính khối lượng, hỏi một mẫu nến nằm ngoài phạm vi) hoặc khi chỉ có ảnh hay số rời, không có nến.
+**Khi nào:** mọi câu trả lời có nhận định về một mã mà có nến, **kể cả câu hỏi hẹp** như xu hướng, nên mua hay bán, nhịp hồi, điểm vào, mục tiêu, lệnh đang giữ. Người dùng bộ skill nói chỉ đọc chữ thì rất khó hiểu (24/12/2026). Không cần khi chỉ tính khối lượng, hỏi khái niệm hay thống kê, hỏi việc nằm ngoài phạm vi, hoặc người dùng bảo không cần hình. Chỉ có ảnh hay số rời thì tải nến của mã đó rồi vẽ; không tải được thì nói rõ vì sao chưa có hình.
 
-**Cách làm** (cần Python 3 và matplotlib; thiếu thư viện thì cài vào môi trường ảo nếu được phép, đừng đụng Python hệ thống):
+Câu hỏi hẹp thì chỉ vẽ hình cần xem, chọn bằng `--only` (vàng: `analyze_gold.py --render` vẽ đủ bộ):
+
+| Người dùng hỏi | `--only` | Hình |
+|---|---|---|
+| xu hướng, nên mua hay bán, lệnh đang giữ | bỏ trống | cả ba khung |
+| đỉnh đáy, C1/C2, độ hồi, phân kỳ, phá cản và test lại (B) | `primary` | khung chính |
+| điểm vào ở vùng EMA (A) | `primary,entry` | khung chính, khung vào lệnh |
+| mục tiêu, Fibo extension, chu kỳ | `primary,context` | khung chính, khung bối cảnh |
+| TPS, đường xu hướng 15m | `entry` | hình của `scan_tps.py --pairs CẶP --render`; không có kế hoạch TPS thì khung vào lệnh |
+
+**Cách làm** (cần Python 3 và matplotlib; Python đang dùng thiếu thư viện thì `render_chart.py` tự chuyển sang Python khai trong `chart-playbook/python-ve-hinh.txt`, biến `CHART_PYTHON` hoặc `.venv` của kho gốc; không có nữa thì cài vào môi trường ảo nếu được phép, đừng đụng Python hệ thống):
 1. Chạy `analyze --json` với đúng thị trường của người dùng (spot hay margin) và lưu ra tệp.
 2. `python scripts/render_chart.py auto --analysis a.json --dir THU_MUC_CSV --headline "<đúng dòng KẾT LUẬN>"` (hoặc từng tệp: `--primary KHUNG_CHINH.csv [--entry-frame KHUNG_VAO_LENH.csv] [--context KHUNG_BOI_CANH.csv]`) vẽ tối đa ba hình PNG: khung chính, khung vào lệnh, khung bối cảnh (crypto và vàng: h4, h1, d1; FX: h1, m15, h4). `--headline` để dòng tiêu đề trên hình trùng với văn bản. Dùng cùng các tệp CSV đã đưa vào `analyze` (chỉ số điểm xoay trong JSON tính theo đúng các tệp đó). Tên tệp có dạng `MÃ_THỜIĐIỂM_KHUNG.png` (ví dụ `USDJPY_20261217-1000_15m.png`); vào lệnh ngay trên khung chính thì hình vào lệnh có thêm đuôi `_vao-lenh`.
 3. Mở hình xem lại nếu đọc được ảnh: chữ không chồng nhau, số trên hình khớp báo cáo. Không khớp thì sửa trước khi gửi.
-4. Gửi hoặc hiển thị hình cho người dùng và nêu đường dẫn tệp. Mọi hình vào một thư mục chung `nhận định/` trong thư mục làm việc, mỗi mã một thư mục con (ví dụ `nhận định/GBPUSD/`): đó là mặc định khi không truyền `--out`, nên cứ để mặc định và chỉ lưu nơi khác khi người dùng yêu cầu. Từ 1.9.2 thư mục mặc định chỉ giữ bộ hình mới nhất của mỗi mã: vẽ nhận định mới cho cùng mã thì hình của nhận định trước bị xóa, để thư mục không tăng mãi (`--keep N` giữ N bộ, `--keep 0` không dọn, `render_chart.py prune` dọn các bộ cũ đã có). Muốn giữ một hình cũ thì đổi tên tệp hoặc lưu bằng `--out` (hai trường hợp đó không bị dọn). Đừng tạo thư mục riêng cho từng cặp ở gốc (kiểu `nhan-dinh-gbpusd`): nhiều cặp sẽ làm rối thư mục. CSV và a.json là tệp tạm: để trong thư mục tạm, hoặc `nhận định/<MÃ>/du_lieu/` nếu cần giữ. Hình là tệp riêng do bộ skill vẽ từ dữ liệu; không vẽ hay sửa gì lên biểu đồ đang mở của người dùng.
+4. Gửi hoặc hiển thị hình cho người dùng và nêu đường dẫn tệp. Mỗi hình kèm một câu nói nhìn vào đâu; phần chữ viết ngắn lại, đừng chép lại mọi con số đã có trên hình. Mọi hình vào một thư mục chung `nhận định/` trong thư mục làm việc, mỗi mã một thư mục con (ví dụ `nhận định/GBPUSD/`): đó là mặc định khi không truyền `--out`, nên cứ để mặc định và chỉ lưu nơi khác khi người dùng yêu cầu. Từ 1.9.2 thư mục mặc định chỉ giữ bộ hình mới nhất của mỗi mã: vẽ nhận định mới cho cùng mã thì hình của nhận định trước bị xóa, để thư mục không tăng mãi (`--keep N` giữ N bộ, `--keep 0` không dọn, `render_chart.py prune` dọn các bộ cũ đã có). Muốn giữ một hình cũ thì đổi tên tệp hoặc lưu bằng `--out` (hai trường hợp đó không bị dọn). Đừng tạo thư mục riêng cho từng cặp ở gốc (kiểu `nhan-dinh-gbpusd`): nhiều cặp sẽ làm rối thư mục. CSV và a.json là tệp tạm: để trong thư mục tạm, hoặc `nhận định/<MÃ>/du_lieu/` nếu cần giữ. Hình là tệp riêng do bộ skill vẽ từ dữ liệu; không vẽ hay sửa gì lên biểu đồ đang mở của người dùng.
 5. Không vẽ được (không có Python, không cài được matplotlib, thiếu nến): nói thẳng "chưa vẽ được hình" và mô tả mũi tên bằng chữ: giá đi từ ... tới ... nếu ..., kèm điều kiện kích hoạt và vô hiệu.
 
 **Hình có gì:**

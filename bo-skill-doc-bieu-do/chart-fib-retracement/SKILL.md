@@ -2,7 +2,7 @@
 name: chart-fib-retracement
 description: "Đo độ hồi của xu thế cấp 2 (C2) so với xu thế cấp 1 (C1) bằng Fibonacci retracement để đánh giá sức mạnh phe mua/bán: hồi nông (từ 50% trở xuống) thì xu thế cũ còn khỏe, hồi sâu thì yếu, hồi quá 76.4% thì C2 có thể thành C1 mới. Gồm cách chọn điểm neo, bảng quy đổi nhãn Fibo sang độ hồi %, và vì sao mức Fibo không phải điểm mua tự động. Dùng khi người dùng hỏi về nhịp hồi, 'hồi tới 61.8 có mua được không', 'kéo Fibo thế nào', 'đà giảm/tăng còn mạnh không', 'phe mua/bán yếu hay mạnh'. EN: retracement depth as a trend-strength gauge, not an entry trigger."
 metadata:
-  version: "1.4"
+  version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1A (tr.2-9)"
 ---
@@ -78,6 +78,8 @@ Văn bản dùng 76.4 nhưng công cụ TradingView mặc định 78.6; chọn m
 - Có nhiều Fibo từ nhiều khung cho cùng một vùng: coi như một dải, đừng cộng điểm "mạnh hơn" khi chưa kiểm chứng.
 
 ## Đầu ra
+
+**Luôn kèm hình khi có nến (1.12.4)**, kể cả khi người dùng chỉ hỏi nhịp hồi sâu hay nông: chỉ đọc chữ thì họ thấy rất khó hiểu. Lưu kết quả `chart_calc.py analyze --dir THU_MUC --symbol X --market spot|margin --tz 7 --json` ra `a.json` (UTF-8), rồi chạy `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC --only primary` (vàng: `analyze_gold.py --render`). Xem lại hình, gửi cho người dùng, mỗi hình một câu nói nhìn vào đâu. Chi tiết: `chart-playbook/SKILL.md`, mục Hình minh họa.
 
 ```
 RETRACEMENT: C1 10012.28 → 8965.60 (giảm, H1) · C2 high tạm 9365.43 · depth = 38.2% → NÔNG
