@@ -1,36 +1,34 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tps.py - dò mẫu TPS (Thùng Phá Sảnh) trên nến đã đóng (bộ skill chart-*, từ v1.10).
+"""tps.py - dò mẫu TPS (Thùng Phá Sảnh) trên nến đã đóng, khung 15m và 1h (bộ skill chart-*; luật của người dùng từ v1.13.0).
 
-TPS là tên người dùng đặt cho ca hội tụ hiếm của ba cách vào lệnh mà tài liệu gốc nêu riêng lẻ (phá cản Dow, phá trendline, vùng giá trị EMA;
-[DOC tr.25, 37, 40]). Định nghĩa dưới đây suy ra từ mô tả bằng lời của người dùng và tám ảnh ví dụ của họ (không có tài liệu viết), nên mọi ngưỡng
-là [ADD]: "H4: giá trên EMA 34 và 89. M15: giá vượt EMA34 rồi quay lại test, xong thì hình thành Dow; đồng thời giá vừa phá trend, quay lại
-test, hình thành Dow. Khi trùng nhau thì thành TPS, mà hiếm lắm".
+TPS là tên người dùng đặt; tài liệu gốc không có. Luật dưới đây do người dùng chốt ngày 25/12/2026 sau khi xem hàng trăm hình dò ra từ nến thật;
+mọi cách đo (điểm xoay, dung sai, số nến) là [ADD].
 
-Chuỗi (mua; bán là gương) trên khung 15m, sau khi H4 lọc xong:
-  1. Đường xu hướng giảm nối các đỉnh thấp dần của nhịp hồi (từ đỉnh neo, từ 3 điểm chạm), còn nguyên tới lúc phá.
-  2. VGT: nhịp hồi đã về vùng EMA34, rồi một nến đóng cửa phá đường và đóng cửa trên EMA34 (phá trend và vượt EMA34 cùng lúc).
-  3. Quay lại test: giá rời hộp (vùng quanh mức đường tại nến phá và EMA34, xuống tới EMA89) rồi quay lại chạm hộp và giữ được (không đóng cửa
-     thủng đáy hộp).
-  4. Hình thành Dow: đáy test cao hơn đáy nhịp hồi, rồi một nến đóng cửa vượt đỉnh vừa lập sau cú phá. Đó là nến kích hoạt.
-Trạng thái: TRIGGER (đủ cả bốn bước, nến kích hoạt cách nến cuối không quá ready_age nến) · PASSED (đã kích hoạt, đã qua) · TESTING (đang test,
-chờ nến đóng cửa vượt đỉnh) · BROKEN (đã phá, chờ quay lại test) · LINE (đường đủ điểm chạm và giá đã về VGT, chờ nến phá) · FAILED (đóng cửa
-thủng đáy hộp: phá hụt) · STALE (quá hạn chờ test hoặc chờ Dow) · NONE. Bán là ảnh gương: bộ dò viết một lần cho phía mua trên dữ liệu đã lật dấu.
+Bắt buộc, tại giá đóng cửa của nến vào (khung 15m hoặc 1h), chỉ dùng nến đã đóng. Viết cho MUA; BÁN là ảnh gương:
+  1. Giá trên cả EMA34 và EMA89 ở 15m, 1h và 4h (hai khung còn lại lấy nến đã đóng gần nhất, và giá vào cũng nằm trên hai EMA của nó).
+  2. EMA34 trên EMA89 ở khung vào lệnh.
+  3. Phá Dow 1-2-3: đáy hồi (1), đỉnh (2), đáy cao hơn (3), rồi nến đóng cửa vượt đỉnh (2) lần đầu. Đó là nến vào.
+Điều kiện phụ (3), đạt từ min_optional trở lên thì liệt kê; người dùng tự quyết có vào hay không:
+  - phá trend: đường qua 2 đỉnh của nhịp hồi không cắt thân nến nào cho tới nến phá (nến đóng cửa vượt đường, tối đa break_window nến trước nến vào);
+  - hồi về VGT: đáy (1) chạm vùng EMA34;
+  - test lại: đỉnh (2) đã vượt EMA34, đáy (3) quay về EMA34 hoặc đường vừa phá.
+Dừng lỗ sát sau điểm (3), rộng sau điểm (1), cộng đệm; mục tiêu tham khảo là đỉnh neo (đỉnh trước nhịp hồi) và 2 lần khoảng cách dừng lỗ sát (2R).
 
-    python tps.py detect --dir THU_MUC_CAP [--symbol EURUSD] [--json] [--params min_touches=2]   # một cặp: m15.csv, h4.csv trong thư mục (như fetch_fx.py ghi)
-    python tps.py explain --dir THU_MUC_CAP [--at "2026-11-03 14:30"]    # vì sao có hoặc không có TPS tại một nến, lý do loại từng đường
-    python tps.py history --dir THU_MUC_CAP [--start 2026-11-01]         # đếm các lần TRIGGER trong lịch sử đã lưu (không nhìn trước)
+    python tps.py detect --dir THU_MUC_CAP [--symbol GBPCHF] [--tz 7] [--json]       # m15.csv, h1.csv, h4.csv như fetch_fx.py ghi
+    python tps.py explain --dir THU_MUC_CAP [--at "2026-12-23 22:00"] [--tf 1h]       # vì sao một nến có hay không có TPS
+    python tps.py history --dir THU_MUC_CAP [--spread-pips 2] [--json]                # mọi ca trong dữ liệu đã lưu, kèm kết quả (không nhìn trước)
     python tps.py selftest
 
-Không đặt lệnh, không bảo đảm lợi nhuận. Mẫu này chưa có thống kê: ví dụ của người dùng đều chọn sau khi biết kết quả.
+Không đặt lệnh, không bảo đảm lợi nhuận. Backtest 27/10 đến 24/12/2026 trên 24 cặp: ca đủ 3 điều kiện phụ ở 15m không hơn vào ngẫu nhiên cùng xu
+hướng; ở 1h nhỉnh hơn nhưng mẫu quá nhỏ để kết luận (chart-setup-tps/SKILL.md).
 """
 from __future__ import annotations
 
 import argparse
-import contextlib
-import io
 import json
 import os
+import random
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -39,43 +37,38 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.12.4"
+VERSION = "1.13.0"
 
-# Mọi ngưỡng là [ADD]: suy từ ảnh ví dụ, CHƯA hiệu chỉnh trên dữ liệu; sửa bằng --params hoặc đối số params.
+# Mọi ngưỡng là [ADD]: bộ luật người dùng chốt, cách đo do bộ skill chọn; đơn vị ATR là ATR(14) của khung đang dò. Đổi bằng --params.
 PARAMS = {
-    "lookback": 160,          # số nến 15m nhìn lại để tìm đỉnh neo và đường (khoảng 40 giờ)
-    "pivot_atr": 1.5,         # điểm xoay của khung 15m: đảo chiều từ 1.5 ATR(14)
-    "anchors_top": 4,         # chỉ thử các đỉnh neo là 4 đỉnh cao nhất trong cửa sổ
-    "min_touches": 3,         # số điểm chạm tối thiểu của đường (kể cả đỉnh neo)
-    "touch_tol_atr": 0.35,    # một đỉnh xoay chạm đường nếu cách đường không quá chừng này ATR
-    "close_tol_atr": 0.10,    # trước khi phá, mọi nến không được đóng cửa trên đường quá chừng này ATR
-    "break_buf_atr": 0.05,    # nến phá: đóng cửa trên đường ít nhất chừng này ATR
-    "higher_high_atr": 0.25,  # trước khi phá, không có đỉnh nào cao hơn đỉnh neo quá chừng này ATR
-    "min_span_bars": 4,       # hai điểm đầu của đường cách nhau ít nhất chừng này nến
-    "max_gap_bars": 24,       # từ điểm chạm cuối tới nến phá (hoặc tới hiện tại nếu chưa phá) không quá chừng này nến
-    "vgt_tol_atr": 0.30,      # nhịp hồi "về VGT" nếu đáy nến chạm EMA34 cộng chừng này ATR
-    "min_drop_atr": 2.0,      # đường phải thật sự dốc xuống: từ đỉnh neo tới điểm chạm cuối giảm ít nhất chừng này ATR (loại cản ngang)
-    "conf_hard_atr": 0.8,     # "đồng thời khớp": lúc phá, đường và EMA34 cách nhau không quá chừng này ATR (không thì không phải TPS)
-    "cross_window": 8,        # "vượt EMA34": trong chừng này nến trước nến phá phải có ít nhất một nến đóng cửa dưới hoặc bằng EMA34
-    "line_ema_atr": 1.5,      # LINE: đường đang hội tụ về EMA34, cách nhau không quá chừng này ATR tại nến cuối
-    "require_ema_order": 1,   # 1: "xu hướng mạnh" cả ở khung 15m: lúc phá EMA34 không thấp hơn EMA89 quá dung sai bên dưới (mua; bán là gương); 0: bỏ qua
-    "ema_order_tol_atr": 0.3, # dung sai của điều kiện trên, tính theo ATR 15m
-    "wick_cap_atr": 1.0,      # râu nến dài hơn chừng này ATR quá thân nến bị cắt khi dựng đường và đo Dow (râu bất thường; 0: không cắt)
-    "test_tol_atr": 0.30,     # vùng test: đỉnh = max(đường, EMA34) + chừng này ATR
-    "hold_atr": 0.25,         # vùng test: đáy = min(đường, EMA34, EMA89) - chừng này ATR (VGT là vùng giữa hai EMA); đóng cửa dưới đáy là phá hụt
-    "leave_atr": 0.5,         # "quay lại test": trước khi về hộp, giá phải đã rời đỉnh hộp chừng này ATR (không thì chỉ là bám đường, chưa có cú quay lại)
-    "dow_after_test_bars": 1, # nến hình thành Dow đến sau nến test ít nhất chừng này nến (0: cho phép cùng một nến)
-    "max_wait_test": 16,      # đã phá mà quá chừng này nến (4 giờ) chưa quay lại test thì bỏ (không đuổi)
-    "runaway_atr": 3.0,       # đã phá mà giá chạy xa hơn chừng này ATR trên hộp mà chưa test thì bỏ
-    "max_test_bars": 12,      # đã test mà quá chừng này nến (3 giờ) chưa hình thành Dow thì bỏ
-    "spike_atr": 3.0,         # cờ cảnh báo: nến phá dài hơn chừng này ATR (thường là tin tức, đường bị phá bởi một cú giật)
-    "ready_age": 2,           # TRIGGER còn được coi là vừa kích hoạt nếu nến kích hoạt cách nến cuối không quá chừng này nến (RR tính lại ở giá hiện tại)
-    "stop_buf_atr": 0.25,     # đệm dưới đáy test (dừng lỗ sát) và dưới đáy nhịp hồi (dừng lỗ rộng)
-    "deep_retr": 0.764,       # nhịp hồi sâu hơn mức này (so với đợt đi lên trước đó) thì ghi cờ
-    "watch_near_atr": 3.0,    # LINE: giá cách đường không quá chừng này ATR
+    "zz_atr": 1.0,            # điểm xoay nhỏ (đỉnh 2, đáy 3): đảo chiều từ chừng này ATR
+    "lookback": 96,           # đỉnh neo cách nến vào không quá chừng này nến
+    "max_p1_age": 48,         # đáy hồi (1) cách nến vào không quá chừng này nến
+    "min_drop_atr": 2.0,      # nhịp hồi: giảm từ đỉnh neo tới đáy (1) ít nhất chừng này ATR
+    "max_wait": 16,           # phá đỉnh (2) trong chừng này nến sau đáy (3)
+    "min_gap": 8,             # hai ca cùng phía, cùng khung cách nhau ít nhất chừng này nến
+    "line_min_span": 6,       # hai đỉnh của đường xu hướng cách nhau ít nhất chừng này nến
+    "line_min_drop_atr": 0.4, # đường phải dốc: hai đỉnh chênh nhau ít nhất chừng này ATR
+    "touch_tol_atr": 0.35,    # đỉnh được tính là chạm đường nếu cách không quá chừng này ATR (để chọn đường nhiều điểm chạm)
+    "break_buf_atr": 0.05,    # nến phá đường: đóng cửa vượt đường ít nhất chừng này ATR
+    "wick_tol_atr": 0.2,      # trước khi phá, râu nến chỉ được lố qua đường chừng này ATR
+    "body_tol_atr": 0.05,     # trước khi phá, thân nến không được cắt qua đường quá chừng này ATR
+    "break_window": 16,       # cú phá đường không cách nến vào quá chừng này nến
+    "fail_tol_atr": 0.5,      # sau khi phá, không nến nào đóng cửa quay hẳn về phía cũ (phá hụt)
+    "vgt_tol_atr": 0.3,       # hồi về VGT và test lại: chạm EMA34 (hoặc đường) cộng dung sai này
+    "stop_buf_atr": 0.25,     # đệm sau điểm (3) (dừng lỗ sát) và sau điểm (1) (dừng lỗ rộng)
+    "min_optional": 1,        # liệt kê khi đạt ít nhất chừng này trong 3 điều kiện phụ (người dùng: thiếu 1 đến 2 vẫn đưa ra)
+    "ready_age": 2,           # ca còn là CÓ TPS nếu nến phá Dow cách nến cuối không quá chừng này nến của khung vào
+    "passed_bars": 16,        # ca đã qua được nêu trong chừng này nến của khung vào
+    "spike_atr": 3.0,         # cờ: nến vào dài hơn chừng này ATR (thường là tin tức)
 }
-
-STATE_RANK = {"TRIGGER": 5, "TESTING": 4, "BROKEN": 3, "LINE": 2, "PASSED": 1}
+CONDITIONS = (("trend", "Phá trend"), ("vgt", "Hồi về VGT"), ("retest", "Test lại"))
+TFS = ("15m", "1h")
+OTHERS = {"15m": ("1h", "4h"), "1h": ("15m", "4h")}
+SEC = {"15m": 900, "1h": 3600, "4h": 14400}
+SIDES = ("LONG", "SHORT")
+WARMUP = 120                  # số nến đầu của nến 15m bỏ qua cho EMA ổn định
+FIXTURE = os.path.join(HERE, "..", "..", "chart-setup-tps", "evals", "gbpchf-tps-user-example", "files")
 
 
 def merged_params(extra=None):
@@ -88,7 +81,7 @@ def merged_params(extra=None):
 
 
 def parse_params(text):
-    """'min_touches=2,pivot_atr=1.2' -> dict."""
+    """'min_optional=2,break_window=8' -> dict."""
     out = {}
     for part in (text or "").replace(" ", "").split(","):
         if not part:
@@ -103,426 +96,470 @@ def parse_params(text):
 # ---------------------------------------------------------------- dữ liệu
 
 def load_pair_frames(pair_dir):
-    """(m15, h4) nến đã đóng trong thư mục cặp (m15.csv, h4.csv như fetch_fx.py ghi)."""
+    """(m15, h1, h4) nến đã đóng trong thư mục cặp."""
     out = []
-    for name in ("m15.csv", "h4.csv"):
+    for name in ("m15.csv", "h1.csv", "h4.csv"):
         p = os.path.join(pair_dir, name)
         if not os.path.isfile(p):
             raise ValueError(f"thiếu {name} trong {pair_dir}")
         out.append(c.closed_only(c.load_ohlcv(p)))
-    return out[0], out[1]
+    return tuple(out)
 
 
-def pair_lags(m15, h4, tz=0.0):
-    """Khung 15m hoặc 4h dừng sớm hơn khung kia (chart_calc.frame_lags); rỗng khi hai khung khớp thời điểm."""
-    return c.frame_lags([("entry", "M15", m15, c.bar_seconds(m15) or 900), ("context", "H4", h4, c.bar_seconds(h4) or 14400)], tz)
+def pair_lags(m15, h1, h4, tz=0.0):
+    """Khung nào dừng sớm hơn khung khác (chart_calc.frame_lags); rỗng khi ba khung khớp thời điểm."""
+    return c.frame_lags([("entry", "M15", m15, 900), ("primary", "H1", h1, 3600), ("context", "H4", h4, 14400)], tz)
 
 
-def prepare(m15, P=None):
-    """Mảng đã tính sẵn của khung 15m cho cả hai phía. Phía bán là phía mua của dữ liệu đã lật dấu: logic chỉ viết một lần.
-    hc, lc: đỉnh và đáy đã cắt râu bất thường (râu dài hơn wick_cap_atr ATR quá thân nến), dùng để dựng đường và đo Dow; tài liệu gốc cũng dặn bỏ qua
-    râu bất thường khi kéo Fibo [DOC tr.21, 31]. Dừng lỗ vẫn tính trên đỉnh và đáy thật."""
-    P = P or PARAMS
-    h, l, cl, o = m15["high"], m15["low"], m15["close"], m15["open"]
-    e34, e89, atr = c.ema(cl, 34), c.ema(cl, 89), c.atr(h, l, cl, 14)
-    cap = P["wick_cap_atr"]
-
-    def clip(hh, ll, oo, cc):
-        hc = [x if (a is None or cap <= 0) else min(x, max(o_, c_) + cap * a) for x, o_, c_, a in zip(hh, oo, cc, atr)]
-        lc = [x if (a is None or cap <= 0) else max(x, min(o_, c_) - cap * a) for x, o_, c_, a in zip(ll, oo, cc, atr)]
-        return hc, lc
-
-    def neg(xs):
-        return [None if x is None else -x for x in xs]
-    o_n, h_n, l_n, c_n = neg(o), neg(l), neg(h), neg(cl)
-    hc_l, lc_l = clip(h, l, o, cl)
-    hc_s, lc_s = clip(h_n, l_n, o_n, c_n)
-    return {"LONG": {"t": m15["time"], "o": o, "h": h, "l": l, "hc": hc_l, "lc": lc_l, "c": cl, "e34": e34, "e89": e89, "atr": atr},
-            "SHORT": {"t": m15["time"], "o": o_n, "h": h_n, "l": l_n, "hc": hc_s, "lc": lc_s, "c": c_n, "e34": neg(e34), "e89": neg(e89),
-                      "atr": atr}}
+def prepare(bars, tf):
+    h, l, cl = bars["high"], bars["low"], bars["close"]
+    return {"t": bars["time"], "o": bars["open"], "h": h, "l": l, "c": cl, "e34": c.ema(cl, 34), "e89": c.ema(cl, 89),
+            "atr": c.atr(h, l, cl, 14), "sec": SEC[tf]}
 
 
-def h4_prepare(h4):
-    cl = h4["close"]
-    return {"t": h4["time"], "c": cl, "h": h4["high"], "l": h4["low"], "e34": c.ema(cl, 34), "e89": c.ema(cl, 89),
-            "atr": c.atr(h4["high"], h4["low"], cl, 14), "sec": c.bar_seconds(h4) or 14400}
+def flip(f):
+    """Đổi dấu giá: phía BÁN là phía MUA của dữ liệu đã lật, nên logic chỉ viết một lần."""
+    neg = lambda xs: [None if x is None else -x for x in xs]
+    return {"t": f["t"], "o": neg(f["o"]), "h": neg(f["l"]), "l": neg(f["h"]), "c": neg(f["c"]), "e34": neg(f["e34"]), "e89": neg(f["e89"]),
+            "atr": f["atr"], "sec": f["sec"]}
 
 
-def h4_gate(H, t_close):
-    """Phía được phép theo H4 tại thời điểm t_close (UTC): nến H4 đã đóng gần nhất có giá đóng cửa trên cả EMA34 và EMA89 (mua) hoặc dưới cả hai
-    (bán); giữa hai EMA thì None. Chỉ dùng nến H4 đã đóng cửa trước t_close (không nhìn trước)."""
-    j = None
-    lo, hi = 0, len(H["t"]) - 1
-    while lo <= hi:                                           # nến H4 cuối có giờ mở + độ dài <= t_close
-        mid = (lo + hi) // 2
-        if H["t"][mid] + timedelta(seconds=H["sec"]) <= t_close:
-            j, lo = mid, mid + 1
-        else:
-            hi = mid - 1
-    if j is None or H["e89"][j] is None:
-        return {"side": None, "why": "chưa đủ nến H4"}
-    cl, e34, e89, a = H["c"][j], H["e34"][j], H["e89"][j], H["atr"][j]
-    side = "LONG" if (cl > e34 and cl > e89) else ("SHORT" if (cl < e34 and cl < e89) else None)
-    return {"side": side, "close": cl, "ema34": e34, "ema89": e89, "atr": a, "index": j,
-            "d34_atr": (cl - e34) / a if a else None, "d89_atr": (cl - e89) / a if a else None,
-            "time": H["t"][j], "why": None if side else "giá H4 nằm giữa hai EMA 34 và 89"}
+def directions(m15, h1, h4):
+    """{phía: {khung: mảng tính sẵn}}; phía SHORT đã lật dấu."""
+    base = {"15m": prepare(m15, "15m"), "1h": prepare(h1, "1h"), "4h": prepare(h4, "4h")}
+    return {"LONG": base, "SHORT": {k: flip(v) for k, v in base.items()}}
 
 
-# ---------------------------------------------------------------- lõi dò (logic phía mua trên dữ liệu đã lật dấu)
+# ---------------------------------------------------------------- lõi dò (logic phía MUA)
 
-def _no(trace, a, j, why):
-    """Ghi lý do loại một đường (nếu đang theo dõi vết) rồi trả None."""
-    if trace is not None:
-        trace.append((a, j, why))
-    return None
-
-
-def _eval_line(S, i_now, a, pa, j, pj, SH, SL, P, trace=None):
-    """Đánh giá một đường nối đỉnh neo (a, pa) với đỉnh thấp hơn (j, pj). Trả về dict (state, các mốc) hoặc None nếu đường không hợp lệ
-    (trace: danh sách để ghi (a, j, lý do loại), dùng cho lệnh explain)."""
-    h, l, c_, e34, atr = S["hc"], S["lc"], S["c"], S["e34"], S["atr"]   # h, l: đã cắt râu bất thường (cấu trúc); đỉnh đáy thật ở S["h"], S["l"] (dừng lỗ)
-    if j - a < P["min_span_bars"]:
-        return None
-    slope = (pj - pa) / (j - a)
-
-    def line(x):
-        return pa + slope * (x - a)
-
-    b = None                                                  # nến phá: đóng cửa trên đường (cộng đệm) lần đầu sau đỉnh j
-    for k in range(j + 1, i_now + 1):
-        ak = atr[k]
-        if ak is not None and c_[k] > line(k) + P["break_buf_atr"] * ak:
-            b = k
-            break
-    end = b if b is not None else i_now + 1
-    for k in range(a + 1, end):                               # đường còn nguyên: không đóng cửa vượt đường, không đỉnh nào vượt đỉnh neo
-        ak = atr[k]
-        if ak is None:
+def zigzag(h, l, atr, k):
+    """Điểm xoay như chart_calc.zigzag nhưng ghi thêm nến xác nhận, để tại nến i chỉ dùng điểm đã xác nhận trước đó (không nhìn trước)."""
+    out, direction = [], 0
+    hi, lo = (0, h[0]), (0, l[0])
+    for i in range(1, len(h)):
+        if atr[i] is None:
+            if h[i] > hi[1]:
+                hi = (i, h[i])
+            if l[i] < lo[1]:
+                lo = (i, l[i])
             continue
-        if c_[k] > line(k) + P["close_tol_atr"] * ak:
-            return _no(trace, a, j, "có nến đóng cửa vượt đường trước khi phá (đường không còn nguyên)")
-        if h[k] > pa + P["higher_high_atr"] * ak:
-            return _no(trace, a, j, "có đỉnh cao hơn đỉnh neo (đỉnh neo không còn là đỉnh của nhịp hồi)")
-    touches = [(k, pk) for (k, pk) in SH
-               if a <= k < end and atr[k] is not None and abs(pk - line(k)) <= P["touch_tol_atr"] * atr[k]]
-    if len(touches) < P["min_touches"] or touches[0][0] != a or j not in [t[0] for t in touches]:
-        return _no(trace, a, j, f"chỉ có {len(touches)} điểm chạm (cần {P['min_touches']})")
-    last_touch = touches[-1][0]
-    if (b if b is not None else i_now) - last_touch > P["max_gap_bars"]:
-        return _no(trace, a, j, f"điểm chạm cuối cách {(b if b is not None else i_now) - last_touch} nến (tối đa {P['max_gap_bars']})")
-    drop_atr = (pa - touches[-1][1]) / atr[last_touch] if atr[last_touch] else 0.0
-    if drop_atr < P["min_drop_atr"]:                          # cản gần như nằm ngang không phải đường xu hướng giảm của nhịp hồi
-        return _no(trace, a, j, f"đường quá thoải (hạ {drop_atr:.1f} ATR, cần từ {P['min_drop_atr']:g})")
-    res = {"a": a, "pa": pa, "j": j, "pj": pj, "slope": slope, "touches": touches, "last_touch": last_touch, "line": line, "b": b,
-           "drop_atr": drop_atr}
-    # nhịp hồi: đáy thấp nhất từ đỉnh neo; nhịp đi lên trước đó (để đo độ hồi)
-    stop_at = b if b is not None else i_now
-    corr = min(range(a + 1, stop_at + 1), key=lambda k: l[k])
-    res["corr_idx"], res["corr_low"], res["corr_low_raw"] = corr, l[corr], S["l"][corr]
-    prev_lows = [p for (k, p) in SL if k < a]
-    leg_start = prev_lows[-1] if prev_lows else min(l[max(0, a - P["lookback"]):a + 1])
-    res["leg_start"] = leg_start
-    res["retr"] = (pa - res["corr_low"]) / (pa - leg_start) if pa > leg_start else None
-    if res["retr"] is not None and res["retr"] > 1.0:         # đáy nhịp hồi thấp hơn đáy đợt đi lên: không còn là nhịp hồi trong xu hướng tăng
-        return _no(trace, a, j, f"nhịp hồi {res['retr'] * 100:.0f}% đợt đi trước: không còn là nhịp hồi")
-    # VGT: nhịp hồi đã về EMA34 (đáy nến chạm EMA34 cộng dung sai) trong đoạn từ đỉnh neo tới nến phá (hoặc tới hiện tại)
-    res["vgt_pull"] = any(e34[k] is not None and atr[k] is not None and l[k] <= e34[k] + P["vgt_tol_atr"] * atr[k]
-                          for k in range(a + 1, stop_at + 1))
-    if b is None:
-        res["line_ema_gap_atr"] = abs(line(i_now) - e34[i_now]) / atr[i_now] if e34[i_now] is not None and atr[i_now] else None
-        res.update(state="LINE")
-        return res
-    res["vgt_cross"] = e34[b] is not None and c_[b] > e34[b]
-    res["gap_atr"] = abs(line(b) - e34[b]) / atr[b] if e34[b] is not None and atr[b] else None
-    res["cross_recent"] = any(e34[k] is not None and c_[k] <= e34[k] for k in range(max(a + 1, b - P["cross_window"]), b))
-    res["vgt_ok"] = bool(res["vgt_pull"] and res["vgt_cross"] and res["cross_recent"])
-    if not res["vgt_ok"]:
-        why = ("nhịp hồi chưa về EMA34" if not res["vgt_pull"] else
-               "nến phá chưa đóng cửa trên EMA34" if not res["vgt_cross"] else "giá đã ở trên EMA34 từ trước, không có cú vượt EMA34")
-        res.update(state="OFF", why=f"phá đường nhưng không đúng VGT: {why}")
-        return res
-    if res["gap_atr"] is None or res["gap_atr"] > P["conf_hard_atr"]:
-        res.update(state="OFF", why=f"phá đường nhưng đường và EMA34 không trùng nhau (cách {res['gap_atr']:.1f} ATR)"
-                   if res["gap_atr"] is not None else "thiếu EMA34")
-        return res
-    res["ema_order_ok"] = S["e89"][b] is not None and e34[b] >= S["e89"][b] - P["ema_order_tol_atr"] * atr[b]
-    if P["require_ema_order"] and not res["ema_order_ok"]:
-        res.update(state="OFF", why="lúc phá EMA34 nằm dưới EMA89 ở khung 15m (mua; bán là gương): xu hướng 15m không cùng chiều")
-        return res
-    # từ nến phá: tìm lần test đầu tiên, đỉnh sau phá, đáy test, nến hình thành Dow; mọi nến đóng cửa dưới đáy hộp là phá hụt
-    k_test = d = None
-    lb = line(b)                                              # mức đường tại nến phá, giữ nguyên làm mốc của hộp (đường kéo dài có thể trôi xa giá)
-    res["line_at_break"] = lb
-    h_b = max(h[b], touches[-1][1])                           # hình thành Dow: phải đóng cửa vượt cả đỉnh thấp cuối của nhịp hồi lẫn đỉnh sau phá
-    run_hi = h[b]                                             # đỉnh cao nhất kể từ nến phá: để biết giá đã rời hộp chưa
-    for k in range(b + 1, i_now + 1):
-        ak = atr[k]
-        if ak is None or e34[k] is None:
-            continue
-        if k_test is None and k - b > P["max_wait_test"]:      # hạn chờ tính từ nến phá, và từ nến test: quá hạn thì bỏ, kể cả khi sau đó mới có nến vượt
-            res.update(state="STALE", why="quá hạn chờ quay lại test", post_break_high=h_b)
-            return res
-        if k_test is not None and k - k_test > P["max_test_bars"]:
-            res.update(state="STALE", why="đã test nhưng quá hạn chờ nến hình thành Dow", post_break_high=h_b)
-            return res
-        top = max(lb, e34[k]) + P["test_tol_atr"] * ak
-        bot = min(lb, e34[k], S["e89"][k] if S["e89"][k] is not None else e34[k]) - P["hold_atr"] * ak   # VGT: còn giữ khi chưa đóng cửa thủng EMA89 và đường
-        if c_[k] < bot:
-            res.update(state="FAILED", fail_idx=k)
-            return res
-        if k_test is None:
-            if l[k] <= top and run_hi >= top + P["leave_atr"] * ak:  # đã rời hộp rồi mới quay lại chạm hộp: đó là cú test lại
-                k_test = k
-                res["zone_top"], res["zone_bot"] = top, bot
-            else:
-                run_hi = max(run_hi, h[k])
-                h_b = max(h_b, h[k])
-        if k_test is not None and k >= k_test + P["dow_after_test_bars"] and c_[k] > h_b:
-            d = k
-            break
-    res["post_break_high"] = h_b
-    if k_test is None:
-        top_now = max(lb, e34[i_now]) + P["test_tol_atr"] * atr[i_now] if e34[i_now] is not None else None
-        res["zone_top"] = top_now
-        res["zone_bot"] = (min(lb, e34[i_now], S["e89"][i_now] if S["e89"][i_now] is not None else e34[i_now])
-                           - P["hold_atr"] * atr[i_now]) if e34[i_now] is not None else None
-        if (i_now - b) > P["max_wait_test"] or (top_now is not None and c_[i_now] - top_now > P["runaway_atr"] * atr[i_now]):
-            res.update(state="STALE", why="quá hạn chờ quay lại test hoặc giá đã chạy quá xa hộp")
+        t = k * atr[i]
+        if direction == 0:
+            if h[i] > hi[1]:
+                hi = (i, h[i])
+            if l[i] < lo[1]:
+                lo = (i, l[i])
+            if hi[1] - l[i] >= t and hi[0] != i:
+                out.append((hi[0], hi[1], "H", i))
+                direction, lo = -1, (i, l[i])
+            elif h[i] - lo[1] >= t and lo[0] != i:
+                out.append((lo[0], lo[1], "L", i))
+                direction, hi = 1, (i, h[i])
+        elif direction == 1:
+            if h[i] > hi[1]:
+                hi = (i, h[i])
+            elif hi[1] - l[i] >= t:
+                out.append((hi[0], hi[1], "H", i))
+                direction, lo = -1, (i, l[i])
         else:
-            res.update(state="BROKEN")
-        return res
-    res["test_idx"] = k_test
-    end_t = d if d is not None else i_now
-    t_low_i = min(range(k_test, end_t + 1), key=lambda k: l[k])
-    res["test_low"], res["test_low_raw"], res["test_low_idx"] = l[t_low_i], S["l"][t_low_i], t_low_i
-    res["higher_low"] = res["test_low"] > res["corr_low"]
-    if d is None:
-        if (i_now - k_test) > P["max_test_bars"]:
-            res.update(state="STALE", why="đã test nhưng quá hạn chờ nến hình thành Dow")
-        else:
-            res.update(state="TESTING")
-        return res
-    if not res["higher_low"]:
-        res.update(state="FAILED", fail_idx=d, why="đáy test không cao hơn đáy nhịp hồi: Dow không hình thành")
-        return res
-    res.update(state="TRIGGER", trigger_idx=d, age=i_now - d)
-    return res
-
-
-def detect_at(S, i_now, P, trace=None):
-    """Dò TPS (logic phía mua trên mảng S đã lật dấu nếu là phía bán) tại nến i_now, chỉ dùng nến tới i_now. Trả về dict kết quả tốt nhất
-    hoặc {'state': 'NONE'}. trace: danh sách để ghi lý do từng đường bị loại hoặc trạng thái của nó (cho lệnh explain)."""
-    atr_now = S["atr"][i_now] if i_now < len(S["atr"]) else None
-    if atr_now is None or S["e34"][i_now] is None:
-        return {"state": "NONE", "why": "chưa đủ nến"}
-    lo = max(0, i_now - P["lookback"] + 1)
-    h, l, atr = S["hc"], S["lc"], S["atr"]
-    thr = [None if atr[k] is None else P["pivot_atr"] * atr[k] for k in range(lo, i_now + 1)]
-    piv, _tent = c.zigzag(h[lo:i_now + 1], l[lo:i_now + 1], thr)
-    SH = [(lo + i, p) for i, p, kd in piv if kd == "H"]
-    SL = [(lo + i, p) for i, p, kd in piv if kd == "L"]
-    if len(SH) < P["min_touches"]:
-        return {"state": "NONE", "why": "chưa đủ đỉnh xoay để dựng đường"}
-    anchors = sorted(SH, key=lambda x: -x[1])[:P["anchors_top"]]
-    best, best_key, miss = None, None, None
-    for (a, pa) in sorted(anchors):
-        for (j, pj) in SH:
-            if j <= a or pj >= pa:
-                continue
-            r = _eval_line(S, i_now, a, pa, j, pj, SH, SL, P, trace)
-            if r is None:
-                continue
-            st = r["state"]
-            if trace is not None:
-                trace.append((a, j, f"đường hợp lệ: {st}" + (f" ({r['why']})" if r.get("why") else "")))
-            if st == "TRIGGER" and r["age"] > P["ready_age"]:
-                st = r["state"] = "PASSED"
-            if st == "LINE":
-                gap = r["line"](i_now) - S["c"][i_now]
-                order_ok = S["e89"][i_now] is not None and S["e34"][i_now] >= S["e89"][i_now] - P["ema_order_tol_atr"] * atr_now
-                if not r["vgt_pull"] or gap > P["watch_near_atr"] * atr_now or gap < 0 \
-                        or (r.get("line_ema_gap_atr") or 0) > P["line_ema_atr"] or (P["require_ema_order"] and not order_ok):
-                    continue                                   # chưa về VGT, giá còn xa đường, đường chưa hội tụ về EMA34, hoặc 15m chưa cùng chiều
-            if st not in STATE_RANK:
-                if r.get("why") and (miss is None or r.get("b", 0) >= miss[0]):
-                    miss = (r.get("b", 0), r["why"])           # ghi lại lý do gần nhất của một đường bị loại (để báo "đã có đường nhưng...")
-                continue
-            ev = next(x for x in (r.get("trigger_idx"), r.get("test_idx"), r.get("b"), r["last_touch"]) if x is not None)   # nến gần nhất của chuỗi sự kiện
-            key = (STATE_RANK[st], ev, len(r["touches"]))
-            if best_key is None or key > best_key:
-                best, best_key = r, key
-    if best is None:
-        return {"state": "NONE", "why": (miss[1] if miss else "không có đường xu hướng giảm nào đủ điểm chạm, đủ dốc và đúng VGT")}
-    return best
-
-
-# ---------------------------------------------------------------- đóng gói kết quả (giá thật, giờ UTC)
-
-def _iso(t):
-    return t.strftime("%Y-%m-%d %H:%M") if t else None
-
-
-def finalize(r, S, A, side, i_now, gate, P):
-    """Đổi kết quả lõi (có thể ở không gian đã lật dấu) về giá thật và thêm các mức vào lệnh, dừng lỗ, hộp."""
-    if r.get("state") in (None, "NONE"):
-        return {"state": "NONE", "side": side, "why": r.get("why"), "h4": gate, "i_now": i_now, "t_now": _iso(A["t"][i_now])}
-    sg = 1 if side == "LONG" else -1
-
-    def px(v):
-        return None if v is None else v * sg
-
-    def pt(k, price):                                          # điểm trên biểu đồ: chỉ số, giờ mở nến (UTC), số nến trước nến dò cuối, giá thật
-        return {"i": k, "t": _iso(A["t"][k]), "ago": i_now - k, "price": px(price)}
-
-    # Tên khóa theo phía: "cực trị" = đáy khi MUA, đỉnh khi BÁN (phía bán là gương). Giá trả về luôn là giá thật.
-    a, atr_now = r["a"], S["atr"][i_now]
-    line = r["line"]
-    out = {"state": r["state"], "side": side, "h4": gate, "atr15": atr_now, "i_now": i_now, "t_now": _iso(A["t"][i_now]),
-           "line": {"anchor": pt(a, r["pa"]),
-                    "touches": [pt(k, p) for k, p in r["touches"]],
-                    "slope_per_bar": px(r["slope"]), "value_now": px(line(i_now)),
-                    "end_i": (r["b"] if r["b"] is not None else i_now)},
-           "correction": {"extreme": px(r["corr_low_raw"]), "extreme_i": r["corr_idx"], "retr": r["retr"],
-                          "deep": bool(r["retr"] and r["retr"] > P["deep_retr"]), "vgt_pull": r["vgt_pull"]},
-           "ema34_now": px(S["e34"][i_now])}
-    if r.get("note") or r.get("why"):
-        out["why"] = r.get("why") or r.get("note")
-    if r["b"] is not None:
-        b = r["b"]
-        rng = (S["h"][b] - S["l"][b]) / S["atr"][b] if S["atr"][b] else None
-        out["break"] = dict(pt(b, S["c"][b]), line=px(r.get("line_at_break", line(b))), ema34=px(S["e34"][b]), ema89=px(S["e89"][b]),
-                            gap_atr=r.get("gap_atr"), cross_ema34=r.get("vgt_cross"), ema_order_ok=r.get("ema_order_ok"), range_atr=rng,
-                            spike=bool(rng is not None and rng > P["spike_atr"]))        # price = giá đóng cửa của nến phá
-        out["dow_level"] = px(r.get("post_break_high"))           # mức đóng cửa vượt qua thì Dow hình thành: đỉnh sau phá (MUA) hoặc đáy sau phá (BÁN)
-        if r.get("zone_top") is not None and r.get("zone_bot") is not None:
-            zs = sorted((px(r["zone_top"]), px(r["zone_bot"])))
-            out["box"] = {"top": zs[-1], "bottom": zs[0]}
-    if r.get("test_idx") is not None:
-        out["test"] = dict(pt(r["test_low_idx"], r["test_low_raw"]), first_i=r["test_idx"], first_t=_iso(A["t"][r["test_idx"]]),
-                           higher_low=r["higher_low"])                                    # price = cực trị của lần test; first_t = nến đầu tiên chạm hộp
-    if r["state"] in ("TRIGGER", "PASSED"):
-        d = r["trigger_idx"]
-        out["trigger"] = dict(pt(d, S["c"][d]), age_bars=r["age"])                       # price = giá đóng cửa của nến kích hoạt
-    # mức để lập kế hoạch: điểm vào, dừng lỗ sát (sau cực trị của lần test) và rộng (sau cực trị của nhịp hồi), cả hai tính trên đỉnh đáy thật
-    # cộng đệm; mốc kích hoạt tham khảo (đóng cửa vượt mức Dow) khi chưa kích hoạt
-    buf = P["stop_buf_atr"] * atr_now
-    lv = {}
-    if r["state"] in ("TRIGGER", "PASSED"):
-        lv["entry"] = px(S["c"][r["trigger_idx"]])
-    elif r.get("post_break_high") is not None:
-        lv["entry_ref"] = px(r["post_break_high"])
-    elif r["state"] == "LINE":                                  # chưa phá: nến phá phải đóng cửa vượt cả đường lẫn EMA34
-        lv["entry_ref"] = px(max(line(i_now), S["e34"][i_now]))
-    if r.get("test_low_raw") is not None:
-        lv["stop_tight"] = px(r["test_low_raw"] - buf)
-    lv["stop_wide"] = px(r["corr_low_raw"] - buf)
-    out["levels"] = lv
-    out["params"] = {k: P[k] for k in ("pivot_atr", "min_touches", "touch_tol_atr", "lookback")}
+            if l[i] < lo[1]:
+                lo = (i, l[i])
+            elif h[i] - lo[1] >= t:
+                out.append((lo[0], lo[1], "L", i))
+                direction, hi = 1, (i, h[i])
     return out
 
 
-def detect_pair(m15, h4, P=None, i_now=None, A=None, H=None):
-    """Dò TPS tại nến 15m cuối (hoặc i_now) của một cặp. Trả về dict: state, side, h4 (kết quả lọc), line, break, test, trigger, levels..."""
-    P = P or PARAMS
-    A = A or prepare(m15, P)
-    H = H or h4_prepare(h4)
-    i_now = len(m15["close"]) - 1 if i_now is None else i_now
-    t_close = m15["time"][i_now] + timedelta(seconds=c.bar_seconds(m15) or 900)
-    gate = h4_gate(H, t_close)
-    base = {"h4": gate, "t_now": _iso(m15["time"][i_now]), "i_now": i_now}
-    if gate["side"] is None:
-        return dict(base, state="NONE", side=None, why=gate.get("why"))
-    side = gate["side"]
-    S = A[side]
-    r = detect_at(S, i_now, P)
-    return finalize(r, S, A["LONG"], side, i_now, gate, P)
+def last_closed(f, t_close):
+    """Chỉ số nến cuối của khung f đã đóng trước hoặc đúng t_close; None nếu chưa có."""
+    lo, hi, j = 0, len(f["t"]) - 1, None
+    step = timedelta(seconds=f["sec"])
+    while lo <= hi:
+        m = (lo + hi) // 2
+        if f["t"][m] + step <= t_close:
+            j, lo = m, m + 1
+        else:
+            hi = m - 1
+    return j
 
 
-def history(m15, h4, P=None, start=None):
-    """Mọi lần TPS vừa kích hoạt (TRIGGER ở đúng nến cuối) trong lịch sử, đi từng nến, chỉ dùng dữ liệu tới nến đó. Trả về (sự kiện, số nến đã xét)."""
-    P = P or PARAMS
-    A, H = prepare(m15, P), h4_prepare(h4)
-    n = len(m15["close"])
-    secs = c.bar_seconds(m15) or 900
-    events, seen = [], 0
-    first = 0
-    if start is not None:
-        first = next((i for i, t in enumerate(m15["time"]) if t >= start), n)
-    for i in range(max(first, 100), n):
-        gate = h4_gate(H, m15["time"][i] + timedelta(seconds=secs))
-        if gate["side"] is None:
+def above(f, j, price=None):
+    """Nến j của khung f đóng cửa trên cả EMA34 và EMA89 (và price, nếu có, cũng trên hai EMA đó)."""
+    if j is None or f["e89"][j] is None:
+        return False
+    ok = f["c"][j] > f["e34"][j] and f["c"][j] > f["e89"][j]
+    if price is not None:
+        ok = ok and price > f["e34"][j] and price > f["e89"][j]
+    return ok
+
+
+def higher_frames_ok(others, t_close, price):
+    return all(above(f, last_closed(f, t_close), price) for f in others)
+
+
+def ema_order(f, i):
+    return f["e89"][i] is not None and f["e34"][i] > f["e89"][i]
+
+
+def structure(F, known, i, P):
+    """Cấu trúc 1-2-3 tại nến i từ các điểm xoay đã xác nhận: đỉnh neo, đáy hồi, đỉnh (2), đáy cao hơn (3); None nếu chưa đủ."""
+    if len(known) < 4:
+        return None
+    iL = len(known) - 1 if known[-1][2] == "L" else len(known) - 2
+    if iL < 3:
+        return None
+    p3, p2, p0 = known[iL], known[iL - 1], known[iL - 2]
+    if p2[2] != "H" or p0[2] != "L" or p3[1] <= p0[1]:
+        return None
+    if i - p3[0] > P["max_wait"] or p3[0] >= i:
+        return None
+    hs = [p for p in known[:iL - 2] if p[2] == "H" and p[0] >= i - P["lookback"] and p[0] < p0[0]]
+    if not hs:
+        return None
+    a = max(hs, key=lambda p: p[1])
+    p1 = min(range(a[0], p3[0] + 1), key=lambda k: F["l"][k])
+    atr = F["atr"][i]
+    if atr is None or i - p1 > P["max_p1_age"] or a[1] - F["l"][p1] < P["min_drop_atr"] * atr or p2[1] >= a[1]:
+        return None
+    return {"a": a, "p1": p1, "p2": p2, "p3": p3, "p0": p0}
+
+
+def tops(h, lo, hi):
+    """Đỉnh cục bộ (cao hơn 2 nến mỗi bên) trong [lo, hi]; chỉ dùng nến tới hi + 2."""
+    return [k for k in range(max(lo, 2), hi + 1) if h[k] >= max(h[k - 2:k]) and h[k] > max(h[k + 1:k + 3])]
+
+
+def trend_line(F, s, i, P):
+    """Đường qua 2 đỉnh của nhịp hồi KHÔNG cắt nến nào cho tới nến phá; nến phá là lần đầu giá đóng cửa vượt đường, xảy ra sau đáy hồi và tối đa
+    break_window nến trước nến i; sau đó không nến nào đóng cửa quay hẳn về phía cũ. Trả về đường nhiều điểm chạm và dài nhất, hoặc None."""
+    h, cl, o, atr = F["h"], F["c"], F["o"], F["atr"]
+    a, p1, p2 = s["a"], s["p1"], s["p2"]
+    cand = sorted(set(tops(h, a[0], i - 2)) | {a[0]})
+    best = None
+    for b in cand:
+        if b >= p1 or h[b] <= p2[1]:
             continue
-        seen += 1
-        S = A[gate["side"]]
-        r = detect_at(S, i, P)
-        if r.get("state") == "TRIGGER" and r["age"] == 0:
-            events.append(finalize(r, S, A["LONG"], gate["side"], i, gate, P))
-    return events, seen
+        for q in cand:
+            if q - b < P["line_min_span"] or h[b] - h[q] < P["line_min_drop_atr"] * atr[i]:
+                continue
+            slope = (h[q] - h[b]) / (q - b)
+            line = lambda k, b=b, slope=slope: h[b] + slope * (k - b)
+            brk, clean = None, True
+            for k in range(b + 1, i + 1):
+                v = line(k)
+                if cl[k] > v + P["break_buf_atr"] * atr[k]:
+                    brk = k
+                    break
+                if h[k] > v + P["wick_tol_atr"] * atr[k] or max(o[k], cl[k]) > v + P["body_tol_atr"] * atr[k]:
+                    clean = False
+                    break
+            if not clean or brk is None or brk <= max(q, p1) or i - brk > P["break_window"]:
+                continue
+            if any(cl[k] < line(k) - P["fail_tol_atr"] * atr[k] for k in range(brk + 1, i + 1)):
+                continue
+            touches = sum(1 for t in cand if b <= t < brk and abs(h[t] - line(t)) <= P["touch_tol_atr"] * atr[t])
+            key = (touches, q - b)
+            if best is None or key > best[0]:
+                best = (key, {"b": b, "q": q, "slope": slope, "break": brk, "touches": touches})
+    return None if best is None else best[1]
+
+
+def conditions(F, s, i, P):
+    """Ba điều kiện phụ tại nến i và đường xu hướng (nếu có)."""
+    atr = F["atr"]
+    p1, p2, p3 = s["p1"], s["p2"], s["p3"]
+    ln = trend_line(F, s, i, P)
+    vgt = F["e34"][p1] is not None and F["l"][p1] <= F["e34"][p1] + P["vgt_tol_atr"] * atr[p1]
+    crossed = p2[1] > F["e34"][p2[0]] + 0.1 * atr[p2[0]]
+    back = F["l"][p3[0]] <= F["e34"][p3[0]] + P["vgt_tol_atr"] * atr[p3[0]]
+    if not back and ln is not None and ln["break"] < p3[0]:
+        back = F["l"][p3[0]] <= F["h"][ln["b"]] + ln["slope"] * (p3[0] - ln["b"]) + P["vgt_tol_atr"] * atr[p3[0]]
+    return {"trend": ln is not None, "vgt": bool(vgt), "retest": bool(crossed and back)}, ln
+
+
+def pack(tf, side, F, s, i, cond, ln, P, pending=False):
+    """Đóng gói một ca về giá thật. pending: chưa phá đỉnh (2), mốc vào là chính đỉnh đó."""
+    sg = 1 if side == "LONG" else -1
+    iso = lambda k: F["t"][k].strftime("%Y-%m-%d %H:%M")
+    point = lambda k, price: [k, sg * price, iso(k)]
+    entry = s["p2"][1] if pending else F["c"][i]
+    stop = F["l"][s["p3"][0]] - P["stop_buf_atr"] * F["atr"][i]
+    wide = F["l"][s["p1"]] - P["stop_buf_atr"] * F["atr"][i]
+    out = {"tf": tf, "side": side, "i": i, "t": iso(i), "t_close": (F["t"][i] + timedelta(seconds=F["sec"])).strftime("%Y-%m-%d %H:%M"),
+           "pending": pending, "cond": cond, "have": sum(cond.values()),
+           "a": point(s["a"][0], s["a"][1]), "p1": point(s["p1"], F["l"][s["p1"]]), "p2": point(s["p2"][0], s["p2"][1]),
+           "p3": point(s["p3"][0], F["l"][s["p3"][0]]),
+           "entry": sg * entry, "stop": sg * stop, "stop_wide": sg * wide, "target": sg * s["a"][1], "r2": sg * (entry + 2 * (entry - stop)),
+           "atr": F["atr"][i], "range_atr": (F["h"][i] - F["l"][i]) / F["atr"][i],
+           "ema34": sg * F["e34"][i], "ema89": sg * F["e89"][i], "line": None}
+    if ln is not None:
+        out["line"] = {"b": point(ln["b"], F["h"][ln["b"]]), "q": point(ln["q"], F["h"][ln["q"]]), "slope": sg * ln["slope"],
+                       "break": ln["break"], "break_t": iso(ln["break"]), "touches": ln["touches"]}
+    return out
+
+
+def scan_frame(D, tf, side, P, warm_from):
+    """Đi từng nến của khung tf (chỉ dùng dữ liệu tới nến đó). Trả về (các ca đã phá Dow, ca đang chờ ở nến cuối hoặc None,
+    chỉ số các nến đạt hai điều kiện bắt buộc về EMA). D là mảng của một phía (SHORT đã lật dấu); warm_from: giờ mở UTC, chỉ xét từ đó."""
+    F = D[tf]
+    others = [D[o] for o in OTHERS[tf]]
+    n = len(F["c"])
+    piv = zigzag(F["h"], F["l"], F["atr"], P["zz_atr"]) if n else []
+    known, ptr, seen, last_i = [], 0, set(), -10 ** 9
+    signals, aligned, pending = [], [], None
+    start = next((i for i, t in enumerate(F["t"]) if t >= warm_from), n)
+    for i in range(max(start, WARMUP if n > WARMUP else 0), n):
+        while ptr < len(piv) and piv[ptr][3] <= i:
+            known.append(piv[ptr])
+            ptr += 1
+        t_close = F["t"][i] + timedelta(seconds=F["sec"])
+        price = F["c"][i]
+        order = ema_order(F, i)
+        m1 = order and above(F, i) and higher_frames_ok(others, t_close, price)
+        if m1:
+            aligned.append(i)
+        s = structure(F, known, i, P)
+        if s is None:
+            continue
+        p2 = s["p2"][1]
+        broke_before = any(F["c"][k] > p2 for k in range(s["p3"][0], i))
+        if i == n - 1 and not broke_before and price <= p2 and order and higher_frames_ok(others, t_close, None):
+            cond, ln = conditions(F, s, i, P)
+            pending = pack(tf, side, F, s, i, cond, ln, P, pending=True)
+        if not price > p2 or broke_before or price >= s["a"][1] or not m1:
+            continue
+        key = (s["a"][0], s["p1"])
+        if key in seen or i - last_i < P["min_gap"]:
+            continue
+        seen.add(key)
+        last_i = i
+        cond, ln = conditions(F, s, i, P)
+        signals.append(pack(tf, side, F, s, i, cond, ln, P))
+    return signals, pending, aligned
+
+
+def warm_start(m15_times):
+    """Chỉ xét từ khi nến 15m đã đủ WARMUP nến (cả khung 1h cũng bắt đầu từ mốc đó, để 15m kiểm được cho ca 1h)."""
+    return m15_times[min(WARMUP, len(m15_times) - 1)]
+
+
+def why_nothing(D, tf, side_ok, P):
+    """Một câu nói vì sao khung tf không có ca nào đáng nêu ở nến cuối."""
+    F = D["LONG"][tf]
+    n = len(F["c"])
+    if not side_ok:
+        return "giá không cùng một phía EMA34/89 ở cả 15m, 1h, 4h"
+    Fs = D[side_ok][tf]
+    if not ema_order(Fs, n - 1):
+        return f"EMA34 chưa {'trên' if side_ok == 'LONG' else 'dưới'} EMA89 ở khung {tf}"
+    return "chưa có cấu trúc 1-2-3 đang chờ hoặc vừa phá Dow"
+
+
+def aligned_side(D, tf):
+    """Phía mà giá đang cùng phía hai EMA ở hai khung còn lại tại nến cuối của khung tf: 'LONG', 'SHORT' hoặc None."""
+    n = len(D["LONG"][tf]["c"])
+    if not n:
+        return None
+    t_close = D["LONG"][tf]["t"][n - 1] + timedelta(seconds=SEC[tf])
+    for side in SIDES:
+        F = D[side][tf]
+        if above(F, n - 1) and higher_frames_ok([D[side][o] for o in OTHERS[tf]], t_close, F["c"][n - 1]):
+            return side
+    return None
+
+
+def detect_pair(m15, h1, h4, P=None, D=None):
+    """Trạng thái hiện tại của một cặp ở từng khung vào. Mỗi phần tử: tf, state (TRIGGER, PENDING, PASSED, NONE), side, signal (ca tương ứng), why."""
+    P = P or PARAMS
+    D = D or directions(m15, h1, h4)
+    warm = warm_start(m15["time"])
+    out = []
+    for tf in TFS:
+        latest, pend = None, None
+        for side in SIDES:
+            sigs, pending, _aligned = scan_frame(D[side], tf, side, P, warm)
+            n = len(D[side][tf]["c"])
+            for s in reversed(sigs):
+                if s["have"] >= P["min_optional"]:
+                    s["age"] = n - 1 - s["i"]
+                    if latest is None or s["age"] < latest["age"]:
+                        latest = s
+                    break
+            if pending is not None and pending["have"] >= P["min_optional"]:
+                pend = pending
+        row = {"tf": tf, "state": "NONE", "side": None, "signal": None, "why": ""}
+        if latest is not None and latest["age"] <= P["ready_age"]:
+            row.update(state="TRIGGER", side=latest["side"], signal=latest)
+        elif pend is not None:
+            row.update(state="PENDING", side=pend["side"], signal=pend)
+        elif latest is not None and latest["age"] <= P["passed_bars"]:
+            row.update(state="PASSED", side=latest["side"], signal=latest)
+        else:
+            row["why"] = why_nothing(D, tf, aligned_side(D, tf), P)
+        out.append(row)
+    return out
+
+
+# ---------------------------------------------------------------- kết quả quá khứ
+
+def simulate(M, start_t, stop, target):
+    """Chạy trên nến 15m từ sau giờ vào: ('win' | 'loss' | 'open', giờ). Một nến chạm cả hai thì tính dừng lỗ trước. M, stop, target cùng phía."""
+    lo, hi = 0, len(M["t"])
+    while lo < hi:
+        m = (lo + hi) // 2
+        if M["t"][m] < start_t:
+            lo = m + 1
+        else:
+            hi = m
+    for k in range(lo, len(M["t"])):
+        if M["l"][k] <= stop:
+            return "loss", M["t"][k]
+        if M["h"][k] >= target:
+            return "win", M["t"][k]
+    return "open", None
+
+
+def net_r(res, risk, dist, spread):
+    """Kết quả theo R sau spread (R = khoảng cách dừng lỗ cộng spread); None khi chưa ngã ngũ."""
+    if res == "win":
+        return (dist - spread) / (risk + spread)
+    return -1.0 if res == "loss" else None
+
+
+def history(pair, m15, h1, h4, P=None, spread_pips=2.0, random_n=0, D=None):
+    """Mọi ca đã phá Dow trong dữ liệu (đạt từ min_optional điều kiện phụ), kèm kết quả 1R, 2R và tới đỉnh neo, không nhìn trước. random_n > 0: thêm
+    đối chứng vào ngẫu nhiên tại các nến cũng đạt điều kiện EMA, cùng khoảng cách dừng lỗ và chốt lời (khóa rnd_*)."""
+    P = P or PARAMS
+    D = D or directions(m15, h1, h4)
+    warm = warm_start(m15["time"])
+    pip = c.pip_size(pair)
+    spread = spread_pips * pip
+    out = []
+    for side in SIDES:
+        M = D[side]["15m"]
+        sg = 1 if side == "LONG" else -1
+        for tf in TFS:
+            sigs, _pending, aligned = scan_frame(D[side], tf, side, P, warm)
+            F = D[side][tf]
+            picked = []
+            for x in sigs:
+                if x["have"] < P["min_optional"]:
+                    continue
+                t_close = F["t"][x["i"]] + timedelta(seconds=F["sec"])
+                entry, stop, target = sg * x["entry"], sg * x["stop"], sg * x["target"]
+                risk = entry - stop
+                dist = {"anchor": target - entry, "r1": risk, "r2": 2 * risk}
+                for name, td in dist.items():
+                    res, when = simulate(M, t_close, stop, entry + td)
+                    x["res_" + name] = res
+                    x["R_" + name] = net_r(res, risk, td, spread)
+                    if name == "anchor":
+                        x["outcome_t"] = when.strftime("%Y-%m-%d %H:%M") if when else None
+                x["rr"] = (target - entry - spread) / (risk + spread)
+                x["risk_pips"] = risk / pip
+                x["pair"] = pair
+                picked.append((x, risk, dist))
+                out.append(x)
+            if random_n:
+                rnd = random.Random(f"{pair}{tf}{side}")
+                for x, risk, dist in picked:
+                    bars = rnd.sample(aligned, min(random_n, len(aligned)))
+                    for name, td in dist.items():
+                        rs = []
+                        for i in bars:
+                            e = F["c"][i]
+                            res, _ = simulate(M, F["t"][i] + timedelta(seconds=F["sec"]), e - risk, e + td)
+                            r = net_r(res, risk, td, spread)
+                            if r is not None:
+                                rs.append(r)
+                        x["rnd_" + name] = sum(rs) / len(rs) if rs else None
+    out.sort(key=lambda x: (x["t_close"], x["tf"]))
+    return out
 
 
 # ---------------------------------------------------------------- dòng lệnh
 
-def _fmt_local(s, tz):
+def local(s, tz):
     if not s:
         return "?"
-    d = datetime.strptime(s, "%Y-%m-%d %H:%M") + timedelta(hours=tz)
-    return d.strftime("%d/%m %H:%M")
+    return (datetime.strptime(s, "%Y-%m-%d %H:%M") + timedelta(hours=tz)).strftime("%d/%m %H:%M")
 
 
-def describe(res, tz=7.0, pair=""):
-    """Báo cáo ngắn (tiếng Việt) của một kết quả detect_pair."""
-    if res["state"] == "NONE":
-        return f"{pair}: không có TPS ({res.get('why') or 'không đủ điều kiện'})".strip()
-    side = "MUA" if res["side"] == "LONG" else "BÁN"
-    st = {"TRIGGER": "ĐÃ KÍCH HOẠT", "TESTING": "đang test, chờ nến đóng cửa hình thành Dow", "BROKEN": "đã phá đường, chờ quay lại test",
-          "LINE": "đã có đường, giá đã về VGT, chờ nến phá", "PASSED": "đã kích hoạt nhưng đã qua"}.get(res["state"], res["state"])
-    L = [f"{pair} · {side} · {st}".strip(" ·")]
-    ln = res["line"]
-    L.append("đường nối " + " → ".join(f"{_fmt_local(t['t'], tz)} ({t['price']:.5g})" for t in ln["touches"]))
-    if res.get("break"):
-        bk = res["break"]
-        L.append(f"phá đường lúc {_fmt_local(bk['t'], tz)} (đóng cửa {bk['price']:.5g}, đường {bk['line']:.5g}, EMA34 {bk['ema34']:.5g})")
-    long_ = res["side"] == "LONG"
-    if res.get("test"):
-        L.append(f"test lại lúc {_fmt_local(res['test']['t'], tz)}, {'đáy' if long_ else 'đỉnh'} test {res['test']['price']:.5g}")
-    if res.get("trigger"):
-        tg = res["trigger"]
-        L.append(f"hình thành Dow lúc {_fmt_local(tg['t'], tz)}: đóng cửa {tg['price']:.5g} "
-                 f"{'vượt đỉnh' if long_ else 'thủng đáy'} {res['dow_level']:.5g}")
-    elif res.get("dow_level") is not None:
-        L.append(f"chờ nến đóng cửa {'vượt đỉnh' if long_ else 'thủng đáy'} {res['dow_level']:.5g}")
-    return " · ".join(L)
+def price_text(pair, x):
+    return f"{x:.3f}" if c.pip_size(pair or "EURUSD") >= 0.009 else f"{x:.5f}"
 
 
-def explain(m15, h4, P=None, i_now=None, tz=7.0, limit=40):
-    """Các dòng giải thích vì sao một cặp có hoặc không có TPS tại nến i_now: bộ lọc H4, số đỉnh xoay, từng đường được thử và lý do bị loại."""
+def side_text(side):
+    return "MUA" if side == "LONG" else "BÁN"
+
+
+def missing_text(cond):
+    miss = [name.lower() for k, name in CONDITIONS if not cond[k]]
+    return "đủ 3/3" if not miss else f"đạt {3 - len(miss)}/3 (thiếu {', '.join(miss)})"
+
+
+def describe(x, tz=7.0, pair=""):
+    """Một dòng tiếng Việt cho một ca (giờ là giờ đóng cửa nến, theo tz)."""
+    f = lambda v: price_text(pair, v)
+    long_ = x["side"] == "LONG"
+    head = f"{pair} {x['tf']} {side_text(x['side'])} · {missing_text(x['cond'])}".strip()
+    if x["pending"]:
+        body = f"chờ nến đóng cửa {'vượt đỉnh' if long_ else 'thủng đáy'} {f(x['p2'][1])}"
+    else:
+        body = f"nến đóng {local(x['t_close'], tz)} phá Dow, vào {f(x['entry'])}"
+    body += f" · dừng lỗ sát {f(x['stop'])}, rộng {f(x['stop_wide'])} · {'đỉnh' if long_ else 'đáy'} neo {f(x['target'])} · 2R {f(x['r2'])}"
+    return f"{head} · {body}"
+
+
+def explain(m15, h1, h4, P=None, tf="15m", t_open=None, tz=7.0, pair=""):
+    """Vì sao một nến của khung tf có hay không có ca TPS: từng phía, từng điều kiện bắt buộc, cấu trúc và ba điều kiện phụ."""
     P = P or PARAMS
-    A, H = prepare(m15, P), h4_prepare(h4)
-    i_now = len(m15["close"]) - 1 if i_now is None else i_now
-    t_open = m15["time"][i_now]
-    gate = h4_gate(H, t_open + timedelta(seconds=c.bar_seconds(m15) or 900))
-    out = [f"nến 15m xét: mở lúc {_fmt_local(_iso(t_open), tz)} (UTC{tz:+g})"]
-    if gate["side"] is None:
-        out.append(f"H4: {gate.get('why')}: không xét TPS (cần giá H4 trên cả EMA34 và EMA89, hoặc dưới cả hai)")
-        return out
-    side = gate["side"]
-    out.append(f"H4: giá đóng cửa {gate['close']:.5g}, EMA34 {gate['ema34']:.5g}, EMA89 {gate['ema89']:.5g} → chỉ xét phía {'MUA' if side == 'LONG' else 'BÁN'}")
-    S = A[side]
-    trace = []
-    r = detect_at(S, i_now, P, trace)
-    res = finalize(r, S, A["LONG"], side, i_now, gate, P)
-    out.append("kết quả: " + (describe(res, tz) if res["state"] != "NONE" else f"không có TPS ({res.get('why')})"))
-    if not trace:
-        out.append("không có cặp (đỉnh neo, đỉnh thấp hơn) nào được thử: ít đỉnh xoay hoặc chưa có nhịp hồi")
-        return out
-    out.append(f"{len(trace)} lần thử đường (mới nhất trước):")
-    for a, j, why in sorted(trace, key=lambda t: (-t[1], -t[0]))[:limit]:
-        out.append(f"  đỉnh neo {_fmt_local(_iso(A['LONG']['t'][a]), tz)} → {_fmt_local(_iso(A['LONG']['t'][j]), tz)}: {why}")
-    return out
+    D = directions(m15, h1, h4)
+    F0 = D["LONG"][tf]
+    if t_open is None:
+        i = len(F0["c"]) - 1
+    else:
+        i = next((k for k, t in enumerate(F0["t"]) if t == t_open), None)
+        if i is None:
+            raise ValueError(f"không có nến {tf} mở đúng giờ đó trong dữ liệu")
+    t_close = F0["t"][i] + timedelta(seconds=SEC[tf])
+    lines = [f"nến {tf} mở {local(F0['t'][i].strftime('%Y-%m-%d %H:%M'), tz)}, đóng {local(t_close.strftime('%Y-%m-%d %H:%M'), tz)} (UTC{tz:+g}), "
+             f"giá đóng cửa {price_text(pair, F0['c'][i])}"]
+    for side in SIDES:
+        F = D[side][tf]
+        price = F["c"][i]
+        rel = "trên" if side == "LONG" else "dưới"
+        frames = [(tf, above(F, i))] + [(o, above(D[side][o], last_closed(D[side][o], t_close), price)) for o in OTHERS[tf]]
+        ok = all(v for _n, v in frames)
+        lines.append(f"{side_text(side)}: giá {rel} hai EMA: " + ", ".join(f"{n} {'có' if v else 'không'}" for n, v in frames)
+                     + f" · EMA34 {rel} EMA89 ở {tf}: {'có' if ema_order(F, i) else 'không'}")
+        if not ok or not ema_order(F, i):
+            continue
+        piv = [p for p in zigzag(F["h"], F["l"], F["atr"], P["zz_atr"]) if p[3] <= i]
+        s = structure(F, piv, i, P)
+        if s is None:
+            lines.append("  chưa có cấu trúc 1-2-3 (đỉnh neo, đáy hồi, đỉnh 2, đáy 3 cao hơn)")
+            continue
+        p2 = s["p2"][1]
+        before = any(F["c"][k] > p2 for k in range(s["p3"][0], i))
+        state = ("đã phá đỉnh 2 từ nến trước" if before else "nến này phá đỉnh 2" if price > p2 else "chưa phá đỉnh 2")
+        if price >= s["a"][1]:
+            state += ", đã vượt đỉnh neo"
+        cond, ln = conditions(F, s, i, P)
+        sg = 1 if side == "LONG" else -1
+        lines.append(f"  đỉnh neo {price_text(pair, sg * s['a'][1])} · (1) {price_text(pair, sg * F['l'][s['p1']])} · (2) {price_text(pair, sg * p2)} · "
+                     f"(3) {price_text(pair, sg * F['l'][s['p3'][0]])} · {state}")
+        lines.append("  điều kiện phụ: " + ", ".join(f"{name} {'có' if cond[k] else 'không'}" for k, name in CONDITIONS))
+        if ln:
+            lines.append(f"  đường xu hướng qua {local(F['t'][ln['b']].strftime('%Y-%m-%d %H:%M'), tz)} và "
+                         f"{local(F['t'][ln['q']].strftime('%Y-%m-%d %H:%M'), tz)} ({ln['touches']} điểm chạm), bị phá ở nến "
+                         f"{local(F['t'][ln['break']].strftime('%Y-%m-%d %H:%M'), tz)}")
+        else:
+            lines.append("  không có đường qua 2 đỉnh nào vừa không cắt nến vừa bị phá gần đây")
+    return lines
 
 
 def _when(text, fmt, flag, shape):
-    """Giờ người dùng gõ ở dòng lệnh; sai dạng thì ValueError nói rõ dạng cần."""
     try:
         return datetime.strptime(text.strip(), fmt).replace(tzinfo=timezone.utc)
     except ValueError:
@@ -535,27 +572,22 @@ def main(argv=None):
             s.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
-    ap = argparse.ArgumentParser(description="Dò mẫu TPS (Thùng Phá Sảnh) trên nến đã đóng của một cặp.")
+    ap = argparse.ArgumentParser(description="Dò mẫu TPS (Thùng Phá Sảnh) trên nến đã đóng của một cặp, khung 15m và 1h.")
     sub = ap.add_subparsers(dest="cmd")
-    d = sub.add_parser("detect", help="dò TPS tại nến 15m cuối")
-    d.add_argument("--dir", required=True, help="thư mục có m15.csv và h4.csv")
-    d.add_argument("--symbol", default="")
-    d.add_argument("--tz", type=float, default=7.0)
-    d.add_argument("--params", default="", help="ghi đè ngưỡng, ví dụ min_touches=2,pivot_atr=1.2")
-    d.add_argument("--json", action="store_true")
-    hs = sub.add_parser("history", help="đếm các lần TPS kích hoạt trong lịch sử đã lưu")
-    hs.add_argument("--dir", required=True)
-    hs.add_argument("--symbol", default="")
-    hs.add_argument("--tz", type=float, default=7.0)
-    hs.add_argument("--start", help="chỉ xét từ ngày này (UTC), ví dụ 2026-11-01")
-    hs.add_argument("--params", default="")
-    hs.add_argument("--json", action="store_true")
-    ex = sub.add_parser("explain", help="giải thích vì sao một cặp có hoặc không có TPS tại một nến (kèm lý do loại từng đường)")
-    ex.add_argument("--dir", required=True)
-    ex.add_argument("--tz", type=float, default=7.0)
-    ex.add_argument("--at", help="giờ MỞ của nến 15m cần xét theo múi giờ --tz, dạng 'YYYY-MM-DD HH:MM'; bỏ trống = nến cuối")
-    ex.add_argument("--params", default="")
-    sub.add_parser("selftest", help="kiểm tra bằng dữ liệu tổng hợp, không cần mạng")
+    for name, help_ in (("detect", "trạng thái hiện tại"), ("explain", "vì sao một nến có hay không có TPS"), ("history", "mọi ca trong dữ liệu đã lưu")):
+        q = sub.add_parser(name, help=help_)
+        q.add_argument("--dir", required=True, help="thư mục có m15.csv, h1.csv, h4.csv")
+        q.add_argument("--symbol", default="", help="tên cặp, để đúng số chữ số và pip (mặc định lấy tên thư mục)")
+        q.add_argument("--tz", type=float, default=7.0)
+        q.add_argument("--params", default="", help="ghi đè ngưỡng, ví dụ min_optional=2")
+        if name == "explain":
+            q.add_argument("--tf", choices=TFS, default="15m")
+            q.add_argument("--at", help="giờ MỞ của nến cần xét theo --tz, dạng 'YYYY-MM-DD HH:MM'; bỏ trống = nến cuối")
+        else:
+            q.add_argument("--json", action="store_true")
+        if name == "history":
+            q.add_argument("--spread-pips", type=float, default=2.0)
+    sub.add_parser("selftest", help="kiểm tra bằng nến thật đã lưu, không cần mạng")
     a = ap.parse_args(argv)
     if a.cmd == "selftest":
         return selftest()
@@ -565,46 +597,49 @@ def main(argv=None):
     try:
         P = merged_params(parse_params(a.params))
         at = _when(a.at, "%Y-%m-%d %H:%M", "--at", "'YYYY-MM-DD HH:MM'") if a.cmd == "explain" and a.at else None
-        start = _when(a.start, "%Y-%m-%d", "--start", "YYYY-MM-DD") if a.cmd == "history" and a.start else None
-        m15, h4 = load_pair_frames(a.dir)
+        m15, h1, h4 = load_pair_frames(a.dir)
+        pair = a.symbol or os.path.basename(os.path.normpath(a.dir))
+        pair = pair.replace("/", "").upper()
+        for g in pair_lags(m15, h1, h4, a.tz):
+            print(f"CẢNH BÁO: dữ liệu lệch thời điểm, {g['text']}: tải lại ba khung cùng lúc", file=sys.stderr)
+        if a.cmd == "explain":
+            t_open = at - timedelta(hours=a.tz) if at else None
+            print("\n".join(explain(m15, h1, h4, P, a.tf, t_open, a.tz, pair)))
+            return 0
     except (ValueError, OSError) as exc:
         print("Lỗi:", exc)
         return 2
-    for g in pair_lags(m15, h4, a.tz):
-        print(f"CẢNH BÁO: dữ liệu lệch thời điểm, {g['text']}: tải lại hai khung cùng lúc", file=sys.stderr)
-    if a.cmd == "explain":
-        idx = None
-        if at:
-            want = at - timedelta(hours=a.tz)
-            idx = next((i for i, t in enumerate(m15["time"]) if t == want), None)
-            if idx is None:
-                print(f"Lỗi: không có nến 15m mở lúc {a.at} (UTC{a.tz:+g}) trong dữ liệu")
-                return 2
-        print("\n".join(explain(m15, h4, P, idx, a.tz)))
-        return 0
     if a.cmd == "detect":
-        res = detect_pair(m15, h4, P)
-        print(json.dumps(res, ensure_ascii=False, indent=1, default=str) if a.json else describe(res, a.tz, a.symbol))
+        rows = detect_pair(m15, h1, h4, P)
+        if a.json:
+            print(json.dumps({"version": VERSION, "pair": pair, "frames": rows}, ensure_ascii=False, indent=1))
+            return 0
+        for r in rows:
+            if r["signal"] is None:
+                print(f"{pair} {r['tf']}: không có TPS ({r['why']})")
+            else:
+                label = {"TRIGGER": "CÓ TPS", "PENDING": "CHỜ PHÁ DOW", "PASSED": "ĐÃ QUA (không đuổi)"}[r["state"]]
+                print(f"{label} · {describe(r['signal'], a.tz, pair)}")
         return 0
-    ev, seen = history(m15, h4, P, start)
+    events = history(pair, m15, h1, h4, P, a.spread_pips)
     if a.json:
-        print(json.dumps({"events": ev, "bars_checked": seen}, ensure_ascii=False, indent=1, default=str))
+        print(json.dumps({"version": VERSION, "pair": pair, "signals": events}, ensure_ascii=False, indent=1))
     else:
-        print(f"{a.symbol or a.dir}: {len(ev)} lần TPS kích hoạt trong {seen} nến 15m có H4 cho phép")
-        for e in ev:
-            print("  " + describe(e, a.tz))
+        res = {"win": "chạm", "loss": "dính dừng lỗ", "open": "chưa ngã ngũ"}
+        print(f"{pair}: {len(events)} ca phá Dow đạt từ {P['min_optional']}/3 điều kiện phụ (spread {a.spread_pips:g} pip)")
+        for x in events:
+            print(f"  {describe(x, a.tz, pair)} · sau đó 1R {res[x['res_r1']]}, 2R {res[x['res_r2']]}")
     return 0
 
 
 # ---------------------------------------------------------------- tự kiểm tra (không cần mạng)
 
-FIXTURE = os.path.join(HERE, "..", "..", "chart-setup-tps", "evals", "eurjpy-tps-from-real-candles", "files")
-FIXTURE_TRIGGER = 700          # chỉ số nến kích hoạt trong m15.csv mẫu: nến mở 2026-11-03 07:45 UTC (14:45 UTC+7), đóng cửa 15:00 UTC+7
+# Ca người dùng vẽ: GBP/CHF 1h BÁN, nến mở 23/12/2026 15:00 UTC (22:00 giờ VN).
+FIXTURE_TIME = "2026-12-23 15:00"
 
 
-def mirror_frame(f, k=360.0):
-    """Khung nến lật gương quanh k (giá' = k - giá): tăng thành giảm. Mọi quy tắc của bộ dò bất biến khi tịnh tiến giá, nên kết quả phía MUA của dữ liệu gốc
-    phải trùng kết quả phía BÁN của dữ liệu lật gương."""
+def mirror_frame(f, k=4.0):
+    """Khung nến lật gương quanh k (giá' = k - giá): giảm thành tăng. Mọi quy tắc bất biến khi tịnh tiến giá, nên kết quả phải đối xứng."""
     g = dict(f)
     g["open"] = [k - x for x in f["open"]]
     g["high"] = [k - x for x in f["low"]]
@@ -618,6 +653,15 @@ def head_frame(f, n):
     return {key: (val[:n] if isinstance(val, list) else val) for key, val in f.items()}
 
 
+def cut_at(m15, h1, h4, t_close):
+    """Ba khung chỉ còn các nến đã đóng cửa tới t_close (UTC)."""
+    out = []
+    for f, tf in ((m15, "15m"), (h1, "1h"), (h4, "4h")):
+        n = sum(1 for t in f["time"] if t + timedelta(seconds=SEC[tf]) <= t_close)
+        out.append(head_frame(f, n))
+    return tuple(out)
+
+
 def selftest():
     fails = 0
 
@@ -626,12 +670,12 @@ def selftest():
         print(("OK   " if cond else "FAIL ") + name + ("" if cond else f"  [{extra}]"))
         fails += 0 if cond else 1
 
-    # tham số
-    check("PARAMS: mọi giá trị là số, tên không trùng", all(isinstance(v, (int, float)) for v in PARAMS.values()) and len(PARAMS) == len(set(PARAMS)))
-    check("parse_params đọc int và float", parse_params("min_touches=2, leave_atr=0.3") == {"min_touches": 2, "leave_atr": 0.3})
-    check("merged_params ép đúng kiểu và không đổi PARAMS gốc", merged_params({"min_touches": 2.0})["min_touches"] == 2 and PARAMS["min_touches"] == 3)
+    check("PARAMS: mọi giá trị là số", all(isinstance(v, (int, float)) for v in PARAMS.values()))
+    check("parse_params và merged_params: ép đúng kiểu, không đổi PARAMS gốc",
+          parse_params("min_optional=2, break_window=8") == {"min_optional": 2, "break_window": 8}
+          and merged_params({"min_optional": 2.0})["min_optional"] == 2 and PARAMS["min_optional"] == 1)
     bad = []
-    for fn, arg in ((merged_params, {"khong_co": 1}), (parse_params, "min_touches")):
+    for fn, arg in ((merged_params, {"khong_co": 1}), (parse_params, "min_optional")):
         try:
             fn(arg)
             bad.append(False)
@@ -640,86 +684,58 @@ def selftest():
     check("tham số lạ hoặc sai định dạng thì ValueError", all(bad))
     d = os.path.normpath(FIXTURE)
     if not os.path.isfile(os.path.join(d, "m15.csv")):
-        print("BỎ QUA: không thấy dữ liệu mẫu chart-setup-tps/evals/eurjpy-tps-from-real-candles/files, không chạy phần dữ liệu thật.")
-        print()
-        print("Result: " + ("ALL PASSED" if not fails else f"{fails} FAILED"))
+        print("BỎ QUA: không thấy dữ liệu mẫu chart-setup-tps/evals/gbpchf-tps-user-example/files, không chạy phần dữ liệu thật.")
+        print("\nResult: " + ("ALL PASSED" if not fails else f"{fails} FAILED"))
         return 1 if fails else 0
-    m15, h4 = load_pair_frames(d)
-    P = merged_params()
-    i0 = FIXTURE_TRIGGER
-    check("dữ liệu mẫu kết thúc đúng ở nến kích hoạt (nến thứ 700, mở lúc 2026-11-03 07:45 UTC), không có nến nào sau đó",
-          _iso(m15["time"][i0]) == "2026-11-03 07:45" and len(m15["close"]) == i0 + 1, _iso(m15["time"][i0]))
-    r = detect_pair(m15, h4, P, i_now=i0)
-    check("EUR/JPY 03/11: nến 07:45 UTC là nến kích hoạt TPS phía MUA (4h trên cả hai EMA)",
-          r["state"] == "TRIGGER" and r["side"] == "LONG" and r["h4"]["side"] == "LONG" and (r.get("trigger") or {}).get("i") == i0, str(r.get("state")))
-    ln, br, ts, tg = r.get("line") or {}, r.get("break") or {}, r.get("test") or {}, r.get("trigger") or {}
-    check("đường xu hướng giảm 3 điểm chạm, dốc xuống, đỉnh neo 177.26 lúc 2026-11-02 09:15 UTC",
-          len(ln.get("touches", [])) == 3 and ln.get("slope_per_bar", 0) < 0 and abs(ln["anchor"]["price"] - 177.26) < 0.01
-          and ln["anchor"]["t"] == "2026-11-02 09:15", str(ln.get("anchor")))
-    check("nến phá lúc 07:15 UTC đóng cửa trên cả đường lẫn EMA34, đường và EMA34 trùng nhau (< 0.8 ATR), EMA34 không thấp hơn EMA89",
-          br.get("t") == "2026-11-03 07:15" and br["price"] > br["line"] and br["price"] > br["ema34"] and br["gap_atr"] < 0.8 and br["ema_order_ok"] and not br["spike"], str(br))
-    check("lần test đầu tiên là nến 07:30 UTC, đáy test cao hơn đáy nhịp hồi (đáy cao hơn)",
-          ts.get("first_t") == "2026-11-03 07:30" and ts["higher_low"] and ts["price"] > r["correction"]["extreme"], str(ts))
-    check("mức Dow = đỉnh sau phá; nến kích hoạt đóng cửa vượt mức đó", tg["price"] > r["dow_level"] > br["price"] - 0.2 and r["trigger"]["age_bars"] == 0,
-          f"{tg.get('price')} {r.get('dow_level')}")
-    lv = r["levels"]
-    check("mức kế hoạch: dừng lỗ rộng < dừng lỗ sát < điểm vào < đỉnh neo (mục tiêu đầu)",
-          lv["stop_wide"] < lv["stop_tight"] < lv["entry"] < ln["anchor"]["price"], str(lv))
-    check("hộp test lại nằm quanh đường và EMA34 (đáy hộp dưới điểm phá, đỉnh hộp trên điểm phá)",
-          r["box"]["bottom"] < br["line"] < r["box"]["top"] and r["box"]["top"] > br["ema34"], str(r.get("box")))
-    # các trạng thái trước và sau nến kích hoạt (chỉ dùng nến tới đó)
-    st = {k: detect_pair(m15, h4, P, i_now=i0 + k)["state"] for k in (-8, -4, -1, 0)}
-    check("trước nến kích hoạt: THEO DÕI (LINE), rồi SẮP KÍCH HOẠT (TESTING), rồi TRIGGER", st[-4] == "LINE" and st[-1] == "TESTING" and st[0] == "TRIGGER", str(st))
-    # không nhìn trước: kết quả tại nến i giống hệt khi cắt bỏ mọi nến sau i
-    full = detect_pair(m15, h4, P, i_now=i0 - 1)
-    cut = detect_pair(head_frame(m15, i0), h4, P)
-    check("không nhìn trước: kết quả tại một nến không đổi khi cắt bỏ các nến sau nó",
-          (full["state"], full.get("dow_level"), full["line"]["anchor"]["i"], full["levels"]) == (cut["state"], cut.get("dow_level"), cut["line"]["anchor"]["i"], cut["levels"]),
-          f"{full['state']} {cut['state']}")
-    # đối xứng gương: dữ liệu lật gương phải cho đúng kết quả phía BÁN
-    rs = detect_pair(mirror_frame(m15), mirror_frame(h4), P, i_now=i0)
-    kk = 360.0
-    check("lật gương: ra TPS phía BÁN tại đúng nến đó, cùng điểm chạm và cùng giờ", rs["state"] == "TRIGGER" and rs["side"] == "SHORT" and rs["trigger"]["i"] == i0
-          and [t["t"] for t in rs["line"]["touches"]] == [t["t"] for t in ln["touches"]] and rs["break"]["t"] == br["t"], str(rs.get("state")))
-    check("lật gương: các mức giá là ảnh gương (dow, hai dừng lỗ, đỉnh neo thành đáy neo), dừng lỗ nằm trên điểm vào",
-          abs(rs["dow_level"] - (kk - r["dow_level"])) < 1e-6 and abs(rs["levels"]["stop_tight"] - (kk - lv["stop_tight"])) < 1e-6
-          and abs(rs["levels"]["stop_wide"] - (kk - lv["stop_wide"])) < 1e-6 and abs(rs["line"]["anchor"]["price"] - (kk - ln["anchor"]["price"])) < 1e-6
-          and rs["levels"]["stop_tight"] > rs["levels"]["entry"] > rs["line"]["anchor"]["price"], str(rs.get("levels")))
-    check("describe: MUA nói 'vượt đỉnh', BÁN nói 'thủng đáy'", "vượt đỉnh" in describe(r, 7.0, "EURJPY") and "thủng đáy" in describe(rs, 7.0, "EURJPY"))
-    # bộ lọc 4h
-    Hh = h4_prepare(h4)
-    t_trig = m15["time"][i0] + timedelta(minutes=15)
-    check("lọc 4h: tại nến kích hoạt giá 4h trên cả hai EMA (MUA); chỉ dùng nến 4h đã đóng cửa",
-          h4_gate(Hh, t_trig)["side"] == "LONG" and h4_gate(Hh, t_trig)["time"] + timedelta(seconds=Hh["sec"]) <= t_trig)
-    sides = {h4_gate(Hh, h4["time"][j] + timedelta(seconds=Hh["sec"]))["side"] for j in range(100, len(h4["close"]))}
-    check("lọc 4h: trong dữ liệu mẫu có cả lúc cho phép MUA, BÁN và lúc giá giữa hai EMA", {"LONG", None} <= sides, str(sides))
-    mid = h4_gate(Hh, h4["time"][3] + timedelta(seconds=Hh["sec"]))
-    check("lọc 4h: chưa đủ nến thì không cho phép phía nào", mid["side"] is None)
-    # râu bất thường bị cắt khi dựng đường (tài liệu gốc cũng dặn bỏ qua râu bất thường [DOC tr.21, 31])
-    kspike = ln["touches"][1]["i"] + 3
-    sp = dict(m15)
-    sp["high"] = list(m15["high"])
-    sp["high"][kspike] += 3.0                                                # một cú giật cao hơn đỉnh neo 3 yên, ngay giữa đường
-    r_clip = detect_pair(sp, h4, P, i_now=i0)
-    r_raw = detect_pair(sp, h4, merged_params({"wick_cap_atr": 0}), i_now=i0)
-    check("râu bất thường giữa đường: bị cắt (wick_cap_atr=1) nên vẫn ra TPS; không cắt thì đỉnh neo bị phá vỡ và mất TPS",
-          r_clip["state"] == "TRIGGER" and r_clip["line"]["anchor"]["i"] == ln["anchor"]["i"] and r_raw["state"] != "TRIGGER", f"{r_clip['state']} / {r_raw['state']}")
-    # siết điều kiện thì mất TPS, giải thích được lý do
-    r_tight = detect_pair(m15, h4, merged_params({"min_touches": 4}), i_now=i0)
-    check("đòi 4 điểm chạm thì không còn TPS ở ca này", r_tight["state"] != "TRIGGER", r_tight["state"])
-    lines = explain(m15, h4, P, i0)
-    check("explain nêu kết quả và lý do loại từng đường", lines[0].startswith("nến 15m xét") and any(x.startswith("kết quả:") and "ĐÃ KÍCH HOẠT" in x for x in lines)
-          and any("điểm chạm" in x or "đường quá thoải" in x or "đã vượt" in x or "không còn" in x for x in lines), "\n".join(lines[:6]))
-    ev, seen = history(m15, h4, P)
-    check("history: tìm thấy đúng nến kích hoạt này (mỗi sự kiện đếm một lần, ở nến kích hoạt đầu tiên)", any(e["trigger"]["i"] == i0 for e in ev) and seen > 100,
-          str([e["trigger"]["i"] for e in ev]))
-    said = io.StringIO()
-    with contextlib.redirect_stdout(said):
-        codes = [main(["explain", "--dir", d, "--at", "hôm qua"]), main(["history", "--dir", d, "--start", "2026-13-01"]), main(["explain", "--dir", d, "--at", "2026-11-03 14:45"])]
-    check("--at, --start sai dạng: báo lỗi gọn nêu dạng cần (mã 2) thay vì sập; đúng dạng thì chạy như cũ",
-          codes == [2, 2, 0] and "--at cần dạng" in said.getvalue() and "--start cần dạng" in said.getvalue(), said.getvalue()[:200])
-    check("pair_lags: hai khung tải cùng lúc thì không báo; khung 4h thiếu 12 nến thì báo đúng khung đó",
-          pair_lags(m15, h4) == [] and [g["label"] for g in pair_lags(m15, head_frame(h4, len(h4["close"]) - 12))] == ["H4"])
+    m15, h1, h4 = load_pair_frames(d)
+    hist = history("GBPCHF", m15, h1, h4, spread_pips=1.5)
+    mine = [x for x in hist if x["tf"] == "1h" and x["side"] == "SHORT" and x["t"] == FIXTURE_TIME]
+    x = mine[0] if mine else {}
+    check("GBP/CHF 1h BÁN 23/12 (ca người dùng vẽ) được nhận, đủ 3/3 điều kiện phụ", bool(x) and x["have"] == 3, str(x.get("cond")))
+    check("điểm vào, đỉnh 2, đáy 3, điểm 1 và đỉnh neo đúng số đã đối chiếu",
+          bool(x) and abs(x["entry"] - 1.10372) < 5e-5 and abs(x["p2"][1] - 1.10411) < 5e-5 and abs(x["p3"][1] - 1.10584) < 5e-5
+          and abs(x["p1"][1] - 1.10751) < 5e-5 and abs(x["target"] - 1.10337) < 5e-5, str({k: x.get(k) for k in ("entry", "p2", "p3")}))
+    check("bán: dừng lỗ sát dưới dừng lỗ rộng, cả hai trên điểm vào; 2R nằm dưới điểm vào",
+          bool(x) and x["entry"] < x["stop"] < x["stop_wide"] and x["r2"] < x["entry"])
+    check("EMA34 dưới EMA89 và giá dưới cả hai tại nến vào", bool(x) and x["entry"] < x["ema34"] < x["ema89"])
+    ln = (x or {}).get("line") or {}
+    if ln:
+        i0, b0, price0 = x["i"], ln["b"][0], ln["b"][1]
+        crossed = [k for k in range(b0 + 1, ln["break"]) if min(h1["open"][k], h1["close"][k]) < price0 + ln["slope"] * (k - b0) - 0.05 * x["atr"]]
+        check("đường xu hướng không cắt thân nến nào trước nến phá, phá trước hoặc tại nến vào", not crossed and ln["break"] <= i0, str(crossed[:5]))
+    else:
+        check("có đường xu hướng cho ca này", False)
+    # không nhìn trước
+    t_close = datetime.strptime(x["t_close"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc) if x else None
+    if t_close:
+        a15, a1, a4 = cut_at(m15, h1, h4, t_close)
+        now = detect_pair(a15, a1, a4)
+        h1row = next(r for r in now if r["tf"] == "1h")
+        check("cắt dữ liệu ở nến phá Dow: trạng thái CÓ TPS đúng ca đó, mức giá không đổi (không nhìn trước)",
+              h1row["state"] == "TRIGGER" and h1row["signal"]["t"] == FIXTURE_TIME and abs(h1row["signal"]["entry"] - x["entry"]) < 1e-9
+              and h1row["signal"]["cond"] == x["cond"], str(h1row.get("state")))
+        b15, b1, b4 = cut_at(m15, h1, h4, t_close - timedelta(hours=1))
+        before = next(r for r in detect_pair(b15, b1, b4) if r["tf"] == "1h")
+        check("một nến trước đó: CHỜ PHÁ DOW với đúng mức đỉnh 2 làm mốc", before["state"] == "PENDING" and before["side"] == "SHORT"
+              and abs(before["signal"]["p2"][1] - x["p2"][1]) < 1e-9, str(before.get("state")))
+        after = next(r for r in detect_pair(a15, a1, a4, merged_params({"ready_age": -1})) if r["tf"] == "1h")
+        check("ca đã quá tuổi CÓ TPS thì thành ĐÃ QUA (không đuổi)", after["state"] == "PASSED" and after["signal"]["t"] == FIXTURE_TIME, str(after.get("state")))
+        # lật gương: phải ra đúng ca MUA
+        rows = detect_pair(mirror_frame(a15), mirror_frame(a1), mirror_frame(a4))
+        mr = next(r for r in rows if r["tf"] == "1h")
+        check("lật gương: ra CÓ TPS phía MUA tại đúng nến đó, mức giá đối xứng", mr["state"] == "TRIGGER" and mr["side"] == "LONG"
+              and abs(mr["signal"]["entry"] - (4.0 - x["entry"])) < 1e-9 and abs(mr["signal"]["stop"] - (4.0 - x["stop"])) < 1e-9, str(mr.get("state")))
+        check("đòi đủ 3/3 thì ca đủ 3/3 vẫn còn", next(r for r in detect_pair(a15, a1, a4, merged_params({"min_optional": 3})) if r["tf"] == "1h")["state"] == "TRIGGER")
+        lines = explain(a15, a1, a4, None, "1h", None, 7.0, "GBPCHF")
+        check("explain nêu điều kiện EMA, cấu trúc 1-2-3 và đường xu hướng", any(s.startswith("BÁN: giá dưới hai EMA") for s in lines)
+              and any("(2)" in s for s in lines) and any(s.strip().startswith("đường xu hướng") for s in lines), "\n".join(lines))
+        check("describe: BÁN nói 'thủng đáy', MUA nói 'vượt đỉnh'", "thủng đáy" in describe(before["signal"], 7.0, "GBPCHF")
+              and "vượt đỉnh" in describe(dict(before["signal"], side="LONG"), 7.0, "GBPCHF"))
+    check("history: mỗi ca đều đạt từ 1/3 điều kiện phụ, có kết quả 1R, 2R", bool(hist) and all(e["have"] >= 1 and e["res_r2"] in ("win", "loss", "open")
+          for e in hist), str(len(hist)))
+    check("history với đối chứng ngẫu nhiên: khóa rnd_r2 được ghi", any(e.get("rnd_r2") is not None for e in history("GBPCHF", m15, h1, h4, random_n=5)))
+    check("pair_lags: ba khung cắt cùng lúc thì không báo; khung 4h thiếu 12 nến thì báo đúng khung đó",
+          pair_lags(m15, h1, h4) == [] and [g["label"] for g in pair_lags(m15, h1, head_frame(h4, len(h4["close"]) - 12))] == ["H4"])
     print()
     print("Result: " + ("ALL PASSED" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0

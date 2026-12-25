@@ -1,84 +1,95 @@
 ---
 name: chart-setup-tps
-description: "Nhận diện mẫu TPS (Thùng Phá Sảnh) mà người dùng đặt tên: khung 4h giá nằm trên cả EMA34 và EMA89 (dưới cả hai khi bán); trên khung 15m nhịp hồi có đường xu hướng nối các đỉnh thấp dần chạm vùng EMA34, một nến đóng cửa phá đường và vượt EMA34, giá quay lại test hộp rồi hình thành Dow (đóng cửa vượt đỉnh vừa lập sau cú phá). Gồm máy trạng thái (đường đang hình thành, đã phá, đang test, kích hoạt, đã qua), dừng lỗ sát và rộng, mục tiêu đầu là đỉnh neo, bộ dò tps.py và lệnh giải thích vì sao một cặp không có TPS. Dùng khi người dùng nhắc 'TPS', 'Thùng Phá Sảnh', 'có TPS không', 'phá trendline rồi test lại EMA34 có Dow', hoặc nhờ kiểm một biểu đồ 15m theo mẫu này. Mẫu hiếm, mọi ngưỡng là [ADD] suy từ lời và ảnh của người dùng, chưa có thống kê. EN: TPS pattern (trendline break plus EMA34 reclaim, retest, Dow formation, filtered by the 4h trend) with a detector."
+description: "Nhận diện mẫu TPS (Thùng Phá Sảnh) của người dùng trên nến 15m hoặc 1h theo luật họ chốt: giá cùng phía EMA34 và EMA89 ở 15m, 1h, 4h; EMA34 cùng phía EMA89 ở khung vào; phá Dow 1-2-3 (đáy, đỉnh, đáy cao hơn, đóng cửa vượt đỉnh). Điều kiện phụ: phá trend (đường qua 2 đỉnh không cắt nến), hồi về VGT, test lại; đạt 1/3 trở lên thì đưa ra, người dùng tự quyết. Có dừng lỗ sát và rộng, đỉnh neo, 2R, bộ dò tps.py và lệnh giải thích vì sao có hoặc không. Dùng khi người dùng nhắc 'TPS', 'Thùng Phá Sảnh', 'có TPS không', 'phá trend phá Dow', hoặc nhờ kiểm một biểu đồ theo mẫu này. Chưa được chứng minh có lợi thế. EN: the user's TPS pattern (EMA 34/89 alignment on 15m, 1h and 4h, Dow 1-2-3 break, optional trendline break, value zone and retest) with a detector."
 metadata:
-  version: "1.12.4"
+  version: "1.13.0"
   language: "vi, kèm tóm tắt EN"
-  source: "Lời mô tả và 8 ảnh ví dụ của người dùng (không có tài liệu viết); ba cách vào lệnh riêng lẻ trong Jesse Livermore Fibo.pdf tr.25, 37, 40"
+  source: "Lời mô tả, 8 ảnh ví dụ và các góp ý của người dùng khi xem hình dò ra (22 đến 25/12/2026); ba cách vào lệnh riêng lẻ trong Jesse Livermore Fibo.pdf tr.25, 37, 40"
 ---
 
 # Mẫu TPS (Thùng Phá Sảnh)
 
-> **EN TL;DR.** "TPS" is the user's name (a poker straight flush: rare and strongest) for a rare confluence of three entry methods the course lists separately [DOC tr.25, 37, 40]: a Dow break, a trendline break, and the EMA value zone. Long version: the 4h close is above both EMA 34 and EMA 89; on 15m a pullback forms a descending line through lower highs (at least 3 touches) that converges with EMA 34; one candle closes above the line and above EMA 34; price returns to test the "box" around the broken line and EMA 34 and holds (no close below EMA 89 minus 0.25 ATR); then a candle closes above the high made after the break (higher low, then higher high = Dow formed). That candle is the trigger. Short is the mirror. Stops: tight (beyond the test extreme) and wide (beyond the pullback extreme); first target is the anchor high; no Fibonacci extension until price breaks it. There is no written source: every threshold is [ADD], inferred from the user's spoken description and 8 example images that were chosen after the fact, so there are no statistics. Run `chart-playbook/scripts/tps.py` or scan all FX pairs with `chart-tps-scan`.
+> **EN TL;DR.** "TPS" (straight flush) is the user's name for a pattern the course does not teach. The user fixed the rules on 25 December 2026. Mandatory, at the close of the entry candle (15m or 1h, closed candles only): price is above EMA 34 and EMA 89 on 15m, 1h and 4h (below both for sells); EMA 34 is above EMA 89 on the entry frame (below for sells); and a Dow 1-2-3 break (pullback low, a high, a higher low, then the first close above that high). Three optional conditions: a trendline through two pullback highs that no candle cuts until the breaking close; a pullback down to the EMA 34 zone; a retest. Show every case with at least one of the three, mark what is missing, and let the user decide: concerns (short stop, near anchor, stretched price, divergence) are flags, never filters. Stops: tight (beyond point 3) or wide (beyond point 1); reference targets: the anchor high and 2R. Backtest (60 days, 24 pairs): no edge on 15m, a small and statistically weak one on 1h. Run `chart-playbook/scripts/tps.py`, or scan all FX pairs with `chart-tps-scan`.
 
-**Nhãn nguồn:** [DOC tr.N] tài liệu gốc · [BASE] kiến thức nền · [ADD] bổ sung của người soạn. Tài liệu gốc không có TPS. Tên và ý nghĩa là của người dùng; cách đo từng bước dưới đây là [ADD], nên khi nói với người dùng hãy nêu rõ chỗ nào là lời của họ, chỗ nào là cách bộ skill đo.
+**Nhãn nguồn:** [DOC tr.N] tài liệu gốc · [BASE] kiến thức nền · [ADD] bổ sung của người soạn. Tài liệu gốc không có TPS. Tên và các điều kiện là của người dùng; cách đo từng điều kiện là [ADD], nên khi nói với người dùng hãy nêu rõ chỗ nào là lời của họ, chỗ nào là cách bộ skill đo.
 
 ## Nguồn gốc và mức bằng chứng
 
-- **Lời người dùng (22/12/2026):** TPS = Thùng Phá Sảnh (thùng phá sảnh là bài mạnh nhất, rất hiếm). Điều kiện nền: thị trường có xu hướng mạnh; lệnh vào theo xu hướng chính; thưởng thêm nếu dừng lỗ ngắn. Ba điều kiện: phá Dow, phá trend (trendline), VGT (vùng giá trị EMA). Mô tả bằng lời, kiểu Sonic R kết hợp trendline với Dow: (1) H4 giá trên EMA 34 và 89; (2) M15 giá vượt EMA34, quay lại test, rồi hình thành Dow; (3) đồng thời giá vừa phá trend, quay lại test, hình thành Dow; trùng nhau thì thành TPS, "mà hiếm lắm".
-- **Tám ảnh ví dụ** (thư mục `TPS/` của người dùng, 2020, M5 và M15, mua và bán): dạng chung là nhịp hồi nông, đường xu hướng đi qua các đỉnh thấp dần, giá nén vào dải EMA, một nến phá đường, "hộp" test lại ngay dưới điểm phá, rồi đi tiếp 25 đến 145 pip. Ảnh chọn sau khi biết kết quả nên **không cho biết tỷ lệ thắng**.
-- **Tài liệu gốc** chỉ liệt kê ba cách vào lệnh riêng (phá cản Dow, phá trendline, hành vi giá và vùng giá trị EMA) [DOC tr.25, 37, 40], không dạy vẽ trendline và không nhắc "hộp" hay TPS. Bộ skill trước đó chỉ có setup A (vùng giá trị EMA, `chart-setup-ema-value-zone`) và B (phá cản rồi test lại, `chart-setup-breakout-retest`); thiếu bộ dò trendline, nay là `chart-trendline`.
-- Backtest cơ học của bộ quy tắc chính chưa thấy lợi thế (`chart-playbook/references/backtest-summary.md`); TPS chưa được backtest. Trên nến 15m đã lưu (686 ngày-cặp: 9 cặp chính 59 ngày mỗi cặp, 15 cặp chéo khoảng 10 ngày mỗi cặp), bộ dò tìm thấy 6 lần TPS kích hoạt: cỡ 0.26 lần mỗi cặp mỗi tháng, hay chừng một lần mỗi 5 ngày trên cả danh sách 24 cặp (đo 22/12/2026). Mỗi lượt quét in lại con số này từ chính dữ liệu đã tải (mặc định khoảng 10 ngày nến 15m, nên chỉ là ước lượng thô).
+- **Lời người dùng (22/12/2026):** TPS = Thùng Phá Sảnh (bài mạnh nhất của poker). Nền: thị trường có xu hướng mạnh, lệnh theo xu hướng chính, thưởng thêm nếu dừng lỗ ngắn. Ba dấu hiệu: phá Dow, phá trend, VGT (vùng giá trị EMA). Tám ảnh ví dụ trong thư mục `TPS/` của họ (M5 và M15, mua), chọn sau khi biết kết quả.
+- **Người dùng chốt lại (25/12/2026)** sau khi xem hàng trăm ca dò ra: chỉ bắt buộc ba điều kiện ở mục dưới; các điều kiện còn lại thiếu 1 đến 2 vẫn đưa ra ("không loại bỏ gì cả, có hình dáng của TPS cứ gửi tôi, tôi là người quyết định có vào lệnh hay không"); đường xu hướng chỉ cần 2 đỉnh (hoặc 2 đáy) nhưng không được đâm xuyên qua giá, chỉ cắt giá ở đúng cú phá; vào ở 15m hoặc 1h.
+- **Tài liệu gốc** chỉ liệt kê ba cách vào lệnh riêng (phá cản Dow, phá trendline, hành vi giá và vùng giá trị EMA) [DOC tr.25, 37, 40], không dạy vẽ trendline và không nhắc TPS.
+- **Backtest ngày 25/12/2026** (24 cặp, nến 27/10 đến 24/12, spread 1.5 pip, chốt 2R, dừng lỗ sát; "ngẫu nhiên" = vào ở nến bất kỳ cũng thỏa điều kiện EMA với cùng dừng lỗ và chốt lời):
 
-## Định nghĩa dùng trong bộ skill (MUA; BÁN là ảnh gương, đổi đỉnh thành đáy)
+| Khung · điều kiện phụ | Số ca | Chạm 2R | Lãi/lỗ TB | Ngẫu nhiên |
+|---|---|---|---|---|
+| 15m · 3/3 | 316 | 33% | −0.08R | −0.06R |
+| 15m · 2/3 | 309 | 32% | −0.14R | −0.03R |
+| 15m · 1/3 | 123 | 26% | −0.29R | −0.08R |
+| 1h · 3/3 | 105 | 41% | +0.17R | +0.02R |
+| 1h · 2/3 | 102 | 36% | +0.01R | +0.16R |
+| 1h · 1/3 | 32 | 47% | +0.34R | +0.15R |
 
-0. **Lọc 4h (xu hướng mạnh, lệnh theo xu hướng chính):** nến 4h đã đóng gần nhất có giá đóng cửa trên cả EMA34 và EMA89 (mua) hoặc dưới cả hai (bán). Giữa hai EMA thì không xét. Chỉ đòi 4h; khung 1h và BIAS của bộ skill chính (`chart-trend-filter`) chỉ là thông tin kèm cờ, vì lúc TPS hình thành 1h thường vừa hồi xong và chưa đồng thuận.
-1. **Đường xu hướng giảm** của nhịp hồi trên 15m (cách vẽ ở `chart-trendline`): từ đỉnh neo (đỉnh cao nhất trước nhịp hồi) qua các đỉnh thấp dần, tối thiểu 3 điểm chạm, dốc xuống ít nhất 2 ATR, không nến nào đóng cửa vượt đường trước khi phá; nhịp hồi đã về vùng EMA34 (VGT).
-2. **Phá đường và vượt EMA34 cùng lúc:** một nến đóng cửa trên đường (cộng 0.05 ATR) và trên EMA34, trong 8 nến trước đó có nến đóng cửa dưới EMA34 (có cú vượt thật), đường và EMA34 cách nhau tối đa 0.8 ATR lúc phá (hai mức trùng nhau), EMA34 không thấp hơn EMA89 quá 0.3 ATR (xu hướng mạnh cả ở 15m).
-3. **Quay lại test "hộp":** hộp là vùng quanh mức đường tại nến phá và EMA34 (đỉnh hộp = cao nhất của hai mức cộng 0.3 ATR; đáy hộp = thấp nhất của đường, EMA34, EMA89 trừ 0.25 ATR, tức VGT). Giá phải rời hộp ít nhất 0.5 ATR rồi quay lại chạm hộp, trong 16 nến sau nến phá. Không nến nào đóng cửa dưới đáy hộp (nếu có: phá hụt, bỏ).
-4. **Hình thành Dow:** đáy test cao hơn đáy nhịp hồi (đáy cao hơn), rồi một nến đóng cửa vượt đỉnh cao nhất sau cú phá và vượt đỉnh thấp cuối của nhịp hồi; nến đó đến sau nến test ít nhất 1 nến và trong 12 nến sau lần test. **Đó là nến kích hoạt.**
+  Đọc: **15m không hơn vào ngẫu nhiên**. 1h đủ 3/3 nhỉnh hơn nhưng 105 ca, trong hai tháng, sau khi đã thử hai bộ luật, nên chưa đủ để kết luận; 1h đạt 2/3 lại kém ngẫu nhiên, nhóm 1/3 chỉ 32 ca. Đỉnh neo thường quá gần điểm vào (trung vị khoảng 0.55R).
 
-Râu nến dài hơn 1 ATR quá thân nến bị cắt khi dựng đường và đo Dow (râu bất thường, tài liệu gốc cũng dặn bỏ qua râu bất thường khi kéo Fibo [DOC tr.21, 31]); dừng lỗ vẫn tính trên đỉnh đáy thật.
+## Luật (MUA; BÁN là ảnh gương, đổi đỉnh thành đáy)
 
-## Trạng thái và nhóm kết quả
+**Bắt buộc**, tính tại giá đóng cửa của nến vào (15m hoặc 1h), chỉ dùng nến đã đóng:
 
-| Trạng thái | Nghĩa | Nhóm trong `chart-tps-scan` |
+1. **Giá trên cả EMA34 và EMA89 ở 15m, 1h và 4h.** Hai khung còn lại lấy nến đã đóng gần nhất tới lúc vào, và giá vào cũng phải nằm trên hai EMA của khung đó. Trong nhịp hồi giá vẫn được thủng EMA.
+2. **EMA34 trên EMA89 ở khung vào.**
+3. **Phá Dow 1-2-3:** đáy hồi (1), đỉnh (2), đáy cao hơn (3), rồi một nến đóng cửa vượt đỉnh (2), lần đầu. Đó là **nến vào**.
+
+**Điều kiện phụ** (đạt từ 1/3 thì đưa ra, ghi rõ thiếu gì):
+
+- **Phá trend:** đường qua 2 đỉnh của nhịp hồi (cách vẽ: `chart-trendline`) không cắt thân nến nào cho tới nến phá; nến phá đóng cửa vượt đường, sau đáy (1) và không quá 16 nến trước nến vào; sau đó không nến nào đóng cửa quay hẳn về phía cũ.
+- **Hồi về VGT:** đáy (1) chạm vùng EMA34.
+- **Test lại:** đỉnh (2) đã vượt EMA34, rồi đáy (3) quay về EMA34 hoặc đường vừa phá.
+
+**Cách đo [ADD]:** điểm xoay nhỏ lấy bằng zigzag đảo chiều 1 ATR của khung vào; đỉnh neo là đỉnh cao nhất trong 96 nến trước nhịp hồi; nhịp hồi giảm từ đỉnh neo ít nhất 2 ATR; đáy (1) cách nến vào không quá 48 nến; phá đỉnh (2) trong 16 nến sau đáy (3); nến vào phải còn dưới đỉnh neo. Tham số đầy đủ: `PARAMS` trong `chart-playbook/scripts/tps.py` và mục `tps` của `chart-playbook/references/rules-spec.yaml`.
+
+## Trạng thái
+
+| Trạng thái (`tps.py`) | Nhóm trong `chart-tps-scan` | Nghĩa |
 |---|---|---|
-| `LINE` | đường đủ điểm chạm, giá đã về VGT, chưa có nến phá, đường hội tụ với EMA34 | THEO DÕI |
-| `BROKEN` | đã phá đường và EMA34, chờ giá rời hộp rồi quay lại test | THEO DÕI |
-| `TESTING` | đang test hộp, chờ nến đóng cửa vượt mức Dow | SẮP KÍCH HOẠT (chưa phải điểm vào) |
-| `TRIGGER` | nến kích hoạt vừa đóng cửa (tối đa 2 nến trước), RR tính lại ở giá hiện tại | CÓ TPS · CÓ KẾ HOẠCH hoặc KHÔNG VÀO ĐƯỢC |
-| `PASSED` | đã kích hoạt cách đây hơn 2 nến | ĐÃ QUA (không đuổi) |
-| `FAILED`, `STALE` | đóng cửa thủng đáy hộp, đáy test không cao hơn đáy nhịp hồi, hoặc quá hạn chờ test (16 nến) hay chờ Dow (12 nến) | bỏ |
+| `TRIGGER` | CÓ TPS | nến phá Dow vừa đóng (tối đa 2 nến trước) |
+| `PENDING` | CHỜ PHÁ DOW | đã có 1-2-3, chờ một nến đóng cửa vượt đỉnh (2): **chưa phải điểm vào** |
+| `PASSED` | ĐÃ QUA | phá Dow cách đây vài nến (tối đa 16): không đuổi |
+| `NONE` | KHÔNG CÓ TPS | kèm lý do: chưa cùng phía EMA, EMA34 chưa đúng phía EMA89, chưa có cấu trúc |
 
 ## Điểm vào, dừng lỗ, mục tiêu
 
-- **Vào:** giá đóng cửa của nến kích hoạt (hoặc mở cửa nến kế); kế hoạch cho nhóm chờ lấy mức Dow làm mốc tham khảo (điểm vào tốt nhất có thể: đóng cửa càng xa mốc thì RR càng kém). Không đuổi: nến kích hoạt cách nến cuối quá 2 nến thì thôi.
-- **Hai dừng lỗ:** sát = sau cực trị lần test cộng đệm 0.25 ATR(15m); rộng = sau cực trị nhịp hồi cộng đệm 0.25 ATR. Người dùng nói thưởng thêm nếu "SL ngắn", nhưng quy tắc của bộ skill là dừng lỗ từ 1 ATR khung chính (1h) vì dưới đó dễ bị nhiễu quét (`chart-playbook`, `chart-risk-plan`). **Hai điều này xung đột:** mặc định giữ quy tắc của bộ skill (CÓ TPS chỉ khi có dừng lỗ từ 1 ATR 1h cho RR ≥ 1); dừng lỗ sát dưới 1 ATR vẫn được nêu kèm RR và cờ "dễ bị quét"; người dùng chủ ý dùng dừng lỗ ngắn thì chạy với `--min-stop-atr 0` và nói rõ đó là lựa chọn của họ.
-- **Mục tiêu 1 là đỉnh neo** (điểm cuối C1 của nhịp 15m, `chart-dow-structure`). Chưa phá đỉnh neo thì **chưa có Fibo extension** (quy tắc chung của bộ skill: chỉ kéo sau khi giá phá điểm cuối C1, neo một lần từ đầu chu kỳ, `chart-fib-extension`); đã phá thì chốt theo extension phải dựng riêng. RR trừ spread (2 pip mặc định); mục tiêu RR < 1 thì bỏ [DOC tr.36].
-- **Không vào khi:** giá quá xa EMA ở phía thuận lệnh (4 ATR so với EMA34 hoặc 6 ATR so với EMA89 ở khung 1h hoặc 15m), phân kỳ MACD ngược hướng còn hiệu lực ở 1h, RR tới đỉnh neo chưa tới 1, giá đã vượt đỉnh neo. Cặp vừa dính 3 lệnh dừng lỗ liên tiếp thì nghỉ (`chart-risk-plan`).
-- **Cờ cảnh báo (chỉ nêu, không đổi nhóm):** nến phá dài trên 3 ATR (thường là tin tức); nhịp hồi trước TPS sâu trên 76.4% đợt đi trước (xu hướng cũ yếu); bộ skill chính (4h + 1h) đứng ngoài hoặc ngược hướng (TPS chỉ đòi 4h).
+- **Vào:** giá đóng cửa của nến phá Dow (hoặc mở cửa nến kế).
+- **Hai dừng lỗ:** sát = sau điểm (3) cộng đệm 0.25 ATR; rộng = sau điểm (1) cộng đệm 0.25 ATR. Người dùng chọn.
+- **Mục tiêu tham khảo:** đỉnh neo, và 2R (hai lần khoảng cách tới dừng lỗ sát). Đỉnh neo hay quá gần: nêu RR tới đó. Chưa phá đỉnh neo thì **chưa có Fibo extension** (`chart-fib-extension`).
+- **Cờ, không loại ca nào** (người dùng tự quyết): đỉnh neo dưới 1R; dừng lỗ sát dưới 1 ATR khung 1h; giá quá xa EMA (4 ATR với EMA34, 6 ATR với EMA89); nến phá Dow dài trên 3 ATR (thường là tin tức); phân kỳ MACD ngược hướng ở 1h; bộ skill chính (4h + 1h) đứng ngoài hoặc ngược hướng. Đây là các quy tắc chung của bộ skill, với TPS chỉ để cân nhắc (người dùng chốt 25/12/2026).
 
 ## Cách chạy
 
 ```
-python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py detect --dir THU_MUC_CAP --symbol EURJPY       # m15.csv và h4.csv trong thư mục
-python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py explain --dir THU_MUC_CAP [--at "2026-11-03 14:30"]   # vì sao có hoặc không có TPS, lý do loại từng đường
-python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py history --dir THU_MUC_CAP --start 2026-11-01    # đếm các lần TPS kích hoạt trong lịch sử đã lưu
-python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --out-dir quet-tps/20261222-1400 --render   # quét 24 cặp (xem chart-tps-scan)
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py detect --dir THU_MUC_CAP                      # m15.csv, h1.csv, h4.csv
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py explain --dir THU_MUC_CAP --tf 1h [--at "2026-12-23 22:00"]   # vì sao có hay không
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py history --dir THU_MUC_CAP [--spread-pips 2]    # mọi ca trong nến đã lưu, kèm kết quả
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --pairs CẶP --out-dir THU_MUC --render     # tải nến một cặp, bảng và hình
 ```
 
-`detect` dùng nến 15m và 4h đã đóng (cột `closed` hoặc `--drop-last` nếu nến cuối đang chạy). Tham số đổi bằng `--params min_touches=2,leave_atr=0.3` và phải nêu với người dùng; tên và giá trị mặc định ở `PARAMS` trong script và mục `tps` của `chart-playbook/references/rules-spec.yaml`. Dữ liệu mẫu thật để thử: `evals/eurjpy-tps-from-real-candles/files/` (EUR/JPY, nến kích hoạt mở 14:45 UTC+7 ngày 03/11/2026: đường 3 điểm chạm từ đỉnh neo 177.26, phá 14:15, test 14:30, mức Dow 176.763, dừng lỗ sát 176.664, rộng 176.494).
+Nến lấy bằng `fetch_fx.py` (`m15.csv`, `h1.csv`, `h4.csv`). `--params min_optional=2` chỉ đưa ca đạt từ 2/3; đổi ngưỡng nào thì nói với người dùng. Dữ liệu mẫu thật: `evals/gbpchf-tps-user-example/files/` (GBP/CHF 1h BÁN, nến mở 22:00 UTC+7 ngày 23/12/2026, đúng ca người dùng vẽ: vào 1.10372, đỉnh 2 1.10411, điểm 3 1.10584, điểm 1 1.10751, đáy neo 1.10337).
 
 ## Trả lời người dùng
 
-Nêu theo thứ tự: 4h cho phép phía nào; trạng thái; đường (các điểm chạm, giờ), nến phá, hộp, lần test, mức Dow; kế hoạch (vào, hai dừng lỗ kèm ATR 1h, mục tiêu 1, RR sau phí) hoặc lý do không vào; cờ cảnh báo; điều kiện hủy (đóng cửa thủng đáy hộp). **Luôn kèm hình khi có nến (1.12.4):** `python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --pairs CẶP --out-dir THU_MUC --no-fetch --render` (nến nằm ở `THU_MUC/<CẶP>/`) vẽ `<MÃ>_<thời điểm>_15m_tps.png` vào `nhận định/<MÃ>/`; không có kế hoạch để vẽ thì vẽ khung 15m bằng `render_chart.py auto --only entry`. Luôn nói: kịch bản có điều kiện, TPS hiếm và chưa có thống kê, định nghĩa là [ADD].
+Nêu theo thứ tự: khung vào và phía; ba điều kiện bắt buộc; điểm neo, 1, 2, 3; điều kiện phụ đạt và thiếu; điểm vào (hoặc mức đang chờ), hai dừng lỗ kèm pip, đỉnh neo kèm RR, 2R; các cờ. **Luôn kèm hình khi có nến:** `scan_tps.py --pairs CẶP --out-dir THU_MUC --no-fetch --render` (nến nằm ở `THU_MUC/<CẶP>/`) vẽ `<MÃ>_<thời điểm>_15m_tps.png` hoặc `_1h_tps.png` vào `nhận định/<MÃ>/`; không có ca nào thì dùng `tps.py explain` để nói thiếu gì và vẽ khung vào bằng `render_chart.py auto --only entry`. Luôn nói: đây là kịch bản có điều kiện, TPS chưa được chứng minh có lợi thế.
 
 ## Những điều không làm
 
-- **Không nói TPS "thắng nhiều" hay "chắc ăn".** Ảnh ví dụ chọn sau khi biết kết quả; backtest của bộ quy tắc chính chưa thấy lợi thế; quét 24 cặp là 24 lần thử.
-- **Không vẽ extension hay ghi RR tới mục tiêu xa khi chưa phá đỉnh neo.** Không dùng extension để bắt đảo chiều.
-- **Không nới ngưỡng để "ra thêm TPS".** Người dùng tự yêu cầu nới thì chạy với `--params` và nói đã nới những gì, vì TPS càng nới càng không còn là mẫu hiếm.
-- **Không coi `TESTING`, `BROKEN`, `LINE` là điểm vào.** Điểm vào là nến đã đóng cửa kích hoạt.
-- **Không đuổi** TPS đã qua, và không đặt lệnh thay người dùng.
-
-## Chỗ còn để ngỏ (hỏi người dùng khi họ muốn chỉnh)
-
-1. "Giá vượt EMA34" là nến đóng cửa trên EMA34 (đang dùng) hay trên cả dải ba đường EMA34 thấp, đóng cửa, cao? 2. "Hình thành Dow" cần nến đóng cửa vượt đỉnh sau phá (đang dùng) hay chỉ cần đáy cao hơn? 3. Ví dụ AUDUSD và USDJPY khung 5 phút có đi cùng xu hướng 4h không (ảnh 5 phút chỉ là cùng mẫu ở khung nhỏ hơn; bộ dò chỉ chạy 15m)? 4. Dừng lỗ ngắn của TPS có được phép dưới 1 ATR 1h không (đang mặc định không)?
+- **Không tự loại ca người dùng muốn xem.** Cờ để họ cân nhắc, không phải bộ lọc.
+- **Không tự đổi ba điều kiện bắt buộc hay ngưỡng** khi người dùng không yêu cầu; họ yêu cầu thì đổi và nói đã đổi gì.
+- **Không nói TPS "thắng nhiều" hay "chắc ăn".** Ảnh ví dụ chọn sau khi biết kết quả; backtest 15m không hơn ngẫu nhiên.
+- **Không coi CHỜ PHÁ DOW là điểm vào**, không đuổi ca ĐÃ QUA.
+- **Không vẽ Fibo extension** khi chưa phá đỉnh neo, không dùng extension để bắt đảo chiều.
+- **Không đặt lệnh** thay người dùng.
 
 ## Tệp đi kèm
 
-- `chart-playbook/scripts/tps.py` (bộ dò, `selftest`), `chart-playbook/scripts/scan_tps.py` (quét nhiều cặp), `chart-playbook/scripts/render_chart.py` (hình kế hoạch TPS: lệnh `plan` với khóa `tps` trong tệp kế hoạch).
-- `chart-playbook/references/rules-spec.yaml` (tham số), `chart-playbook/references/glossary.md` (TPS, VGT, hộp), `chart-playbook/references/source-map.md` (nguồn và mức bằng chứng).
-- Skill liên quan: `chart-trendline`, `chart-tps-scan`, `chart-setup-ema-value-zone`, `chart-setup-breakout-retest`, `chart-dow-structure`, `chart-fib-extension`, `chart-risk-plan`.
-- `evals/`: hai tình huống (đọc nến thật EUR/JPY và nêu đúng TPS kèm kế hoạch có điều kiện; trả lời "TPS là gì, có chắc ăn không" đúng mức bằng chứng).
+- `chart-playbook/scripts/tps.py` (bộ dò: `detect`, `explain`, `history`, `selftest`), `chart-playbook/scripts/scan_tps.py` (quét và `--backtest`), `chart-playbook/scripts/tps_chart.py` (hình và trang xem).
+- `chart-playbook/references/rules-spec.yaml` (mục `tps`), `chart-playbook/references/glossary.md`, `chart-playbook/references/source-map.md` (mục 8).
+- Skill liên quan: `chart-trendline`, `chart-tps-scan`, `chart-dow-structure`, `chart-trend-filter`, `chart-fib-extension`, `chart-risk-plan`.
+- `evals/`: hai tình huống (đọc ca GBP/CHF trên nến thật; trả lời "TPS là gì, có chắc ăn không" đúng mức bằng chứng).

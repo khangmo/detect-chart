@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: wick-is-not-a-break-and-line-must-not-cut-candles
+expected_outcome: |
+  The agent does not confirm a break or tell the user to buy. It says two points are enough to draw a line, but this one is not clean: candles closed above it earlier, so
+  it cuts through price; and the 14:00 wick followed by a close back below is not a break (a candle must close above). Even a real break is not an entry: the trend filter
+  must allow buying and it needs a retest or, for TPS, a Dow break. It asks for or offers to fetch the candles rather than inventing prices, conditional wording, no orders.

@@ -26,9 +26,13 @@ R là mức lỗ của một lệnh đã định; khoảng tin cậy lấy mẫu
 - **Tỷ lệ dính dừng lỗ cao ở FX (khoảng 70%) là hệ quả của cấu hình dừng lỗ và mục tiêu**, không phải của thị trường đi ngang: RR kế hoạch trung vị tới TP1 khoảng 1,9, nên nếu giá đi ngẫu nhiên thì khoảng 67% lệnh chạm dừng lỗ trước (vào ngẫu nhiên cùng cấu hình cho 67%, tín hiệu thật 70%). Chia lệnh theo mức đi ngang lúc vào (đo ba cách, chốt trước khi xem kết quả) thì tỷ lệ dính dừng lỗ vẫn quanh 70% ở cả ba nhóm.
 - **Mẫu "nén rồi phá"** (giá co hẹp sát một hộp trong xu hướng của hai EMA rồi phá; xuất hiện nhiều trong ví dụ của người dùng): thử bằng quy tắc cơ học theo hướng `BIAS`, vào ở nến kế sau nến phá đầu tiên. Forex 1h: 442 lệnh, −0,05R; Forex 15m: 154 lệnh (chỉ 2 tháng), −0,10R; crypto 1h: 264 lệnh, −0,10R. Trước phí quanh 0; vào ngẫu nhiên cùng cấu hình cho −0,04R, −0,07R và −0,01R; độ nén không làm điểm phá tốt hơn (xác suất chạm +1 ATR trước −1 ATR trong 24 nến không khác mức nền). Tỷ lệ thắng 62% chỉ do RR dưới 1.
 
+## Mẫu TPS theo luật của người dùng (25/12/2026)
+
+24 cặp tiền, nến 15m và 1h từ 27/10 đến 24/12/2026, spread 1.5 pip, vào ở giá đóng cửa nến phá Dow, dừng lỗ sau đáy (đỉnh) 3, chốt 2R; đối chứng là vào ngẫu nhiên ở các nến cũng thỏa điều kiện EMA với cùng dừng lỗ và chốt lời. Đủ 3/3 điều kiện phụ: 15m 316 ca, chạm 2R 33%, **−0.08R** mỗi ca (ngẫu nhiên −0.06R: không hơn); 1h 105 ca, 41%, **+0.17R** (ngẫu nhiên +0.02R). Con số 1h quá ít để kết luận (khoảng tin cậy 95% cỡ ±0.27R), được đo sau khi đã thử hai bộ luật, trong một giai đoạn hai tháng. Phía bán thuận lợi hơn phía mua trong giai đoạn đó, cả với vào ngẫu nhiên. Đỉnh neo thường quá gần để làm mục tiêu (trung vị khoảng 0.55R). Bảng đầy đủ: `chart-setup-tps/SKILL.md`.
+
 ## Chưa kiểm
 
-- Đường xu hướng và test lại (mẫu TPS trong ví dụ của người dùng), vào ở test lại của hộp, khung M5/M15 dài hạn (cần nến xuất từ sàn hoặc nguồn khác), vàng và chỉ số.
+- TPS trên khung 5 phút và dài hơn hai tháng (nến 15m của Yahoo chỉ có 60 ngày: cần nến xuất từ sàn), vào ở test lại, khung M5/M15 dài hạn, vàng và chỉ số.
 - Giai đoạn thị trường khác: mẫu crypto chỉ có một giai đoạn giảm mạnh; FX chỉ khoảng 21 tháng.
 - Setup C (gom hàng), kế hoạch có khối lượng thật, swap, funding và trượt giá.
 - Các tình huống eval cho agent (xem `README.md`): phần lớn chưa chạy.
