@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""grid_fx.py - một trang HTML: mỗi cặp FOREX một dòng, bốn biểu đồ 1d, 4h, 1h, 15m; bấm vào ảnh để xem toàn màn hình.
+"""grid_fx.py - một trang HTML: mỗi cặp FOREX và vàng XAUUSD một dòng, bốn biểu đồ 1d, 4h, 1h, 15m; bấm vào ảnh để xem toàn màn hình.
 
-Không thêm quy tắc và không thêm kiểu vẽ: nến tải bằng fetch_fx.py, phân tích và kết luận lấy từ scan_fx.run_scan, hình do
-render_chart.py vẽ. Khung 4h, 1h, 15m giống hệt ba hình bối cảnh, khung chính, khung vào lệnh của bộ skill. Khung 1d chỉ để tham khảo:
-vẽ bằng cùng kiểu hình bối cảnh từ nến ngày, không kéo chu kỳ Fibo (FX kéo chu kỳ trên 4h) và không tham gia kết luận.
+Không thêm quy tắc và không thêm kiểu vẽ: nến tải bằng fetch_fx.py (vàng: fetch_gold.py), phân tích và kết luận lấy từ
+scan_fx.run_scan, hình do render_chart.py vẽ. Mỗi loại tài sản giữ bộ khung riêng: cặp tiền 4h + 1h, vào 15m, còn 1d chỉ tham khảo;
+vàng 1d + 4h, vào 1h, còn 15m chỉ tham khảo. Khung tham khảo vẽ bằng kiểu hình bối cảnh, không kéo chu kỳ Fibo, không tham gia kết luận.
 
-    python grid_fx.py                                    # 24 cặp, ghi vào bieu-do-fx/<ngày-giờ>/bieu-do.html
-    python grid_fx.py --pairs EUR/USD,NZDUSD             # chỉ vài cặp
+    python grid_fx.py                                    # 24 cặp và XAUUSD, ghi vào bieu-do-fx/<ngày-giờ>/bieu-do.html
+    python grid_fx.py --pairs EUR/USD,XAUUSD             # chỉ vài cặp
     python grid_fx.py --out-dir bieu-do-fx/x --no-fetch  # vẽ lại từ nến đã tải
     python grid_fx.py selftest                           # kiểm phần dựng trang, không cần mạng và matplotlib
 """
@@ -36,7 +36,8 @@ FRAMES = ("1d", "4h", "1h", "15m")
 
 
 def fetch(pair: str, data_dir: str):
-    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_fx.py"), pair, "--out-dir", os.path.join(data_dir, pair),
+    script = ["fetch_gold.py"] if pair == s.GOLD else ["fetch_fx.py", pair]
+    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, script[0]), *script[1:], "--out-dir", os.path.join(data_dir, pair),
            "--frames", "m15,h1,h4,d1"]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
@@ -46,21 +47,27 @@ def fetch(pair: str, data_dir: str):
     return r.returncode == 0, (lines[-1] if lines else (r.stderr or "").strip()[-200:])
 
 
-def daily_context(ctx, pair: str, d1_path: str):
-    """Ngữ cảnh vẽ hình 1d: bản sao của ngữ cảnh FX, thay khung bối cảnh bằng nến ngày."""
-    res = c.analyze(c.closed_only(c.load_ohlcv(d1_path)), None, None, pair, "margin", ctx.tz,
-                    {"entry": None, "stop": None, "equity": None, "risk": None}, asset_class="fx")
+# Cột nào là hình nào của bộ skill. None: khung tham khảo, không có trong bộ khung của loại tài sản đó.
+ROLES = {"fx": {"1d": None, "4h": "context", "1h": "primary", "15m": "entry"},          # FX: 4h + 1h, vào 15m
+         "gold": {"1d": "context", "4h": "primary", "1h": "entry", "15m": None}}        # vàng: 1d + 4h, vào 1h
+REF_FILE = {"fx": "d1.csv", "gold": "m15.csv"}
+
+
+def reference_context(ctx, pair: str, path: str, asset: str):
+    """Ngữ cảnh vẽ hình tham khảo: bản sao của ngữ cảnh chính, thay khung bối cảnh bằng nến trong path."""
+    res = c.analyze(c.closed_only(c.load_ohlcv(path)), None, None, pair, "margin", ctx.tz,
+                    {"entry": None, "stop": None, "equity": None, "risk": None}, asset_class=asset)
     fr = res["frames"]["primary"]
     d = copy.copy(ctx)
     d.cycle = None
-    d.lean = 0                                  # hướng đọc trên hình 1d theo chính xu thế ngày, không theo khung chính
+    d.lean = 0                                  # hướng đọc trên hình theo chính xu thế của khung đó, không theo khung chính
     d.fr = {**ctx.fr, "context": fr}
-    bars, dec = rc.load_frame(d1_path, fr.get("dropped_open_bars", 0))
+    bars, dec = rc.load_frame(path, fr.get("dropped_open_bars", 0))
     d.frames = {**ctx.frames, "context": dict(bars=bars, dec=dec, ind=rc.indicators(bars))}
-    main_trend, day_trend = (ctx.a.get("bias") or {}).get("primary_trend"), fr["trend"]["state"]
+    main_trend, own_trend = (ctx.a.get("bias") or {}).get("primary_trend"), fr["trend"]["state"]
     agree = "UNCLEAR"
-    if main_trend in ("UP", "DOWN") and day_trend in ("UP", "DOWN"):
-        agree = "AGREE" if main_trend == day_trend else "CONFLICT"
+    if main_trend in ("UP", "DOWN") and own_trend in ("UP", "DOWN"):
+        agree = "AGREE" if main_trend == own_trend else "CONFLICT"
     d.a = {**ctx.a, "bias": {**(ctx.a.get("bias") or {}), "context_agreement": agree}}
     return d
 
@@ -69,31 +76,26 @@ def draw_pair(row: dict, img_dir: str):
     """{khung: đường dẫn PNG} và {khung: lý do không vẽ được}."""
     imgs, errs = {}, {}
     pdir, pair = row["files"]["dir"], row["pair"]
+    asset = "gold" if pair == s.GOLD else "fx"
     args = argparse.Namespace(analysis=row["files"]["analysis"], exchange=None, headline=row["headline"] or None, dir=pdir,
                               primary=None, entry_frame=None, context=None)
     try:
         ctx = rc.build_ctx(args)
     except (OSError, ValueError, KeyError) as exc:
         return imgs, {f: f"lỗi dữ liệu: {exc}" for f in FRAMES}
-
-    def draw(frame, make):
+    draws = {"context": rc.draw_context, "primary": rc.draw_primary, "entry": rc.draw_entry}
+    for frame, role in ROLES[asset].items():
         try:
-            imgs[frame] = make()
+            d = ctx
+            if role is None:
+                role = "context"
+                d = reference_context(ctx, pair, os.path.join(pdir, REF_FILE[asset]), asset)
+            if role not in d.frames or rc.short_history(d, role):
+                errs[frame] = "không đủ nến cho khung này"
+            else:
+                imgs[frame] = draws[role](d, img_dir)
         except Exception as exc:  # noqa: BLE001 - một hình lỗi không làm mất cả trang
             errs[frame] = f"không vẽ được: {type(exc).__name__}: {exc}"
-
-    def daily():
-        d = daily_context(ctx, pair, os.path.join(pdir, "d1.csv"))
-        if rc.short_history(d, "context"):
-            raise ValueError("chưa đủ nến ngày cho EMA 89")
-        return rc.draw_context(d, img_dir)
-
-    draw("1d", daily)
-    for frame, role, fn in (("4h", "context", rc.draw_context), ("1h", "primary", rc.draw_primary), ("15m", "entry", rc.draw_entry)):
-        if role not in ctx.frames or rc.short_history(ctx, role):
-            errs[frame] = "không đủ nến cho khung này"
-        else:
-            draw(frame, lambda f=fn: f(ctx, img_dir))
     return imgs, errs
 
 
@@ -112,7 +114,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Biểu đồ FOREX {generated}</title>
+<title>Biểu đồ FOREX và vàng {generated}</title>
 <style>
 body{{margin:0;padding:0 12px 24px;background:#f4f5f7;color:#1a1f2b;font-family:"Segoe UI",Arial,sans-serif}}
 h1{{font-size:20px;margin:14px 0 4px}}
@@ -132,7 +134,7 @@ figure p{{font-size:12px;color:#a33;padding:8px;margin:0}}
 </style>
 </head>
 <body>
-<h1>Biểu đồ FOREX: 1d · 4h · 1h · 15m</h1>
+<h1>Biểu đồ FOREX và vàng: 1d · 4h · 1h · 15m</h1>
 <p class="note">{note}</p>
 <div class="cols">{cols}</div>
 {rows}
@@ -166,8 +168,9 @@ def build_html(rows, generated: str, data_until: str) -> str:
             cells.append(f'<figure><img src="{src}" alt="{esc(row["name"])} · {f}" loading="lazy"></figure>' if src else
                          f'<figure><p>{f}: {esc(row["errors"].get(f, "không có hình"))}</p></figure>')
         out.append(f'<section><h2>{esc(row["name"])}<small>{esc(row["info"])}</small></h2><div class="row">{"".join(cells)}</div></section>')
-    note = (f"Dựng lúc {esc(generated)} · nến 15m đã đóng đến {esc(data_until)} (UTC+7) · dữ liệu Yahoo Finance, lệch vài pip so với sàn. "
-            "Khung 1d chỉ để tham khảo, kết luận đọc từ 4h + 1h, vào lệnh ở 15m. Kịch bản có điều kiện, không phải lời khuyên đầu tư; "
+    note = (f"Dựng lúc {esc(generated)} · nến 15m đã đóng đến {esc(data_until)} (UTC+7) · cặp tiền từ Yahoo Finance, lệch vài pip so với sàn. "
+            "Cặp tiền: kết luận đọc từ 4h + 1h, vào lệnh ở 15m, khung 1d chỉ tham khảo. Vàng: 1d + 4h, vào lệnh ở 1h, khung 15m chỉ tham khảo; "
+            "giá vàng là chỉ số XAUUSDT của Binance, không phải giá sàn. Kịch bản có điều kiện, không phải lời khuyên đầu tư; "
             "backtest của bộ quy tắc chưa thấy lợi thế.")
     return PAGE.format(generated=esc(generated), note=note, cols="".join(f"<div>{f}</div>" for f in FRAMES), rows="\n".join(out))
 
@@ -193,8 +196,8 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv == ["selftest"]:
         return selftest()
-    ap = argparse.ArgumentParser(description="Trang HTML dạng lưới: mỗi cặp FOREX một dòng, biểu đồ 1d, 4h, 1h, 15m.")
-    ap.add_argument("--pairs", help="chỉ vài cặp, ví dụ EUR/USD,NZDUSD (mặc định: đủ 24 cặp của bộ skill)")
+    ap = argparse.ArgumentParser(description="Trang HTML dạng lưới: mỗi cặp FOREX và vàng một dòng, biểu đồ 1d, 4h, 1h, 15m.")
+    ap.add_argument("--pairs", help="chỉ vài cặp, ví dụ EUR/USD,NZDUSD (mặc định: đủ 24 cặp và XAUUSD của bộ skill)")
     ap.add_argument("--out-dir", help="thư mục ghi kết quả (mặc định bieu-do-fx/<ngày-giờ>)")
     ap.add_argument("--no-fetch", action="store_true", help="dùng nến đã tải trong OUT_DIR/du-lieu")
     ap.add_argument("--workers", type=int, default=3)
@@ -206,12 +209,9 @@ def main(argv=None) -> int:
         print("Không có matplotlib: python -m pip install matplotlib (nên dùng môi trường ảo).", file=sys.stderr)
         return 3
     try:
-        pairs = s.parse_pairs(a.pairs) if a.pairs else list(s.FX_PAIRS)
+        pairs = s.parse_pairs(a.pairs, gold=True) if a.pairs else list(s.WATCHLIST)
     except ValueError as exc:
         print("Lỗi:", exc, file=sys.stderr)
-        return 2
-    if s.GOLD in pairs:
-        print("Trang này chỉ vẽ cặp tiền; vàng XAUUSD dùng analyze_gold.py.", file=sys.stderr)
         return 2
     now = datetime.now()
     out_dir = a.out_dir or os.path.join("bieu-do-fx", now.strftime("%Y%m%d-%H%M"))
@@ -220,7 +220,7 @@ def main(argv=None) -> int:
 
     failed = {}
     if not a.no_fetch:
-        print(f"Tải nến {len(pairs)} cặp từ Yahoo Finance...", flush=True)
+        print(f"Tải nến {len(pairs)} mã...", flush=True)
         with ThreadPoolExecutor(max_workers=max(1, a.workers)) as pool:
             for pair, (ok, msg) in zip(pairs, pool.map(lambda p: fetch(p, data_dir), pairs)):
                 if not ok:

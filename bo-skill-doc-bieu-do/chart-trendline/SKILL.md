@@ -1,6 +1,6 @@
 ---
 name: chart-trendline
-description: "Vẽ và kiểm tra đường xu hướng (trendline) theo cách bộ skill dò được bằng máy: trong xu hướng tăng là đường nối các đỉnh thấp dần của nhịp hồi (trong xu hướng giảm là các đáy cao dần), bắt đầu từ đỉnh neo, tối thiểu 3 điểm chạm trong dung sai theo ATR, đủ dốc, không nến nào đóng cửa vượt đường trước khi phá, cắt râu bất thường; khi nào coi là bị phá (nến đóng cửa vượt đường, râu không tính), khi nào đường mất ý nghĩa; quan hệ với setup B và mẫu TPS. Dùng khi người dùng hỏi 'vẽ trendline thế nào', 'đường xu hướng đi qua đâu', 'phá trendline chưa', 'trendline có hợp lệ không', 'phá trend', hoặc trước khi dùng phá trendline làm tín hiệu vào lệnh. EN: how the bundle draws and validates a descending or ascending trendline and decides that it is broken."
+description: "Vẽ và kiểm tra đường xu hướng (trendline) theo cách bộ skill dò được bằng máy: trong xu hướng tăng là đường nối các đỉnh thấp dần của nhịp hồi (trong xu hướng giảm là các đáy cao dần), bắt đầu từ đỉnh neo, tối thiểu 3 điểm chạm trong dung sai theo ATR, đủ dốc, không nến nào đóng cửa vượt đường trước khi phá, cắt râu bất thường; khi nào coi là bị phá (nến đóng cửa vượt đường, râu không tính), khi nào đường mất ý nghĩa; quan hệ với setup B và mẫu TPS. Dùng khi người dùng hỏi 'vẽ trendline thế nào', 'đường xu hướng đi qua đâu', 'phá trendline chưa', 'trendline có hợp lệ không', 'phá trend', hoặc trước khi dùng phá trendline làm tín hiệu vào lệnh. Cũng dùng khi người dùng muốn học kẻ tay từng bước, hoặc nhờ 'vẽ trendline H1, H4 cho cặp X' (scripts/trendline.py). EN: how the bundle draws and validates a descending or ascending trendline and decides that it is broken."
 metadata:
   version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
@@ -17,7 +17,45 @@ metadata:
 
 Tài liệu liệt kê phá trendline cạnh phá cản Dow và vùng giá trị EMA như ba cách vào lệnh [DOC tr.25, 37], và có ví dụ phá trendline giảm (REQBTC tr.17, ONTBTC tr.31, NULSBTC tr.67), nhưng **không nói vẽ đường thế nào**. Trendline vốn chủ quan: hai người vẽ hai đường khác nhau trên cùng biểu đồ. Bộ skill chọn một cách đo cố định để mọi kết luận "đã phá trendline" tái lập được và kiểm được bằng máy; cách đo là [ADD], không phải chân lý. Nó phục vụ biến thể phá trendline của `chart-setup-breakout-retest` và mẫu `chart-setup-tps`.
 
-## Quy tắc vẽ (đường xu hướng giảm của nhịp hồi trong xu hướng tăng; bán là ảnh gương)
+## Kẻ tay từng bước
+
+Dành cho người tự kẻ trên biểu đồ. Không cần đo ATR: kẻ **tương đối**, rồi để nến đóng cửa quyết định.
+
+1. **Xem đang là chu kỳ nào** (`chart-dow-structure`). Đáy cao dần là chu kỳ tăng: kẻ đường **dưới các đáy**. Đỉnh thấp dần là chu kỳ giảm: kẻ đường **trên các đỉnh**. Không rõ (đi ngang) thì dùng cản ngang, đừng kẻ.
+2. **Chọn hai điểm:** hai đỉnh (hoặc hai đáy) rõ nhất và gần hiện tại nhất, cách nhau vài chục nến trở xuống nhưng không sát nhau (từ khoảng 8 nến).
+3. **Nối và bỏ râu bất thường:** một cái râu dài đơn lẻ đâm qua đường thì bỏ qua. Nhưng giữa hai điểm không được có nến **đóng cửa** vượt đường; có thì đường sai, chọn điểm khác.
+4. **Đếm điểm chạm:** mới có 2 điểm là **đường nháp**, chỉ để theo dõi. Giá chạm lần thứ 3 và bật ra thì thành **đường hợp lệ**.
+5. **Chờ phá:** một nến đóng cửa hẳn sang bên kia đường. Râu vượt không tính.
+6. **Quyết định:** xem bảng hai loại đường bên dưới. Muốn vào thì chờ giá quay lại thử; dừng lỗ sau cản gần nhất, mục tiêu ở vùng cản kế tiếp.
+
+| Mức | Số điểm chạm | Được dùng để |
+|---|---|---|
+| Đường nháp | 2 | theo dõi, chuẩn bị; **không** vào lệnh |
+| Đường hợp lệ | từ 3 | làm tín hiệu, kèm bộ lọc xu hướng và điểm test lại |
+
+## Hai loại đường, hai công dụng
+
+| Đường | Ví dụ khi khung 4h đang tăng | Phá đường thì |
+|---|---|---|
+| **Đường nhịp hồi** (ngược chiều 4h) | đường trên các đỉnh thấp dần của nhịp điều chỉnh | phá lên: canh mua sau khi test lại |
+| **Đường dọc xu hướng** (cùng chiều 4h) | đường dưới các đáy cao dần | phá xuống: **cảnh báo** đà tăng yếu, siết dừng lỗ hoặc thoát lệnh mua; **không** mở lệnh bán khi 4h còn tăng |
+
+Khung 4h giảm là ảnh gương. Muốn đánh đảo chiều phải đợi bộ lọc 4h đổi hướng.
+
+Cách kẻ hai điểm và đường dọc xu hướng tham khảo video "Trendline – Đường xu hướng" của HEALER Financial (đọc qua phụ đề tự động); video vào ngay khi phá và kẻ được cả hai chiều, còn bộ skill giữ quy tắc chờ test lại và không đánh ngược 4h [ADD]. Chưa có thống kê.
+
+## Vẽ bằng máy trên H1, H4 để so
+
+```
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --pairs EUR/USD,XAUUSD [--frames h1,h4]
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --csv nen.csv --name BTCUSDT
+```
+
+Mỗi khung một hình trong `trendline/<ngày-giờ>/`: đường liền là hợp lệ, đường đứt là nháp, vòng tròn là điểm chạm, tam giác đỏ là nến phá; chữ in ra nói đường còn nguyên, đã phá, đã test hay phá hụt, và là loại nào so với bộ lọc H4. Ngưỡng ở `PARAMS` của `trendline.py` đều là [ADD]; nó **khác** ngưỡng TPS (`tps.py`, khung 15m), nên hai bộ có thể cho đường khác nhau. Bộ lọc trong lệnh này chỉ xét giá so với EMA 34/89 của H4, chưa phải BIAS đầy đủ 4h + 1h. Nến đứng im (cao bằng thấp) bị bỏ.
+
+**Tập kẻ:** tự kẻ trước trên biểu đồ của mình, rồi mới mở hình của máy. Lệch thì xem lệch ở điểm chọn, ở râu, hay ở số điểm chạm. Máy cũng chỉ là một cách đo, không phải đáp án đúng duy nhất.
+
+## Quy tắc đo của TPS (đường xu hướng giảm của nhịp hồi trong xu hướng tăng; bán là ảnh gương)
 
 1. **Đỉnh neo:** đỉnh cao nhất trước nhịp hồi (một trong 4 đỉnh cao nhất của 160 nến gần nhất). Từ đây đường đi xuống qua các đỉnh thấp dần.
 2. **Điểm xoay:** đỉnh xoay lấy từ zigzag với ngưỡng đảo chiều 1.5 ATR của khung đang đọc (cùng ý với điểm xoay ở `chart-dow-structure`, nhưng ngưỡng nhỏ hơn vì đường nằm trong một nhịp hồi).
@@ -54,13 +92,13 @@ Người dùng đưa trendline của họ (hai điểm giá, hoặc ảnh có đ
 
 ## Những điều không làm
 
-- **Không nối hai điểm rồi gọi là trendline.** Dưới 3 điểm chạm là chưa đủ bằng chứng.
+- **Không dùng đường 2 điểm làm tín hiệu.** Dưới 3 điểm chạm chỉ là đường nháp, chưa đủ bằng chứng.
 - **Không coi râu vượt đường là phá.**
 - **Không vẽ lại đường sau khi biết kết quả cho "đẹp".** Đường chỉ được xác định bằng nến đã có tại thời điểm đó.
 - **Không dùng phá trendline một mình làm tín hiệu vào lệnh.** Cần bộ lọc xu hướng và điểm vào theo `chart-setup-breakout-retest` hoặc `chart-setup-tps`; backtest cơ học của bộ quy tắc chưa thấy lợi thế.
 
 ## Tệp đi kèm
 
-- `chart-playbook/scripts/tps.py` (dựng đường, `explain`, `detect`), `chart-playbook/references/rules-spec.yaml` (mục `tps`, tham số), `chart-playbook/references/glossary.md`.
+- `chart-playbook/scripts/trendline.py` (vẽ H1, H4; `selftest`), `chart-playbook/scripts/tps.py` (dựng đường, `explain`, `detect`), `chart-playbook/references/rules-spec.yaml` (mục `tps`, tham số), `chart-playbook/references/glossary.md`.
 - Skill liên quan: `chart-setup-tps`, `chart-setup-breakout-retest`, `chart-dow-structure`, `chart-trend-filter`.
 - `evals/`: hai tình huống (nói đúng quy tắc vẽ và phá; từ chối coi hai điểm hoặc râu là trendline bị phá).

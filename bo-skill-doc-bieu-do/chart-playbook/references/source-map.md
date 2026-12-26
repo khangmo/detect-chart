@@ -70,7 +70,7 @@ Mục đích: cho phép kiểm tra từng quy tắc về đúng trang gốc, bi�
 
 | Vấn đề | Trong nguồn | Cách xử lý |
 |---|---|---|
-| Hướng kéo Fibo retracement | Lời văn (tr.5): C1 tăng kéo từ trên xuống, C1 giảm kéo từ dưới lên. Hình (tr.4, 5, 7): kéo xuôi chiều xu thế | Quy mọi thứ về `depth %`; xem bảng quy đổi ở `chart-fib-retracement` |
+| Hướng kéo Fibo retracement | Lời văn (tr.5): C1 tăng kéo từ trên xuống, C1 giảm kéo từ dưới lên. Hình (tr.4, 5, 7): nhãn 0 ở đầu C1. MT4 và TradingView đặt nhãn 0 ở điểm thả chuột thì lời và hình khớp nhau | Quy mọi thứ về `depth %`; xem bảng quy đổi ở `chart-fib-retracement` |
 | 76.4 hay 78.6 | Văn bản ghi 76.4; hình TradingView dùng 0.786 | Chọn một mức và giữ nguyên |
 | "Xác suất chiến thắng > 1" | Số lệnh thắng/thua > 1 với RR ≥ 1:1; nhưng bảng tr.58 cho thấy RR 1:2 chỉ cần thắng ~4/10 | Theo dõi cả tỷ lệ thắng, RR và kỳ vọng mỗi lệnh |
 | Không đánh ngược EMA H4 và mua gom vùng 71 | Hai chế độ cùng tồn tại | Tách thành A/B (thuận EMA) và C (an toàn hoặc sớm) |

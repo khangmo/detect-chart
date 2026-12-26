@@ -26,7 +26,7 @@ Hai khung xu hướng chính cùng hướng thì xu hướng rõ; ngược hư�
 |---|---|---|
 | `chart-playbook` | Quy trình 6 bước, thời điểm vào lệnh (kèm 12 ví dụ có hình), bảng tình huống, công thức cốt lõi, mẫu báo cáo, tham chiếu, script, evals | Mọi yêu cầu đọc biểu đồ hoặc lập kế hoạch giao dịch, hỏi "vào lúc nào"; điểm vào của cả bộ |
 | `chart-fx-scan` | Rà soát 24 cặp FOREX của người dùng và vàng XAUUSD: tải nến, chạy bộ quy tắc cho từng mã, xếp loại CÓ KẾ HOẠCH / SẮP KÍCH HOẠT / THEO DÕI / KHÔNG VÀO ĐƯỢC / ĐỨNG NGOÀI, rồi vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu bằng mũi tên) và nhận định đầy đủ cho cặp có thể vào lệnh, kể cả phải chờ | "Rà soát forex", "quét các cặp", "cặp nào vào lệnh được", "hôm nay có kèo nào" |
-| `chart-fx-grid` | Vẽ 1d, 4h, 1h, 15m cho 24 cặp FOREX vào một trang HTML dạng lưới, bấm ảnh để xem toàn màn hình (`grid_fx.py`) | "Vẽ chart tất cả các cặp forex", "bảng chart forex" |
+| `chart-fx-grid` | Vẽ 1d, 4h, 1h, 15m cho 24 cặp FOREX và vàng XAUUSD vào một trang HTML dạng lưới, bấm ảnh để xem toàn màn hình (`grid_fx.py`) | "Vẽ chart tất cả các cặp forex", "bảng chart forex" |
 | `chart-setup-tps` | Mẫu TPS (Thùng Phá Sảnh) của người dùng: 4h giá trên (dưới) cả EMA34 và EMA89, 15m có đường xu hướng của nhịp hồi, nến phá đường và vượt EMA34, test lại hộp, hình thành Dow; trạng thái, hai dừng lỗ, mục tiêu đầu là đỉnh neo; bộ dò `tps.py` | Người dùng nhắc "TPS", "Thùng Phá Sảnh", "có TPS không" trên một cặp |
 | `chart-tps-scan` | Rà soát 24 cặp FOREX tìm TPS (`scan_tps.py`): xếp CÓ TPS / SẮP KÍCH HOẠT / THEO DÕI / KHÔNG VÀO ĐƯỢC / ĐÃ QUA / KHÔNG CÓ TPS, vẽ hình kế hoạch có đường xu hướng, hộp và mức Dow; báo mức hiếm | "Rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không" |
 | `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (từ 3 điểm chạm, đủ dốc, cắt râu bất thường) và khi nào coi là bị phá | "Vẽ trendline thế nào", "phá trendline chưa" |
@@ -36,7 +36,7 @@ Hai khung xu hướng chính cùng hướng thì xu hướng rõ; ngược hư�
 | `chart-fib-extension` | Mục tiêu chốt lời 100/161.8/261.8 neo từ đầu chu kỳ, chia phần (chỉ sau khi giá phá đỉnh/đáy C1) | Hỏi "chốt lời ở đâu", đặt TP, hỏi neo Fibo ở đâu |
 | `chart-setup-ema-value-zone` | Setup A: vào tại vùng giá trị EMA | Xu hướng chính đã rõ, hỏi điểm vào khi giá hồi về EMA |
 | `chart-setup-breakout-retest` | Setup B: phá cản rồi test lại | Hỏi về breakout, retest, phá trendline |
-| `chart-divergence-accumulation` | Phân kỳ/hội tụ MACD, gom/xả, setup C | Hỏi "có phân kỳ không", "sắp đảo chiều chưa", "đang gom hay xả", bắt đáy |
+| `chart-divergence-accumulation` | Phân kỳ/hội tụ MACD, gom/xả, setup C (mua; bán với forex, vàng, hợp đồng) | Hỏi "có phân kỳ không", "sắp đảo chiều chưa", "đang gom hay xả", bắt đáy |
 | `chart-risk-plan` | Mức lỗ cố định, khối lượng, RR, kỳ vọng, hạn mức, nhật ký, kiểm chứng | Hỏi "vào bao nhiêu", all-in, cắt lỗ, DCA |
 
 Thứ tự đọc gợi ý cho người: `chart-playbook` → `chart-dow-structure` → `chart-trend-filter` → các skill còn lại.

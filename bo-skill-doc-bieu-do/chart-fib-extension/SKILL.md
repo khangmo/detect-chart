@@ -49,6 +49,17 @@ Ví dụ dữ liệu thật (BTCUSDT 1d, nến đóng đến 15/09/2026): chu k�
 
 Kiểm chứng công thức với biểu đồ trong tài liệu: NULSBTC (tr.67) có `P2 = 0.0002933`, `AB = 0.0000729` → mức 1.618 = 0.00041125 và 2.618 = 0.00048414, khớp nhãn trên hình. ONTBTC (tr.31) có `P2 = 0.0008156`, `AB = 0.0001811` → 1.618 = 0.0011086, 2.618 = 0.0012897, khớp nhãn trên hình.
 
+### Thao tác trên phần mềm [ADD]
+
+| Bước | MT4 | TradingView |
+|---|---|---|
+| 1. Chọn công cụ | Insert → Fibonacci → Expansion | *Trend-Based Fib Extension* |
+| 2. Đặt ba điểm | `P0` đầu chu kỳ → `P1` cuối C1 đầu tiên → `P2` cuối C2 đầu tiên | cùng thứ tự, bấm ba lần |
+| 3. Chỉnh mức | có 61.8, 100, 161.8; thêm 261.8 trong thuộc tính | giữ 0.618, 1, 1.618, 2.618 |
+| 4. Kiểm lại | mức 100 phải cách `P2` đúng bằng quãng `P0 → P1` | như MT4 |
+
+Đừng nhầm với công cụ Retracement (2 điểm), dù nó cũng hiện được mức 161.8: hai công cụ cho mức giá khác nhau.
+
 ## Kế hoạch chốt lời
 
 - Ba mục tiêu theo tài liệu: **100, 161.8, 261.8**; phổ biến nhất là 161.8 và 261.8; "ăn được tới 1.618 hay 2.618 cũng lồi mồm rồi" [DOC tr.16].

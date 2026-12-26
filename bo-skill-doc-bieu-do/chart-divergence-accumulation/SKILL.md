@@ -1,6 +1,6 @@
 ---
 name: chart-divergence-accumulation
-description: "Nhận diện phân kỳ/hội tụ MACD (12,26,9, tốt nhất ở H4) và cấu trúc gom hàng/xả hàng (đáy-đỉnh cao dần so với thấp dần) để làm đèn cảnh báo; kèm setup C: mua sau khi gom hàng đã xác nhận (bản an toàn và bản sớm), cùng quy tắc không bình quân giá xuống. Dùng khi người dùng hỏi 'có phân kỳ không', 'hội tụ chưa', 'sắp đảo chiều chưa', 'đang gom hay đang xả', 'đáy chưa', 'có nên bắt đáy', 'cá mập gom hàng', 'nên giữ hay cắt', hoặc trước khi mua thêm hay giữ lệnh sau một đợt tăng dài. EN: MACD divergence/convergence and accumulation/distribution structure as warning lights, plus a confirmed-accumulation entry."
+description: "Nhận diện phân kỳ/hội tụ MACD (12,26,9, tốt nhất ở H4) và cấu trúc gom hàng/xả hàng (đáy-đỉnh cao dần so với thấp dần) để làm đèn cảnh báo; kèm setup C: mua sau khi gom hàng đã xác nhận, hoặc bán sau khi xả hàng đã xác nhận với forex, vàng và hợp đồng (bản an toàn và bản sớm), cùng quy tắc không bình quân giá xuống. Dùng khi người dùng hỏi 'có phân kỳ không', 'hội tụ chưa', 'sắp đảo chiều chưa', 'đang gom hay đang xả', 'đáy chưa', 'có nên bắt đáy', 'cá mập gom hàng', 'nên giữ hay cắt', hoặc trước khi mua thêm hay giữ lệnh sau một đợt tăng dài. EN: MACD divergence/convergence and accumulation/distribution structure as warning lights, plus a confirmed-accumulation entry."
 metadata:
   version: "1.12.4"
   language: "vi, kèm tóm tắt EN"
@@ -9,7 +9,7 @@ metadata:
 
 # Phân kỳ - hội tụ và nhận diện gom/xả hàng (kèm setup C)
 
-> **EN TL;DR.** Bearish divergence: price makes a higher high but MACD (above zero) makes a lower high; bullish convergence is the mirror image below zero. Both are WARNING lights, best on H4, never triggers on their own: the course says they warn of a reversal (convergence on H4: the market turns up, p.33) but also that convergence does not guarantee a rise (p.36). Distribution = lower highs and lower lows after an advance, usually with divergence. Accumulation = convergence plus at least two higher lows and two higher highs after a decline; if the second low is lower than the first it is NOT accumulation. Setup C buys only after a resistance breaks (safe version also requires an H4 close above EMA 89; early version uses half size). Never average down in a downtrend; cut when Dow breaks and wait for accumulation to re-enter.
+> **EN TL;DR.** Bearish divergence: price makes a higher high but MACD (above zero) makes a lower high; bullish convergence is the mirror image below zero. Both are WARNING lights, best on H4, never triggers on their own: the course says they warn of a reversal (convergence on H4: the market turns up, p.33) but also that convergence does not guarantee a rise (p.36). Distribution = lower highs and lower lows after an advance, usually with divergence. Accumulation = convergence plus at least two higher lows and two higher highs after a decline; if the second low is lower than the first it is NOT accumulation. Setup C buys only after a resistance breaks (safe version also requires an H4 close above EMA 89; early version uses half size). Its mirror sells after distribution once a support breaks, only where shorting is possible. Never average down in a downtrend; cut when Dow breaks and wait for accumulation to re-enter.
 
 **Nhãn nguồn:** [DOC tr.N] tài liệu gốc · [BASE] kiến thức nền · [ADD] bổ sung của người soạn.
 
@@ -23,6 +23,19 @@ Phân kỳ phản ánh người mua đã bớt hào hứng ở giá cao nhưng c
 - **Tài liệu cũng tự giới hạn** [DOC tr.36]: hội tụ không có nghĩa giá sẽ tăng, vẫn lấy Dow và MA làm nền. WANBTC (tr.36) và kịch bản gom của BTC (tr.70) đều vỡ.
 - **Cách đọc của bộ skill** [ADD]: gọi là **khả năng** đảo chiều, chưa phải đã đảo chiều. Chỉ coi là xác nhận khi cấu trúc đổi: sau hội tụ có đáy cao dần, đỉnh cao dần rồi phá một kháng cự [DOC tr.44–45, 50]; sau phân kỳ thì đỉnh và đáy thấp dần, phá hỗ trợ [DOC tr.43–44].
 - **Khi được hỏi "giá sắp đảo chiều chưa"**, trả lời đủ ba ý: có hội tụ hoặc phân kỳ không và còn `STANDING` không; tài liệu coi đó là dấu hiệu đảo chiều; còn thiếu xác nhận nào, ở mức giá nào.
+
+### Gặp phân kỳ hoặc hội tụ thì làm gì
+
+| Bước | Phân kỳ (cảnh báo giảm) | Hội tụ (cảnh báo tăng) |
+|---|---|---|
+| 1. Thấy tín hiệu ở khung lớn (H4; crypto và vàng xem thêm D1) | chưa bán | chưa mua |
+| 2. Ngừng vào theo hướng cũ | không mua mới, dù giá vừa phá theo Dow; lệnh mua đang lãi thì siết dừng lỗ hoặc chốt dần | không bán mới; lệnh bán đang lãi thì siết dừng lỗ hoặc chốt dần |
+| 3. Xuống khung nhỏ hơn chờ một cú phá có nến đóng cửa | phá xuống: trendline, hỗ trợ hoặc theo Dow | phá lên: trendline, kháng cự hoặc theo Dow |
+| 4. Chờ giá quay lại thử mức vừa phá rồi mới vào | bán theo setup C chiều bán (mục 4) | mua theo setup C (mục 4) |
+
+- Ba loại phá khác nhau về độ sớm và độ chắc: xem `chart-playbook`, mục "Ba loại breakout". Phá trendline hay mức ngang một mình chưa đủ để vào: vẫn phải đạt đủ điều kiện của setup C.
+- Tín hiệu đã `FAILED` (mục 1) thì bỏ cả trình tự.
+- Trình tự này tham khảo video "Xác định dấu hiệu phân kì hội tụ và phương pháp giao dịch" của HEALER Financial (9/2021, đọc qua phụ đề tự động), đã gắn thêm quy tắc của bộ skill [ADD]. Chưa có thống kê.
 
 ## 1. Phân kỳ / hội tụ MACD
 
@@ -47,7 +60,9 @@ Trên H1/H4 sau một chuỗi giảm: hội tụ, rồi **hỗ trợ sau cao hơ
 
 Chú ý: "cá/cá mập" là cách diễn giải của tài liệu, không có bằng chứng ai đang mua hay bán. Điều thực sự dùng được là mô tả cấu trúc giá ở trên.
 
-## 4. Setup C: mua sau gom hàng đã xác nhận
+## 4. Setup C: vào sau gom hàng (mua) hoặc xả hàng (bán) đã xác nhận
+
+### Chiều mua: sau gom hàng đã xác nhận
 
 | Điều kiện | Bản an toàn | Bản sớm |
 |---|---|---|
@@ -61,6 +76,22 @@ Chú ý: "cá/cá mập" là cách diễn giải của tài liệu, không có b
 - Bản sớm là cách giảng viên đã làm với XRP vùng 71 (tr.45), tức bắt đảo chiều dựa trên hội tụ và dấu vết hỗ trợ/kháng cự [DOC tr.33, 45]. Rủi ro cao hơn, nên vào nhỏ.
 - **Vô hiệu:** xuất hiện đáy mới thấp hơn đáy cao dần gần nhất; hoặc giá phá cản rồi đóng cửa lại dưới nó.
 - Hội tụ vỡ là chuyện có thật: WANBTC (tr.36) và kịch bản "gom" của BTC tháng 6/2018 (tr.70) đều bị phá.
+
+### Chiều bán: sau xả hàng đã xác nhận [ADD]
+
+Ảnh gương của bảng trên, **chỉ dùng khi bán khống được** (forex, vàng, hợp đồng). Tài liệu gốc viết setup C cho mua spot; chiều bán do người soạn bổ sung, chưa backtest.
+
+| Điều kiện | Bản an toàn | Bản sớm |
+|---|---|---|
+| Phân kỳ trên H1/H4 | có | có |
+| ≥ 2 đỉnh thấp dần và ≥ 2 đáy thấp dần, đỉnh sau thấp hơn đỉnh trước | có | có |
+| Một nến đóng cửa thủng hỗ trợ gần nhất | có | có |
+| H4 đóng cửa dưới EMA 89 | có | không |
+| Khối lượng | chuẩn theo `chart-risk-plan` | nhỏ, tối đa khoảng 50% mức chuẩn |
+
+- **Dừng lỗ:** trên đỉnh thấp dần gần nhất. **Chốt lời:** hỗ trợ cũ, chia phần; chỉ sau khi giá phá đáy C1 mới dùng `chart-fib-extension`.
+- **Vô hiệu:** xuất hiện đỉnh mới cao hơn đỉnh thấp dần gần nhất; hoặc giá thủng hỗ trợ rồi đóng cửa lại trên nó.
+- Spot không bán khống: phân kỳ và cấu trúc xả chỉ dùng để ngừng mua, giữ hay cắt (mục 5).
 
 ## 5. Giữ, cắt, bình quân giá
 

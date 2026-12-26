@@ -89,6 +89,24 @@ Cả quy trình trên chỉ để trả lời một câu: **nến nào được 
 
 Chưa có nến kích hoạt thì không có lệnh. Giá chạy luôn không quay lại test thì không đuổi (một số kèo tốt sẽ bị bỏ lỡ; đó là cái giá của kỷ luật). Báo cáo ghi thời điểm vào ở mục 4 và 5 (nến nào, đóng cửa lúc nào, hoặc đang chờ nến nào ở mức giá nào).
 
+## Ba loại breakout: phân biệt trước khi hành động
+
+Người dùng hỏi "đây là phá gì", "phá thế này đã vào được chưa", hay biểu đồ vừa phá một đường hoặc một mức: nói rõ là loại nào trong ba loại. "Sớm" hay "muộn" là thứ tự xuất hiện thường gặp, không phải xếp hạng lãi lỗ (chưa có thống kê).
+
+| | Phá trendline (đường chéo) | Phá hỗ trợ, kháng cự (mức ngang) | Phá theo Dow |
+|---|---|---|---|
+| Cái bị phá | đường nối ít nhất 3 đỉnh (đáy) của nhịp hồi | vùng giá đã nhiều lần chặn giá | điểm cuối C1 (`P1`), sau khi đã có nhịp C2: cấu trúc C1 → C2 → C1 |
+| Thường xuất hiện | sớm nhất | tùy vị trí của mức | muộn hơn |
+| Nói được gì | nhịp hồi có thể đã hết | phe kia yếu đi ở mức đó, có thể đảo chiều | xu thế tiếp diễn được xác nhận (C1 tái diễn) |
+| Chưa nói được gì | chưa xác nhận xu hướng | chưa xác nhận xu hướng nếu không đủ cấu trúc C1 → C2 → C1 | không bảo đảm giá đi tiếp; vẫn có phá hụt |
+| Làm gì | chỉ dùng theo hướng bộ lọc xu hướng cho phép; không dùng một mình để vào | dùng làm mục tiêu, mốc vô hiệu, hoặc điểm phá của setup C (sau gom); không vào chỉ vì vừa thủng một mức | setup B: chờ quay lại test `P1` |
+| Đọc thêm | `chart-trendline`, `chart-setup-tps` | `chart-divergence-accumulation` | `chart-setup-breakout-retest` |
+
+- Cả ba đều tính bằng **nến đóng cửa** vượt, không tính râu.
+- Một mức ngang trùng đúng `P1` thì đó là phá theo Dow.
+- Ba cách trùng nhau là ca TPS (mục TPS bên dưới).
+- Nguồn: phá cản và phá trendline là các cách vào lệnh [DOC tr.25, 37, 40]; cách đặt ba loại cạnh nhau tham khảo video "Phân biệt các loại breakout" của HEALER Financial (11/2021, đọc qua phụ đề tự động) và được người soạn bổ sung quy tắc của bộ skill [ADD]. Khác video: bộ skill không dùng phá trendline để đánh đảo chiều ngược khung lọc, và đòi ít nhất 3 điểm chạm.
+
 ## Rà soát nhiều cặp FX (từ 1.8)
 
 Người dùng nhờ rà soát cả danh sách forex của họ (24 cặp và vàng XAUUSD) để tìm cơ hội vào lệnh: dùng skill `chart-fx-scan`. Script `scripts/scan_fx.py` tải nến từng cặp, chạy đúng quy trình trên cho mỗi cặp, xếp loại (CÓ KẾ HOẠCH, SẮP KÍCH HOẠT, THEO DÕI, KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC, ĐỨNG NGOÀI) rồi bạn làm nhận định đầy đủ cho cặp đáng chú ý theo báo cáo 8 mục bên dưới, kèm hình kế hoạch (điểm vào, dừng lỗ, mục tiêu bằng đường thẳng có mũi tên) cho cặp có thể vào lệnh, kể cả phải chờ (từ 1.9; cả nhóm THEO DÕI từ 1.9.1, chưa phá P1 thì chưa có mục tiêu). Chỉ một cặp thì làm thẳng theo quy trình ở trên.
@@ -140,6 +158,8 @@ Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo m�
 | Phân kỳ MACD trên khung chính (FX: cả khung bối cảnh H4) sau đợt tăng | Cảnh báo khả năng đảo chiều giảm: không mua mới; siết dừng lỗ hoặc chốt dần | [DOC tr.32–33, 55] |
 | Hội tụ trên H4 mà cấu trúc chưa đổi (chưa có đáy và đỉnh cao dần) | Nói là khả năng đảo chiều tăng, chưa mua; chờ cấu trúc đổi và phá cản (setup C) | [DOC tr.33, 36, 45; cách đọc: ADD] |
 | Hội tụ + ít nhất 2 đáy cao dần + 2 đỉnh cao dần | Đưa vào danh sách theo dõi; mua khi phá một kháng cự (C) | [DOC tr.45, 50] |
+| Hội tụ khi đang canh bán | Không bán mới; lệnh bán đang lãi thì siết dừng lỗ hoặc chốt dần | [ADD: gương của phân kỳ] |
+| Forex, vàng, hợp đồng: phân kỳ + ít nhất 2 đỉnh thấp dần + 2 đáy thấp dần | Theo dõi; bán khi thủng một hỗ trợ (C chiều bán). Spot: chỉ ngừng mua, giữ hay cắt | [ADD] |
 | Giá chạm mục tiêu Fibo extension | Chốt phần theo kế hoạch; không bắt đảo chiều | [DOC tr.16, 18, 63] |
 | Đang giữ hàng mà giá phá hỗ trợ | Cắt; chờ dấu hiệu gom mới vào lại; không bình quân giá xuống | [DOC tr.52–54, 61] |
 | Giá quá xa EMA, cùng chiều xu thế (ví dụ 4+ ATR dưới EMA 34 khi đang giảm) | Không đuổi theo; chờ hồi về vùng giá trị (A) hoặc test lại mức vừa phá (B) | [DOC tr.23; ngưỡng: ADD] |

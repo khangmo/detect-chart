@@ -48,12 +48,13 @@ depth = |C2_extreme − C1_end| / |C1_start − C1_end|
 
 ## Quy đổi nhãn Fibo ↔ độ hồi (rất dễ nhầm)
 
-Tài liệu có hai cách vẽ cho kết quả đảo nhãn:
+Nhãn đảo tùy nhãn 0 nằm ở đầu nào của C1. **Nhìn vị trí nhãn 0 trên hình, đừng suy từ chiều tay kéo.** Trong bộ skill, "xuôi chiều" và "ngược chiều" là chiều đi từ nhãn 0 sang nhãn 1.
 
-- **Các hình ví dụ (tr.4, 5, 7):** nhãn 0 ở *đầu* C1, nhãn 1 ở *cuối* C1 (kéo xuôi chiều xu thế). Khi đó `depth = 1 − nhãn`.
-- **Lời văn (tr.5):** "C1 tăng thì kéo từ trên xuống, C1 giảm thì kéo từ dưới lên" (kéo ngược chiều xu thế), nhãn 0 ở *cuối* C1. Khi đó `depth = nhãn`. Tài liệu nói hai cách đều được vì Fibo đối xứng [DOC tr.5].
+- **Nhãn 0 ở *đầu* C1 (xuôi chiều):** `depth = 1 − nhãn`. Các hình ví dụ trong tài liệu (tr.4, 5, 7) theo cách này.
+- **Nhãn 0 ở *cuối* C1 (ngược chiều):** `depth = nhãn`.
+- Tài liệu dặn "C1 tăng thì kéo từ trên xuống, C1 giảm thì kéo từ dưới lên" và nói hai cách đều được vì Fibo đối xứng [DOC tr.5]. MT4 và TradingView thường đặt nhãn 0 ở điểm **thả chuột**, nên kéo đúng lời dặn này cho nhãn 0 ở *đầu* C1, khớp với các hình [ADD, sửa cách đọc trước đây; hãy kéo thử trên phần mềm của bạn].
 
-| Nhãn (kéo xuôi chiều) | depth | Nhãn (kéo ngược chiều) |
+| Nhãn (0 ở đầu C1) | depth | Nhãn (0 ở cuối C1) |
 |---|---|---|
 | 0.786 (hoặc 0.764) | ≈ 21–24% | 0.236 |
 | 0.618 | 38.2% | 0.382 |
@@ -62,6 +63,17 @@ Tài liệu có hai cách vẽ cho kết quả đảo nhãn:
 | 0.236 | 76.4% | 0.764 (hoặc 0.786) |
 
 Văn bản dùng 76.4 nhưng công cụ TradingView mặc định 78.6; chọn một mức và giữ nguyên [ADD]. **Luôn báo cáo `depth` theo %** và ghi cách vẽ đã dùng.
+
+### Thao tác đo độ hồi trên phần mềm [ADD]
+
+| Bước | MT4 | TradingView |
+|---|---|---|
+| 1. Chọn công cụ | Insert → Fibonacci → Retracement | *Fib Retracement* |
+| 2. Kéo | giữa hai điểm xoay đầu và cuối của C1 | giữa hai điểm xoay đầu và cuối của C1 |
+| 3. Kiểm nhãn 0 | xem nằm ở đầu hay cuối C1 | xem nằm ở đầu hay cuối C1; có tùy chọn *Reverse* để đảo |
+| 4. Đọc độ hồi | đổi nhãn sang `depth` theo bảng trên | đổi nhãn sang `depth` theo bảng trên |
+
+Công cụ này chỉ để đo độ hồi. Một số người kéo nó rồi lấy mức 161.8 làm mục tiêu; bộ skill không làm vậy, mục tiêu lấy bằng công cụ 3 điểm (`chart-fib-extension`).
 
 ## Cách đọc
 
