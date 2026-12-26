@@ -1445,7 +1445,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         entry_agreement = "AGREE" if rel == want else ("BETWEEN" if rel == "BETWEEN" else "COUNTER")
     # Xu hướng chính đọc từ HAI khung (bối cảnh + chính), theo cách đọc biểu đồ của người dùng bộ skill [ADD]: tài liệu gốc chỉ có H4
     # làm khung lọc và không có quy tắc cho khung lớn hơn. Hai khung cùng hướng thì xu hướng chính rõ; ngược hướng thì đứng ngoài
-    # (xung đột tầng 1); khung bối cảnh chưa rõ hướng thì không chặn nhưng ghi rõ mới một khung xác nhận.
+    # (xung đột tầng 1); khung bối cảnh chưa rõ hướng cũng đứng ngoài (người dùng, 26/12/2026: không đồng thuận thì bỏ qua).
     ctx_note = None
     ctx_state = crep["trend"]["state"] if crep is not None else None
     if crep is None:
@@ -1465,7 +1465,9 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
                              f"đang ở chế độ chỉ cảnh báo (--context-warn-only), kết luận không bị chặn.")
         elif ctx_note == "UNCLEAR":
             notes.append(f"Khung bối cảnh {crep['label']} chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang): xu hướng chính mới được "
-                         f"một khung ({pl_}) xác nhận, thận trọng hơn.")
+                         f"một khung ({pl_}) xác nhận" + (", hai khung chưa đồng thuận: đứng ngoài." if PARAMS["context_gate"] else ", thận trọng hơn."))
+            if PARAMS["context_gate"]:
+                bias = "STAND_ASIDE"
     trend_frames = {"context": crep["label"] if crep is not None else None, "primary": pl_, "context_state": ctx_state,
                     "primary_state": state, "agreement": tf_agree, "gate": bool(PARAMS["context_gate"])}
 
@@ -1519,6 +1521,21 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         pl = setup_b_plan(legs, atr_p, major, cyc["levels"] if (local_ok and cyc_ok) else None, wait,
                           cost_of(legs["c1"]["end"][1]))
         b_out[tname] = {"status": st, "plan": _plan_json(pl, primary, tz_hours)}
+    # Người dùng (26/12/2026): vào lệnh ở khung nào thì phá Dow xét ngay trên khung đó, nên đọc thêm C1/C2 của khung vào lệnh.
+    if side and erep is not None and not entry_on_primary and erep.get("atr14"):
+        atr_e = erep["atr14"]
+        piv_b, tent_b = zigzag(entry_frame["high"], entry_frame["low"],
+                               [None if x is None else float(PARAMS["swing_detail_mult"]) * x for x in eraw["atr"]])
+        legs_e = leg_structure(piv_b, tent_b, entry_frame["high"], entry_frame["low"], entry_frame["close"],
+                               "UP" if side == "LONG" else "DOWN", atr_e, PARAMS.get("min_bounce_atr"))
+        if legs_e.get("state") == "OK":
+            st = setup_b_state(legs_e, entry_frame["high"], entry_frame["low"], entry_frame["close"], atr_e)
+            local_ok = st.get("state") in EXT_STATES
+            cyc_ok = bool(cyc and cyc["state"] == "CONFIRMED" and cyc["direction"] == legs_e["direction"])
+            wait = "INVALID" if st.get("state") == "INVALID" else ("LOCAL" if not local_ok else (None if cyc_ok else "CYCLE"))
+            pl = setup_b_plan(legs_e, atr_e, major, cyc["levels"] if (local_ok and cyc_ok) else None, wait,
+                              cost_of(legs_e["c1"]["end"][1]))
+            b_out["entry"] = {"status": st, "plan": _plan_json(pl, primary, tz_hours), "direction": legs_e["direction"]}   # cản lấy từ thang chính
     setups["B"] = b_out
 
     plan_out = None
@@ -1830,6 +1847,11 @@ def format_report(res: Dict) -> str:
                      f"(hình khung vào lệnh làm đúng phép kiểm này); không vào bằng nến đang chạy")
     else:
         L.append("A: không đánh giá (thiếu khung vào hoặc BIAS không có hướng)")
+    b_entry = res["setups"]["B"].get("entry")
+    if b_entry:
+        anc_e = (b_entry.get("plan") or {}).get("anchors") or {}
+        L.append(f"B (khung vào lệnh {res['frames']['entry']['label']}): {b_entry['status'].get('state')} · P1 {_p(anc_e.get('P1'))} · "
+                 f"P2 {_p(anc_e.get('P2'))} · chỉ vào khi nến đóng cửa cùng phía hai EMA của khung này")
     for tname in ("detail", "primary"):
         bo = res["setups"]["B"].get(tname, {})
         head = f"B thang {'chi tiết' if tname == 'detail' else 'chính'}"
@@ -2598,7 +2620,7 @@ def selftest() -> int:
           and any("--context-warn-only" in f for f in r_wo["flags"]) and "chỉ cảnh báo" in format_report(r_wo) and PARAMS == saved)
     r_fl = analyze(sH4, sH1, _synth_tf(FLP, 86400), "BTCUSDT", "margin", 0.0)
     check("D1 đi ngang (UNCLEAR) còn H4 tăng: không chặn, nhưng ghi 'mới được một khung xác nhận'",
-          r_fl["bias"]["bias"] == "LONG_ONLY" and r_fl["bias"]["context_agreement"] == "UNCLEAR"
+          r_fl["bias"]["bias"] == "STAND_ASIDE" and r_fl["bias"]["context_agreement"] == "UNCLEAR"
           and r_fl["bias"]["trend_frames"]["agreement"] == "UNCLEAR"
           and any("mới được một khung" in n_ for n_ in r_fl["bias"]["notes"]) and "MỚI MỘT KHUNG XÁC NHẬN" in format_report(r_fl),
           str(r_fl["bias"]["trend_frames"]))

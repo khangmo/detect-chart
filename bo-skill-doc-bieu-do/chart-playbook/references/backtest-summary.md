@@ -9,6 +9,7 @@
 - Chạy đúng `chart_calc.py analyze` tại **mọi nến đã đóng** của khung vào lệnh, không nhìn trước (mỗi lần chỉ đưa các nến đã đóng đến lúc đó, cửa sổ 600 nến như khi tải thật), ghi lại tín hiệu setup A và B ở trạng thái `TRIGGER`.
 - Vào ở giá mở cửa nến kế; dừng lỗ và mục tiêu theo kế hoạch của skill (phương án dừng lỗ từ 1 ATR khung chính, RR sau phí ≥ 1; mục tiêu là extension của chu kỳ, cản gần nhất hoặc điểm cuối C1); chốt 50% ở TP1 rồi dời dừng lỗ về điểm vào; giữ tối đa 30 ngày; nến chạm cả dừng lỗ lẫn mục tiêu tính là dừng lỗ; một lệnh mỗi mã; dính dừng lỗ 3 lần liên tiếp thì nghỉ tới khi `BIAS` đổi.
 - Kèm các điều kiện của playbook: bỏ khi C2 hồi quá 76.4%, bỏ khi giá quá xa EMA, bỏ khi phân kỳ ngược hướng còn hiệu lực; setup B cần khung vào cùng phía hai EMA.
+- Backtest này chạy với quy tắc trước 26/12/2026 (khung bối cảnh chưa rõ vẫn vào; setup B trên khung chính đòi khung vào cùng phía): quy tắc hiện tại chưa được backtest.
 - Phí giả định: crypto 0.1% mỗi chiều, FX 2 pip khứ hồi. Không tính swap, phí funding, trượt giá.
 - Đối chứng: vào ngẫu nhiên cùng chiều `BIAS` với cùng khoảng cách dừng lỗ và mục tiêu theo ATR (200 lượt).
 - Dữ liệu: crypto 6 mã (BTC, ETH, BNB, LINK, SOL, XRP), 10/2025–12/2026, đọc xu hướng ở 1d + 4h và vào ở 1h; FX 9 cặp (AUDUSD, EURJPY, EURUSD, GBPJPY, GBPUSD, NZDUSD, USDCAD, USDCHF, USDJPY), 04/2025–12/2026, đọc xu hướng ở 4h + 1h và vào ngay trên 1h. Nến 15m của Yahoo chỉ có 60 ngày nên bộ khung FX đầy đủ (vào ở 15m) chỉ có 52 lệnh: quá ít để kết luận.

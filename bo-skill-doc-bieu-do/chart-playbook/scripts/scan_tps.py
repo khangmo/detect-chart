@@ -103,6 +103,9 @@ def tps_blockers(res: dict, d: int):
         if dv.get("type") == against and dv.get("status") == "STANDING":
             out.append("phân kỳ ngược hướng còn hiệu lực ở khung chính" + (" (phân kỳ giảm, không mua mới)" if d > 0 else " (hội tụ tăng, không bán mới)"))
             break
+    state_1h = ((res.get("bias") or {}).get("trend_frames") or {}).get("primary_state")
+    if state_1h and state_1h != ("UP" if d > 0 else "DOWN"):
+        out.append("khung 1h chưa cùng chiều với 4h: vào lệnh trên 15m cần cả 4h, 1h, 15m đồng thuận")
     return out
 
 
@@ -418,6 +421,11 @@ def build_report(rows, meta) -> str:
         L.append(f"## {STAGE_VI['PASSED']} ({len(by['PASSED'])})")
         for r in by["PASSED"]:
             L.append(head(r) + f": {r['waiting']}")
+    h1_rows = [r for r in rows if r.get("h1_tps")]
+    if h1_rows:
+        L.append("")
+        L.append(f"## TPS trên khung 1h ({len(h1_rows)}): chỉ nêu trạng thái, chưa dựng kế hoạch hay hình")
+        L.extend(f"- {r['h1_tps']}" for r in h1_rows)
     if by["ERROR"]:
         L.append("")
         L.append(f"## {STAGE_VI['ERROR']} ({len(by['ERROR'])})")
@@ -517,6 +525,11 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
                 row["last_time"] = (last + timedelta(hours=tz)).strftime("%Y-%m-%d %H:%M")
                 row["age_hours"] = round((now - last).total_seconds() / 3600.0, 2)
             row["frame_lag"] = "; ".join(g["text"] for g in tps.pair_lags(m15, h4, tz))
+            if os.path.isfile(os.path.join(pdir, "h1.csv")):        # TPS ngay trên 1h (vào ở 1h: không xét 15m)
+                h1, _h4 = tps.load_pair_frames(pdir, "h1")
+                t1 = tps.detect_pair(h1, h4, P)
+                if t1["state"] in ("TRIGGER", "TESTING", "BROKEN", "LINE"):
+                    row["h1_tps"] = tps.describe(t1, tz, row["name"])
             row["files"] = {"dir": pdir}
             if res is not None:
                 row["files"].update(analysis=os.path.join(pdir, "a.json"), report=os.path.join(pdir, "bao-cao.txt"))
@@ -576,6 +589,8 @@ def _fake_res_for(t: dict, atr_1h: float = 0.20, **kw) -> dict:
     """Kết quả analyze tối thiểu cho classify_tps (dựa trên sf._fake_res): khung chính 1h có ATR atr_1h, khung vào 15m có giá đóng cửa cuối là giá nến kích hoạt."""
     res = sf._fake_res()
     res["frames"]["primary"].update(atr14=atr_1h)
+    if t.get("side") == "SHORT":                              # 1h cùng chiều với TPS, như dữ liệu thật khi cả ba khung đồng thuận
+        res["bias"]["trend_frames"].update(primary_state="DOWN")
     last = (t.get("levels") or {}).get("entry") or (t.get("levels") or {}).get("entry_ref") or 1.0
     res["frames"]["entry"].update(last_close=last, last_close_time="2026-11-03 15:00", atr14=0.07)
     res["costs"] = {"fee_pct_side": 0.0, "spread_pips": 2.0, "pip": 0.01}
@@ -723,7 +738,7 @@ def selftest() -> int:
         else:
             print("BỎ QUA: không có matplotlib nên không kiểm phần vẽ hình.")
         with open(os.path.join(tmp, "scan", "tps.json"), encoding="utf-8") as fh:
-            check("tps.json đọc lại được và ghi tham số đã dùng", json.load(fh)["params"]["min_touches"] == 3)
+            check("tps.json đọc lại được và ghi tham số đã dùng", json.load(fh)["params"]["min_touches"] == 2)
         # chạy main() thật hai lượt liên tiếp, chỉ thay hàm tải bằng nến mẫu: lượt cũ rút về tóm tắt (v1.12.3)
         def fake_fetch(pair, out_dir, timeout=300):
             shutil.copytree(pdir, os.path.join(out_dir, pair), dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.json", "*.txt"))

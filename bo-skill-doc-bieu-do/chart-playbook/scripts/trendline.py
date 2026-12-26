@@ -154,12 +154,15 @@ def value(line, k):
     return line["pa"] + line["slope"] * (k - line["a"])
 
 
-def side_of(S):
-    """Phía của bộ lọc trên một khung: giá đóng cửa trên cả hai EMA là LONG, dưới cả hai là SHORT."""
-    cl, e34, e89 = S["c"][-1], S["e34"][-1], S["e89"][-1]
-    if e34 is None or e89 is None:
-        return None
-    return "LONG" if cl > e34 and cl > e89 else ("SHORT" if cl < e34 and cl < e89 else None)
+def side_of(S, pair="EURUSD"):
+    """Phía của bộ lọc trên một khung, đúng quy tắc của bộ skill (chart_calc.trend_state): giá đóng cửa cùng phía cả hai EMA VÀ EMA 89 dốc
+    cùng chiều, theo hồ sơ của loại tài sản. LONG, SHORT hoặc None (chưa rõ)."""
+    profile = c.resolve_profile("auto", pair)[0]
+    with c._ParamScope(dict(c.PROFILES[profile])):
+        atr_now = S["atr"][-1]
+        r = c.trend_state(S["c"], flat_lookback=int(c.PARAMS["flat_lookback"]), flat_pct=float(c.PARAMS["flat_pct"]),
+                          atr_value=atr_now, flat_atr=c.PARAMS["flat_atr"])
+    return {"UP": "LONG", "DOWN": "SHORT"}.get(r["state"])
 
 
 def role(line, h4_side):
@@ -169,7 +172,7 @@ def role(line, h4_side):
     if not line["valid"]:
         return "đường nháp: chỉ theo dõi, chưa làm tín hiệu"
     if h4_side is None:
-        return "H4 chưa rõ hướng: chỉ theo dõi"
+        return "khung lọc chưa đồng thuận: bỏ qua"
     if h4_side == want:
         return f"đường nhịp hồi, thuận H4: phá {'lên' if up else 'xuống'} rồi quay lại thử mới {'mua' if up else 'bán'}"
     return f"đường dọc xu hướng H4: phá {'lên' if up else 'xuống'} chỉ để cảnh báo hoặc thoát lệnh {'bán' if up else 'mua'}, không đánh ngược"
@@ -251,7 +254,7 @@ def draw(S, lines, title, path, tz, dec, P=PARAMS):
 
 def fetch(pair, data_dir):
     script = ["fetch_gold.py"] if pair == s.GOLD else ["fetch_fx.py", pair]
-    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, script[0]), *script[1:], "--out-dir", data_dir, "--frames", "h1,h4"]
+    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, script[0]), *script[1:], "--out-dir", data_dir, "--frames", "h1,h4" if pair == s.GOLD else "m15,h1,h4"]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     except subprocess.TimeoutExpired:
@@ -316,7 +319,7 @@ def main(argv=None) -> int:
     ap.add_argument("--pairs", help="ví dụ EUR/USD,USDJPY,XAUUSD")
     ap.add_argument("--csv", help="một tệp nến của bạn thay cho --pairs")
     ap.add_argument("--name", default="", help="tên ghi trên hình khi dùng --csv")
-    ap.add_argument("--frames", default="h1,h4", help="h1, h4 (mặc định cả hai)")
+    ap.add_argument("--frames", default="h1,h4", help="h4, h1, m15 (mặc định h1,h4; thêm m15 khi vào lệnh trên 15m, chỉ cặp tiền)")
     ap.add_argument("--out-dir", help="thư mục ghi hình (mặc định trendline/<ngày-giờ>)")
     ap.add_argument("--no-fetch", action="store_true", help="dùng nến đã tải trong OUT_DIR/du-lieu")
     ap.add_argument("--tz", type=float, default=7.0)
@@ -324,8 +327,8 @@ def main(argv=None) -> int:
     if bool(a.pairs) == bool(a.csv):
         ap.error("cần đúng một trong --pairs hoặc --csv")
     frames = [f.strip().lower() for f in a.frames.split(",") if f.strip()]
-    if not a.csv and (not frames or set(frames) - {"h1", "h4"}):
-        ap.error("--frames chỉ nhận h1, h4")
+    if not a.csv and (not frames or set(frames) - {"m15", "h1", "h4"}):
+        ap.error("--frames chỉ nhận m15, h1, h4")
     if not rc.HAVE_MPL:
         other = rc.drawing_python()
         if other and os.path.abspath(other) != os.path.abspath(sys.executable):
@@ -354,13 +357,17 @@ def main(argv=None) -> int:
                     print(f"{pair}: LỖI tải: {msg}")
                     failed += 1
                     continue
-            jobs += [(pair, f, os.path.join(data_dir, f + ".csv"), os.path.join(data_dir, "h4.csv")) for f in frames]
+            jobs += [(pair, f, os.path.join(data_dir, f + ".csv"), os.path.join(data_dir, "h4.csv")) for f in frames
+                     if not (pair == s.GOLD and f == "m15")]
 
     done = 0
     for name, frame, csv_path, h4_path in jobs:
         try:
             S, dec = load(csv_path)
-            h4_side = side_of(load(h4_path)[0]) if h4_path else side_of(S)
+            h4_side = side_of(load(h4_path)[0], name) if h4_path else side_of(S, name)
+            if frame == "m15" and h4_path:                      # vào trên 15m: cần cả 4h, 1h, 15m cùng chiều
+                h1_side = side_of(load(os.path.join(os.path.dirname(h4_path), "h1.csv"))[0], name)
+                h4_side = h4_side if h4_side == h1_side == side_of(S, name) else None
         except (OSError, ValueError) as exc:
             print(f"{name} {frame}: {exc}")
             failed += 1
@@ -368,7 +375,7 @@ def main(argv=None) -> int:
         lines = find_lines(S)
         shown = s.display(name) if not a.csv else name
         gate = {"LONG": "chỉ canh mua", "SHORT": "chỉ canh bán", None: "chưa rõ hướng"}[h4_side]
-        title = f"{shown} {frame.upper()} · bộ lọc {'H4' if h4_path else 'của chính khung này'}: {gate} · nến đã đóng đến {stamp(S, len(S['c']) - 1, a.tz)} (giờ mở, UTC+{a.tz:g})"
+        title = f"{shown} {frame.upper()} · bộ lọc {('H4+H1+M15' if frame == 'm15' else 'H4') if h4_path else 'của chính khung này'}: {gate} · nến đã đóng đến {stamp(S, len(S['c']) - 1, a.tz)} (giờ mở, UTC+{a.tz:g})"
         out = os.path.join(out_dir, "_".join(x for x in (name.replace("/", ""), frame) if x) + ".png")
         draw(S, lines, title, out, a.tz, dec)
         done += 1

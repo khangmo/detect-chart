@@ -40,7 +40,7 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | Kèo | Ý tưởng giao dịch, setup |
 | H4, H1, M15, D1 | Khung 4 giờ, 1 giờ, 15 phút, 1 ngày |
 | Khung bối cảnh, khung chính, khung vào lệnh | Context frame, primary frame, entry frame. Crypto: 1d, 4h, 1h (hoặc ngay trên 4h). FX: 4h, 1h, 15m (hoặc ngay trên 1h). Xu hướng chính đọc từ khung bối cảnh + khung chính |
-| Xu hướng chính (hai khung) | Main trend read from two frames: cùng hướng thì rõ, ngược hướng thì `STAND_ASIDE` (xung đột tầng 1), khung bối cảnh chưa rõ thì mới một khung xác nhận |
+| Xu hướng chính (hai khung) | Main trend read from two frames: cùng hướng thì rõ, ngược hướng thì `STAND_ASIDE` (xung đột tầng 1), khung bối cảnh chưa rõ thì chưa đồng thuận, cũng đứng ngoài |
 | Vào lệnh ngay trên khung chính | Entry on the primary frame (kiểu swing): truyền cùng tệp cho `--primary` và `--entry-frame`; dừng lỗ xa hơn, khối lượng nhỏ hơn |
 | EMA 34, EMA 89 | Exponential moving average chu kỳ 34 và 89 (số Fibonacci) |
 | Râu nến | Wick / shadow |
@@ -85,4 +85,4 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | Hộp (v1.10) | Box: vùng test lại ngay dưới điểm phá trong TPS, quanh mức đường tại nến phá và EMA34 (đáy tới EMA89); giá phải rời hộp rồi quay lại chạm hộp và giữ được |
 | Đỉnh neo (v1.10) | Anchor: đỉnh cao nhất trước nhịp hồi (đáy thấp nhất khi bán), điểm đầu của trendline và là mục tiêu 1 của TPS (điểm cuối C1 của nhịp 15m) |
 | Mức Dow (v1.10) | Dow level: đỉnh cao nhất lập sau cú phá (đáy thấp nhất khi bán); nến đóng cửa vượt (thủng) nó sau lần test lại là nến hình thành Dow, tức nến kích hoạt TPS |
-| Trendline, đường xu hướng (v1.10) | Đường nối các đỉnh thấp dần của nhịp hồi trong xu hướng tăng (đáy cao dần khi bán): từ 3 điểm chạm, đủ dốc, không nến nào đóng cửa vượt trước khi phá, râu bất thường bị cắt; xem `chart-trendline` |
+| Trendline, đường xu hướng (v1.10) | Đường nối các đỉnh thấp dần của nhịp hồi trong xu hướng tăng (đáy cao dần khi bán): từ 3 điểm chạm (TPS chấp nhận 2), đủ dốc, không nến nào đóng cửa vượt trước khi phá, râu bất thường bị cắt; xem `chart-trendline` |

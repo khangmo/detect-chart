@@ -228,11 +228,11 @@ def a_ref_check(pair_dir: str, a_json: str, hypo: bool = False):
 
 # ---------------------------------------------------------------- xếp loại (hàm thuần, kiểm bằng selftest)
 
-def blockers_of(res: dict, d: int):
+def blockers_of(res: dict, d: int, frames=("primary", "entry")):
     """Các điều kiện 'không vào' của playbook, đúng như backtest/mo_phong.py áp dụng: giá quá xa EMA ở phía thuận xu thế (không đuổi),
     phân kỳ ngược hướng còn hiệu lực (STANDING), C2 hồi quá 76.4% (REVERSAL_RISK: không ra quyết định)."""
     out = []
-    for name in ("primary", "entry"):
+    for name in frames:
         fr = res["frames"].get(name) or {}
         dist = fr.get("distance") or {}
         if dist.get("extended") and dist.get("side") == ("ABOVE" if d > 0 else "BELOW"):
@@ -382,7 +382,8 @@ def a_chart(pair: str, r: dict, atr_p: float, tf_e: str, long_: bool, kind: str,
                               "p1": None, "zone": None})
 
 
-def b_chart(pair: str, plan: dict, st: dict, entry_px, d: int, atr_p: float, tf_p: str, plan_fn, kind: str, state=None, allow_no_target=False):
+def b_chart(pair: str, plan: dict, st: dict, entry_px, d: int, atr_p: float, tf_p: str, plan_fn, kind: str, state=None, allow_no_target=False,
+            frame="primary"):
     """Kế hoạch để VẼ của setup B: với mỗi dừng lỗ của kế hoạch (sát, rộng) cách điểm vào từ 1 ATR khung chính, lấy các mục tiêu đạt chuẩn của
     `analyze --entry --stop` tại đúng điểm vào đó (plan_fn), gộp theo giá mục tiêu. kind 'close': nến kích hoạt đã đóng cửa, điểm vào là giá hiện
     tại; 'ref': mốc tham khảo là P1 (chưa kích hoạt). state: trạng thái setup B (WAIT_BREAK, BROKEN, RETEST_IN_ZONE) để viết điều kiện chờ.
@@ -437,7 +438,7 @@ def b_chart(pair: str, plan: dict, st: dict, entry_px, d: int, atr_p: float, tf_
             cancel = {"price": cp_, "text": f"đóng cửa {'dưới' if long_ else 'trên'} {fp(pair, cp_)} (phá hụt vùng test lại)"}
         elif p2 is not None:
             cancel = {"price": p2, "text": f"đóng cửa {'dưới' if long_ else 'trên'} {fp(pair, p2)} ({'đáy' if long_ else 'đỉnh'} C2: kịch bản B vô hiệu)"}
-    ch = {"setup": "B", "frame": "primary", "entry": entry, "stops": stops, "targets": targets, "main": main, "cancel": cancel,
+    ch = {"setup": "B", "frame": frame, "entry": entry, "stops": stops, "targets": targets, "main": main, "cancel": cancel,
           "p1": p1, "zone": list(zone) if zone else None}
     if no_target:
         ch["no_target"] = no_target
@@ -460,7 +461,7 @@ def _a_ref_chart(pair: str, res: dict, a_ref_fn, long_: bool, tf: str, hypo: boo
                   + (" (dừng lỗ sát chưa biết vì chưa có nhịp hồi)" if hypo else "") + ", hoặc điểm cuối C1 đã bị vượt mà chưa có mức extension")
 
 
-def _b_ref_chart(pair: str, plan: dict, st: dict, d: int, atr_p: float, tf: str, plan_fn, state: str):
+def _b_ref_chart(pair: str, plan: dict, st: dict, d: int, atr_p: float, tf: str, plan_fn, state: str, frame="primary"):
     """(kế hoạch vẽ, lý do không vẽ) của setup B chưa kích hoạt, tại P1 làm mốc tham khảo. THEO DÕI (chưa test lại) được phép chưa có mục tiêu."""
     if plan_fn is None:
         return None, "chưa dựng được kế hoạch tham khảo"
@@ -536,20 +537,27 @@ def a_plan_hint(pair: str, r: dict, atr_p: float):
     return {"entry": r["entry"], "options": opts}
 
 
-def _b_setup(pair: str, res: dict, d: int, blockers, plan_fn=None, now=None):
-    det = (res.get("setups") or {}).get("B", {}).get("detail") or {}
+def _b_setup(pair: str, res: dict, d: int, blockers, plan_fn=None, now=None, which="detail"):
+    """Setup B trên khung chính (which="detail", vào ở khung chính, KHÔNG xét khung nhỏ hơn) hoặc trên khung vào lệnh (which="entry",
+    cần cả khung đó đóng cửa cùng phía hai EMA)."""
+    on_entry = which == "entry"
+    det = (res.get("setups") or {}).get("B", {}).get(which) or {}
     st = det.get("status")
     if not st:
         return None
-    legs_dir = ((res["frames"]["primary"].get("scales") or {}).get("detail") or {}).get("legs", {}).get("direction")
+    legs_dir = det.get("direction") if on_entry else ((res["frames"]["primary"].get("scales") or {}).get("detail") or {}).get("legs", {}).get("direction")
     if legs_dir != ("UP" if d > 0 else "DOWN"):
         return None                                           # C1 của thang chi tiết ngược BIAS: không phải setup B theo hướng này
     plan = det.get("plan") or {}
     anc = plan.get("anchors") or {}
     prim = res["frames"]["primary"]
-    tf = TF_VI.get(prim["label"], prim["label"])
+    fr_b = res["frames"]["entry"] if on_entry else prim
+    frame = "entry" if on_entry else "primary"
+    tf = TF_VI.get(fr_b["label"], fr_b["label"])
     long_ = d > 0
     p1 = anc.get("P1")
+    if on_entry and st.get("state") not in ("BROKEN", "RETEST_IN_ZONE", "TRIGGER"):
+        return None                                           # khung vào lệnh chỉ nêu khi Dow đã phá; chờ phá thì theo khung chính
     zone = st.get("zone")
     state = st.get("state")
     zone_s = f"{fp(pair, zone[0])}–{fp(pair, zone[1])}" if zone else "?"
@@ -557,27 +565,27 @@ def _b_setup(pair: str, res: dict, d: int, blockers, plan_fn=None, now=None):
     if state == "WAIT_BREAK":
         out["stage"] = "WATCH"
         out["text"] = f"B: chờ một nến {tf} đóng cửa vượt {'đỉnh' if long_ else 'đáy'} C1 {fp(pair, p1)}, rồi chờ giá quay lại test"
-        out["chart"], out["chart_why"] = _b_ref_chart(pair, plan, st, d, prim["atr14"], tf, plan_fn, state)
+        out["chart"], out["chart_why"] = _b_ref_chart(pair, plan, st, d, prim["atr14"], tf, plan_fn, state, frame)
     elif state == "BROKEN":
         out["stage"] = "WATCH"
         out["text"] = (f"B: đã phá {fp(pair, p1)} ({st.get('bars_since_break')} nến trước); chờ giá quay lại vùng test {zone_s} rồi một nến "
                        f"{tf} đóng cửa giữ {'trên' if long_ else 'dưới'} {fp(pair, p1)}")
-        out["chart"], out["chart_why"] = _b_ref_chart(pair, plan, st, d, prim["atr14"], tf, plan_fn, state)
+        out["chart"], out["chart_why"] = _b_ref_chart(pair, plan, st, d, prim["atr14"], tf, plan_fn, state, frame)
     elif state == "RETEST_IN_ZONE":
         out["stage"] = "NEAR"
         out["text"] = (f"B: giá đang ở vùng test {zone_s}; chờ một nến {tf} đóng cửa giữ {'trên' if long_ else 'dưới'} {fp(pair, p1)}; "
                        f"hủy nếu đóng cửa {'dưới' if long_ else 'trên'} {fp(pair, zone[0] if long_ else zone[1]) if zone else '?'} (phá hụt)")
-        out["chart"], out["chart_why"] = _b_ref_chart(pair, plan, st, d, prim["atr14"], tf, plan_fn, state)    # kế hoạch tham khảo để vẽ hình
+        out["chart"], out["chart_why"] = _b_ref_chart(pair, plan, st, d, prim["atr14"], tf, plan_fn, state, frame)    # kế hoạch tham khảo để vẽ hình
     elif state == "TRIGGER":
-        ago = age_text(res, prim, now)
-        bl = list(blockers)
-        if res["bias"].get("entry_agreement") != "AGREE":
+        ago = age_text(res, fr_b, now)
+        bl = list(blockers) if on_entry else blockers_of(res, d, ("primary",))
+        if on_entry and res["bias"].get("entry_agreement") != "AGREE":
             bl.append("khung vào lệnh chưa đóng cửa cùng phía hai EMA (setup B cần khung vào cùng phía)")
         # RR tính tại GIÁ HIỆN TẠI (đóng cửa cuối của khung nhỏ nhất) bằng đúng `analyze --entry --stop`, như backtest/mo_phong.py: dừng lỗ
         # sát và rộng của kế hoạch, bỏ phương án cách giá vào dưới 1 ATR khung chính, lấy mục tiêu đầu cho RR >= 1 sau phí.
-        entry_px = (res["frames"].get("entry") or prim)["last_close"]
+        entry_px = fr_b["last_close"]
         atr_p = prim["atr14"]
-        ch = b_chart(pair, plan, st, entry_px, d, atr_p, tf, plan_fn, "close")
+        ch = b_chart(pair, plan, st, entry_px, d, atr_p, tf, plan_fn, "close", frame=frame)
         opts = []
         for o in (ch or {}).get("stops", []):
             t = ch["targets"][ch["main"][o["name"]]]
@@ -587,7 +595,7 @@ def _b_setup(pair: str, res: dict, d: int, blockers, plan_fn=None, now=None):
             out["stage"], out["text"] = "BLOCKED", f"B: nến {tf} vừa đóng cửa kích hoạt{ago} nhưng không vào được: " + "; ".join(bl)
         elif opts:
             out["stage"] = "READY"
-            out["text"] = (f"B: nến {tf} đóng cửa lúc {prim['last_close_time']}{ago} đã chạm vùng test {zone_s} và giữ phía xu thế của P1; "
+            out["text"] = (f"B: nến {tf} đóng cửa lúc {fr_b['last_close_time']}{ago} đã chạm vùng test {zone_s} và giữ phía xu thế của P1; "
                            f"RR đạt chuẩn{note_ext}")
             out["plan"] = {"entry": entry_px, "options": opts, "entry_ref": plan.get("entry_ref")}
             out["chart"] = ch
@@ -629,7 +637,8 @@ def classify(pair: str, res: dict, a_check_fn=None, now=None, plan_fn=None, a_re
     d = 1 if b["bias"] == "LONG_ONLY" else -1
     bl = blockers_of(res, d)
     row["blockers"], row["warnings"] = bl, warnings_of(res, d)
-    found = [s for s in (_a_setup(pair, res, d, bl, a_check_fn, now, a_ref_fn), _b_setup(pair, res, d, bl, plan_fn, now)) if s]
+    found = [s for s in (_a_setup(pair, res, d, bl, a_check_fn, now, a_ref_fn), _b_setup(pair, res, d, bl, plan_fn, now),
+                         _b_setup(pair, res, d, bl, plan_fn, now, "entry")) if s]
     row["setups"] = found
     live = [s for s in found if s["stage"]]
     if not live:
@@ -659,7 +668,7 @@ def classify(pair: str, res: dict, a_check_fn=None, now=None, plan_fn=None, a_re
         s.pop("chart_why", None)
     if bl and row["stage"] in ("NEAR", "WATCH"):                # chưa kích hoạt, nhưng lúc này có kích hoạt cũng không vào được
         row["waiting"] += " · hiện đang bị chặn bởi: " + "; ".join(bl)
-    setup_s = "+".join(s["setup"] for s in live) or "KHÔNG CÓ SETUP"
+    setup_s = "+".join(dict.fromkeys(s["setup"] for s in live)) or "KHÔNG CÓ SETUP"
     action = {"READY": "CÓ KẾ HOẠCH", "OUT": "ĐỨNG NGOÀI"}.get(row["stage"], "CHỜ")
     row["headline"] = f"KẾT LUẬN: {b['bias']} · {setup_s} · {action}"
     return row
@@ -1227,7 +1236,7 @@ def selftest() -> int:
     ge = bt()
     ge["bias"]["entry_agreement"] = "COUNTER"
     r = classify("EURUSD", ge, None, None, PF)
-    check("B TRIGGER nhưng khung vào ngược phía hai EMA -> bị chặn", r["stage"] == "BLOCKED" and "cùng phía" in r["waiting"], r["waiting"])
+    check("B TRIGGER trên khung chính mà khung vào ngược phía -> vẫn vào (người dùng 26/12: kích hoạt 1h thì không xét 15m)", r["stage"] == "READY", r["waiting"])
     gb = bt()
     gb["frames"]["primary"]["distance"] = {"d34_atr": 4.5, "d89_atr": 6.5, "extended": True, "side": "ABOVE"}
     r = classify("EURUSD", gb, None, None, PF)
@@ -1811,7 +1820,7 @@ WATCH_CASES = [
     ("04:00 11/12: B đã phá chờ test lại, mục tiêu extension 166.031 và 172.186",
      1796936400000, {"setup": "B", "entry": 161.682, "stops": [("rộng", 160.68, 4.99)], "targets": [(166.031, {"rộng": 4.23}), (172.186, {"rộng": 10.26})]}),
     ("02:00 10/12: THEO DÕI nhưng C2 hồi quá 76.4% nên không vẽ", 1796842800000, {"skip": "hiện đang bị chặn bởi: C2 hồi quá 76.4%"}),
-    ("14:00 09/12: THEO DÕI chưa có setup nào đang chờ nên không vẽ", 1796799600000, {"skip": "chưa có setup nào đang chờ"}),
+    ("14:00 09/12: B trên 15m đã phá Dow nhưng C2 hồi quá 76.4% nên không vẽ", 1796799600000, {"skip": "hiện đang bị chặn bởi"}),
 ]
 
 

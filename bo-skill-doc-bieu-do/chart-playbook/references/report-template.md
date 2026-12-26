@@ -113,7 +113,7 @@ HÌNH: {PNG khung chính} · {PNG khung vào lệnh} · {PNG khung bối cảnh}
 |---|---|
 | `asset_class` (hồ sơ tham số) | `crypto` (mặc định), `fx`, `gold` (XAUUSD) (`analyze` tự nhận theo tên mã, hoặc `--asset-class`) |
 | `bias` | `LONG_ONLY`, `SHORT_ONLY`, `STAND_ASIDE` |
-| `main_trend.agreement` (xu hướng chính từ hai khung; trong JSON của `analyze` là `bias.trend_frames.agreement`) | `AGREE` (cùng hướng), `CONFLICT` (ngược hướng: đứng ngoài), `UNCLEAR` (khung bối cảnh chưa rõ: mới một khung xác nhận), `NO_CONTEXT` (thiếu khung bối cảnh), `PRIMARY_UNCLEAR` (khung chính chưa rõ nên chưa xét) |
+| `main_trend.agreement` (xu hướng chính từ hai khung; trong JSON của `analyze` là `bias.trend_frames.agreement`) | `AGREE` (cùng hướng), `CONFLICT` (ngược hướng: đứng ngoài), `UNCLEAR` (khung bối cảnh chưa rõ: chưa đồng thuận, đứng ngoài), `NO_CONTEXT` (thiếu khung bối cảnh), `PRIMARY_UNCLEAR` (khung chính chưa rõ nên chưa xét) |
 | `frames` | crypto và vàng `D1` + `H4`, vào lệnh `H1` hoặc ngay trên `H4`; FX `H4` + `H1`, vào lệnh `M15` hoặc ngay trên `H1` (`entry_on_primary: true`) |
 | `setup` | `A` (vùng giá trị EMA), `B` (phá cản và test lại), `C` (gom hàng xác nhận), `NONE` |
 | `action` | `DUNG_NGOAI`, `CHO_KICH_HOAT`, `CO_KE_HOACH` |

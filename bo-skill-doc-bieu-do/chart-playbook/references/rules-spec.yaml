@@ -62,7 +62,7 @@ timeframes:
     crypto: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD"}
     fx: {value: {context: "H4", primary: "H1", entry: "M15", entry_alt: "H1 (ngay trên khung chính)"}, src: "ADD"}
     gold: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD; theo yêu cầu vàng của người dùng 23/12/2026; --asset-class fx hoặc analyze_gold.py --frame-set fx cho bộ khung 4h + 1h + 15m"}
-  main_trend: {value: "xu hướng chính = trạng thái UP/DOWN/UNCLEAR của khung bối cảnh và khung chính, cùng một quy tắc: cùng hướng thì rõ; UP và DOWN ngược nhau thì BIAS = STAND_ASIDE (xung đột tầng 1); khung bối cảnh UNCLEAR thì giữ BIAS của khung chính và ghi 'mới một khung xác nhận'; thiếu khung bối cảnh thì chạy bằng một khung và có cờ", src: "ADD"}
+  main_trend: {value: "xu hướng chính = trạng thái UP/DOWN/UNCLEAR của khung bối cảnh và khung chính, cùng một quy tắc: cùng hướng thì rõ; UP và DOWN ngược nhau thì BIAS = STAND_ASIDE (xung đột tầng 1); khung bối cảnh UNCLEAR thì BIAS = STAND_ASIDE (từ 26/12/2026); thiếu khung bối cảnh thì chạy bằng một khung và có cờ", src: "ADD"}
   context_gate: {value: true, src: "ADD; analyze --context-warn-only (PARAMS context_gate = false) đưa về cách của 1.3: khung bối cảnh ngược chỉ cảnh báo"}
   entry_on_primary: {value: "truyền cùng tệp cho --primary và --entry-frame (hoặc analyze --dir --entry-on-primary); BIAS chỉ có hướng khi một nến khung chính đã đóng lại phía thuận xu thế; hình vào lệnh có đuôi _vao-lenh", src: "ADD"}
   mismatch_flag: {value: "khung truyền vào khác bộ khung của hồ sơ (hoặc khung bối cảnh không lớn hơn khung chính, khung vào lớn hơn khung chính) thì analyze vẫn chạy nhưng có cờ; frame_set.matches = false", src: "ADD"}
@@ -330,12 +330,12 @@ illustration:
 # mọi ngưỡng là ADD, chưa hiệu chỉnh trên dữ liệu, chưa backtest. Tài liệu chỉ liệt kê ba cách vào lệnh riêng lẻ (phá cản Dow, phá trendline, vùng giá trị EMA: DOC tr.25, 37, 40).
 # Đơn vị ATR là ATR(14) của khung 15m trừ khi ghi khác. Mua; bán là ảnh gương.
 tps:
-  trend_filter: {value: "nến 4h đã đóng gần nhất có giá đóng cửa trên cả EMA34 và EMA89 (mua) hoặc dưới cả hai (bán); giữa hai EMA thì không xét; chỉ đòi 4h (khung 1h và BIAS của bộ skill chính chỉ là cờ thông tin)", src: "ADD; lời người dùng: H4 giá trên EMA 34 và 89"}
+  trend_filter: {value: "nến 4h đã đóng gần nhất có giá đóng cửa trên cả EMA34 và EMA89 (mua) hoặc dưới cả hai (bán); giữa hai EMA thì không xét; vào ở 1h chỉ đòi 4h; vào ở 15m đòi thêm 1h cùng chiều (từ 26/12/2026)", src: "ADD; lời người dùng: H4 giá trên EMA 34 và 89"}
   entry_frame: {value: "15m; ảnh 5 phút của người dùng là cùng mẫu ở khung nhỏ hơn, bộ dò chỉ chạy 15m", src: "ADD"}
   lookback_bars: {value: 160, src: "ADD; khoảng 40 giờ giao dịch"}
   pivot_atr: {value: 1.5, src: "ADD; ngưỡng đảo chiều của zigzag khi tìm đỉnh xoay của nhịp hồi"}
   anchors_top: {value: 4, src: "ADD; chỉ thử 4 đỉnh cao nhất làm đỉnh neo"}
-  min_touches: {value: 3, src: "ADD; kể cả đỉnh neo"}
+  min_touches: {value: 2, src: "ADD; kể cả đỉnh neo; người dùng 26/12/2026: TPS không bắt buộc 3 điểm"}
   touch_tol_atr: {value: 0.35, src: "ADD"}
   min_span_bars: {value: 4, src: "ADD"}
   min_drop_atr: {value: 2.0, src: "ADD; đường phải hạ ít nhất chừng này ATR từ đỉnh neo tới điểm chạm cuối"}

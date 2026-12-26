@@ -8,7 +8,7 @@ là [ADD]: "H4: giá trên EMA 34 và 89. M15: giá vượt EMA34 rồi quay l�
 test, hình thành Dow. Khi trùng nhau thì thành TPS, mà hiếm lắm".
 
 Chuỗi (mua; bán là gương) trên khung 15m, sau khi H4 lọc xong:
-  1. Đường xu hướng giảm nối các đỉnh thấp dần của nhịp hồi (từ đỉnh neo, từ 3 điểm chạm), còn nguyên tới lúc phá.
+  1. Đường xu hướng giảm nối các đỉnh thấp dần của nhịp hồi (từ đỉnh neo, từ 2 điểm chạm), còn nguyên tới lúc phá.
   2. VGT: nhịp hồi đã về vùng EMA34, rồi một nến đóng cửa phá đường và đóng cửa trên EMA34 (phá trend và vượt EMA34 cùng lúc).
   3. Quay lại test: giá rời hộp (vùng quanh mức đường tại nến phá và EMA34, xuống tới EMA89) rồi quay lại chạm hộp và giữ được (không đóng cửa
      thủng đáy hộp).
@@ -46,7 +46,7 @@ PARAMS = {
     "lookback": 160,          # số nến 15m nhìn lại để tìm đỉnh neo và đường (khoảng 40 giờ)
     "pivot_atr": 1.5,         # điểm xoay của khung 15m: đảo chiều từ 1.5 ATR(14)
     "anchors_top": 4,         # chỉ thử các đỉnh neo là 4 đỉnh cao nhất trong cửa sổ
-    "min_touches": 3,         # số điểm chạm tối thiểu của đường (kể cả đỉnh neo)
+    "min_touches": 2,         # số điểm chạm tối thiểu của đường, kể cả đỉnh neo (người dùng 26/12/2026: TPS không bắt buộc 3 điểm)
     "touch_tol_atr": 0.35,    # một đỉnh xoay chạm đường nếu cách đường không quá chừng này ATR
     "close_tol_atr": 0.10,    # trước khi phá, mọi nến không được đóng cửa trên đường quá chừng này ATR
     "break_buf_atr": 0.05,    # nến phá: đóng cửa trên đường ít nhất chừng này ATR
@@ -102,10 +102,10 @@ def parse_params(text):
 
 # ---------------------------------------------------------------- dữ liệu
 
-def load_pair_frames(pair_dir):
-    """(m15, h4) nến đã đóng trong thư mục cặp (m15.csv, h4.csv như fetch_fx.py ghi)."""
+def load_pair_frames(pair_dir, entry="m15"):
+    """(nến khung vào, h4) đã đóng trong thư mục cặp (m15.csv hoặc h1.csv theo entry, và h4.csv như fetch_fx.py ghi)."""
     out = []
-    for name in ("m15.csv", "h4.csv"):
+    for name in (f"{entry}.csv", "h4.csv"):
         p = os.path.join(pair_dir, name)
         if not os.path.isfile(p):
             raise ValueError(f"thiếu {name} trong {pair_dir}")
@@ -114,8 +114,9 @@ def load_pair_frames(pair_dir):
 
 
 def pair_lags(m15, h4, tz=0.0):
-    """Khung 15m hoặc 4h dừng sớm hơn khung kia (chart_calc.frame_lags); rỗng khi hai khung khớp thời điểm."""
-    return c.frame_lags([("entry", "M15", m15, c.bar_seconds(m15) or 900), ("context", "H4", h4, c.bar_seconds(h4) or 14400)], tz)
+    """Khung vào hoặc 4h dừng sớm hơn khung kia (chart_calc.frame_lags); rỗng khi hai khung khớp thời điểm."""
+    sec = c.bar_seconds(m15) or 900
+    return c.frame_lags([("entry", c.frame_label(sec), m15, sec), ("context", "H4", h4, c.bar_seconds(h4) or 14400)], tz)
 
 
 def prepare(m15, P=None):
@@ -494,6 +495,11 @@ def describe(res, tz=7.0, pair=""):
     return " · ".join(L)
 
 
+def _tf(bars):
+    sec = c.bar_seconds(bars) or 900
+    return {900: "15m", 3600: "1h"}.get(sec, c.frame_label(sec))
+
+
 def explain(m15, h4, P=None, i_now=None, tz=7.0, limit=40):
     """Các dòng giải thích vì sao một cặp có hoặc không có TPS tại nến i_now: bộ lọc H4, số đỉnh xoay, từng đường được thử và lý do bị loại."""
     P = P or PARAMS
@@ -501,7 +507,7 @@ def explain(m15, h4, P=None, i_now=None, tz=7.0, limit=40):
     i_now = len(m15["close"]) - 1 if i_now is None else i_now
     t_open = m15["time"][i_now]
     gate = h4_gate(H, t_open + timedelta(seconds=c.bar_seconds(m15) or 900))
-    out = [f"nến 15m xét: mở lúc {_fmt_local(_iso(t_open), tz)} (UTC{tz:+g})"]
+    out = [f"nến {_tf(m15)} xét: mở lúc {_fmt_local(_iso(t_open), tz)} (UTC{tz:+g})"]
     if gate["side"] is None:
         out.append(f"H4: {gate.get('why')}: không xét TPS (cần giá H4 trên cả EMA34 và EMA89, hoặc dưới cả hai)")
         return out
@@ -537,14 +543,16 @@ def main(argv=None):
             pass
     ap = argparse.ArgumentParser(description="Dò mẫu TPS (Thùng Phá Sảnh) trên nến đã đóng của một cặp.")
     sub = ap.add_subparsers(dest="cmd")
-    d = sub.add_parser("detect", help="dò TPS tại nến 15m cuối")
-    d.add_argument("--dir", required=True, help="thư mục có m15.csv và h4.csv")
+    d = sub.add_parser("detect", help="dò TPS tại nến cuối của khung vào (m15 hoặc h1)")
+    d.add_argument("--dir", required=True, help="thư mục có m15.csv (hoặc h1.csv) và h4.csv")
+    d.add_argument("--entry", choices=("m15", "h1"), default="m15", help="khung vào lệnh: vẽ đường và đo Dow trên khung này")
     d.add_argument("--symbol", default="")
     d.add_argument("--tz", type=float, default=7.0)
     d.add_argument("--params", default="", help="ghi đè ngưỡng, ví dụ min_touches=2,pivot_atr=1.2")
     d.add_argument("--json", action="store_true")
     hs = sub.add_parser("history", help="đếm các lần TPS kích hoạt trong lịch sử đã lưu")
     hs.add_argument("--dir", required=True)
+    hs.add_argument("--entry", choices=("m15", "h1"), default="m15")
     hs.add_argument("--symbol", default="")
     hs.add_argument("--tz", type=float, default=7.0)
     hs.add_argument("--start", help="chỉ xét từ ngày này (UTC), ví dụ 2026-11-01")
@@ -552,6 +560,7 @@ def main(argv=None):
     hs.add_argument("--json", action="store_true")
     ex = sub.add_parser("explain", help="giải thích vì sao một cặp có hoặc không có TPS tại một nến (kèm lý do loại từng đường)")
     ex.add_argument("--dir", required=True)
+    ex.add_argument("--entry", choices=("m15", "h1"), default="m15")
     ex.add_argument("--tz", type=float, default=7.0)
     ex.add_argument("--at", help="giờ MỞ của nến 15m cần xét theo múi giờ --tz, dạng 'YYYY-MM-DD HH:MM'; bỏ trống = nến cuối")
     ex.add_argument("--params", default="")
@@ -566,7 +575,7 @@ def main(argv=None):
         P = merged_params(parse_params(a.params))
         at = _when(a.at, "%Y-%m-%d %H:%M", "--at", "'YYYY-MM-DD HH:MM'") if a.cmd == "explain" and a.at else None
         start = _when(a.start, "%Y-%m-%d", "--start", "YYYY-MM-DD") if a.cmd == "history" and a.start else None
-        m15, h4 = load_pair_frames(a.dir)
+        m15, h4 = load_pair_frames(a.dir, a.entry)
     except (ValueError, OSError) as exc:
         print("Lỗi:", exc)
         return 2
@@ -578,7 +587,7 @@ def main(argv=None):
             want = at - timedelta(hours=a.tz)
             idx = next((i for i, t in enumerate(m15["time"]) if t == want), None)
             if idx is None:
-                print(f"Lỗi: không có nến 15m mở lúc {a.at} (UTC{a.tz:+g}) trong dữ liệu")
+                print(f"Lỗi: không có nến {a.entry} mở lúc {a.at} (UTC{a.tz:+g}) trong dữ liệu")
                 return 2
         print("\n".join(explain(m15, h4, P, idx, a.tz)))
         return 0
@@ -590,7 +599,7 @@ def main(argv=None):
     if a.json:
         print(json.dumps({"events": ev, "bars_checked": seen}, ensure_ascii=False, indent=1, default=str))
     else:
-        print(f"{a.symbol or a.dir}: {len(ev)} lần TPS kích hoạt trong {seen} nến 15m có H4 cho phép")
+        print(f"{a.symbol or a.dir}: {len(ev)} lần TPS kích hoạt trong {seen} nến {a.entry} có H4 cho phép")
         for e in ev:
             print("  " + describe(e, a.tz))
     return 0
@@ -629,7 +638,7 @@ def selftest():
     # tham số
     check("PARAMS: mọi giá trị là số, tên không trùng", all(isinstance(v, (int, float)) for v in PARAMS.values()) and len(PARAMS) == len(set(PARAMS)))
     check("parse_params đọc int và float", parse_params("min_touches=2, leave_atr=0.3") == {"min_touches": 2, "leave_atr": 0.3})
-    check("merged_params ép đúng kiểu và không đổi PARAMS gốc", merged_params({"min_touches": 2.0})["min_touches"] == 2 and PARAMS["min_touches"] == 3)
+    check("merged_params ép đúng kiểu và không đổi PARAMS gốc", merged_params({"min_touches": 3.0})["min_touches"] == 3 and PARAMS["min_touches"] == 2)
     bad = []
     for fn, arg in ((merged_params, {"khong_co": 1}), (parse_params, "min_touches")):
         try:

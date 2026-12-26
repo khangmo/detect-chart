@@ -52,11 +52,11 @@ Người dùng bộ skill đọc xu hướng chính trên **hai khung**: crypto 
 | `UP` | `UP` | đồng thuận tăng | `LONG_ONLY` |
 | `DOWN` | `DOWN` | đồng thuận giảm | `SHORT_ONLY` nếu được bán khống, spot thì `STAND_ASIDE` |
 | `UP` hoặc `DOWN` | hướng ngược lại | **ngược nhau** | `STAND_ASIDE` (xung đột tầng 1) |
-| `UNCLEAR` | `UP` hoặc `DOWN` | mới một khung xác nhận | theo khung chính, kèm ghi chú thận trọng |
+| `UNCLEAR` | `UP` hoặc `DOWN` | mới một khung xác nhận, chưa đồng thuận | `STAND_ASIDE` |
 | bất kỳ | `UNCLEAR` | chưa rõ | `STAND_ASIDE` |
 | không có khung bối cảnh | `UP` hoặc `DOWN` | chỉ một khung (có cờ nhắc) | theo khung chính |
 
-**Vì sao ngược hướng thì đứng ngoài:** một nhịp hồi ở khung chính đi ngược khung lớn hơn là lệnh ngược xu thế của khung lớn; tài liệu coi đánh ngược xu thế là nguồn thua lỗ chính [DOC tr.40], và quy tắc đó áp dụng cho khung nào cũng vậy. Khung bối cảnh `UNCLEAR` không bị coi là ngược vì chưa có hướng để ngược, nhưng xu hướng chính mới có một khung xác nhận nên phải ghi rõ và đọc thận trọng hơn (đang ở đầu một xu hướng mới, hay chỉ là nhịp trong sideway lớn). `analyze` in một dòng "xu hướng chính (bối cảnh + chính)", ghi `bias.trend_frames` trong JSON, và có `--context-warn-only` để chỉ cảnh báo thay vì đứng ngoài (cách của v1.3).
+**Vì sao ngược hướng thì đứng ngoài:** một nhịp hồi ở khung chính đi ngược khung lớn hơn là lệnh ngược xu thế của khung lớn; tài liệu coi đánh ngược xu thế là nguồn thua lỗ chính [DOC tr.40], và quy tắc đó áp dụng cho khung nào cũng vậy. Khung bối cảnh `UNCLEAR` không bị coi là ngược vì chưa có hướng để ngược, nhưng hai khung chưa đồng thuận nên vẫn đứng ngoài (đang ở đầu một xu hướng mới, hay chỉ là nhịp trong sideway lớn). `analyze` in một dòng "xu hướng chính (bối cảnh + chính)", ghi `bias.trend_frames` trong JSON, và có `--context-warn-only` để chỉ cảnh báo thay vì đứng ngoài (cách của v1.3).
 
 ## Khung vào lệnh (crypto: 1h hoặc 4h · FX: 15m hoặc 1h)
 

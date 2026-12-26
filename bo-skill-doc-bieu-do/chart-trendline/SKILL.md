@@ -44,10 +44,10 @@ Khung 4h giảm là ảnh gương. Muốn đánh đảo chiều phải đợi b�
 
 Cách kẻ hai điểm và đường dọc xu hướng tham khảo video "Trendline – Đường xu hướng" của HEALER Financial (đọc qua phụ đề tự động); video vào ngay khi phá và kẻ được cả hai chiều, còn bộ skill giữ quy tắc chờ test lại và không đánh ngược 4h [ADD]. Chưa có thống kê.
 
-## Vẽ bằng máy trên H1, H4 để so
+## Vẽ bằng máy trên H4, H1, 15m để so
 
 ```
-python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --pairs EUR/USD,XAUUSD [--frames h1,h4]
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --pairs EUR/USD,XAUUSD [--frames h4,h1,m15]
 python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --csv nen.csv --name BTCUSDT
 ```
 
@@ -59,7 +59,7 @@ Mỗi khung một hình trong `trendline/<ngày-giờ>/`: đường liền là h
 
 1. **Đỉnh neo:** đỉnh cao nhất trước nhịp hồi (một trong 4 đỉnh cao nhất của 160 nến gần nhất). Từ đây đường đi xuống qua các đỉnh thấp dần.
 2. **Điểm xoay:** đỉnh xoay lấy từ zigzag với ngưỡng đảo chiều 1.5 ATR của khung đang đọc (cùng ý với điểm xoay ở `chart-dow-structure`, nhưng ngưỡng nhỏ hơn vì đường nằm trong một nhịp hồi).
-3. **Điểm chạm:** đỉnh xoay cách đường không quá 0.35 ATR. Cần **ít nhất 3 điểm chạm** kể cả đỉnh neo; hai điểm chỉ là một đoạn thẳng, không có gì để kiểm. Hai điểm đầu cách nhau từ 4 nến.
+3. **Điểm chạm:** đỉnh xoay cách đường không quá 0.35 ATR. Cần **ít nhất 3 điểm chạm** kể cả đỉnh neo; hai điểm chỉ là một đoạn thẳng, không có gì để kiểm (riêng mẫu TPS chấp nhận 2 điểm vì còn đòi test lại và Dow). Hai điểm đầu cách nhau từ 4 nến.
 4. **Đủ dốc:** từ đỉnh neo xuống điểm chạm cuối giảm ít nhất 2 ATR. Đường gần như nằm ngang là cản ngang, không phải trendline.
 5. **Đường còn nguyên:** trước khi phá, không nến nào đóng cửa trên đường quá 0.10 ATR, và không đỉnh nào cao hơn đỉnh neo quá 0.25 ATR (neo không còn là đỉnh của nhịp hồi thì thôi).
 6. **Râu bất thường bị cắt:** râu dài hơn 1 ATR quá thân nến (cú giật tin tức, flash) không dùng để dựng đường hay làm điểm chạm; tài liệu gốc cũng dặn bỏ qua râu bất thường khi kéo Fibo [DOC tr.21, 31].
@@ -92,13 +92,13 @@ Người dùng đưa trendline của họ (hai điểm giá, hoặc ảnh có đ
 
 ## Những điều không làm
 
-- **Không dùng đường 2 điểm làm tín hiệu.** Dưới 3 điểm chạm chỉ là đường nháp, chưa đủ bằng chứng.
+- **Không dùng đường 2 điểm làm tín hiệu** khi nó đứng một mình: dưới 3 điểm chạm chỉ là đường nháp. Ngoại lệ là TPS (`chart-setup-tps`), nơi đường 2 điểm đi kèm test lại, Dow và EMA.
 - **Không coi râu vượt đường là phá.**
 - **Không vẽ lại đường sau khi biết kết quả cho "đẹp".** Đường chỉ được xác định bằng nến đã có tại thời điểm đó.
 - **Không dùng phá trendline một mình làm tín hiệu vào lệnh.** Cần bộ lọc xu hướng và điểm vào theo `chart-setup-breakout-retest` hoặc `chart-setup-tps`; backtest cơ học của bộ quy tắc chưa thấy lợi thế.
 
 ## Tệp đi kèm
 
-- `chart-playbook/scripts/trendline.py` (vẽ H1, H4; `selftest`), `chart-playbook/scripts/tps.py` (dựng đường, `explain`, `detect`), `chart-playbook/references/rules-spec.yaml` (mục `tps`, tham số), `chart-playbook/references/glossary.md`.
+- `chart-playbook/scripts/trendline.py` (vẽ H4, H1, 15m; `selftest`), `chart-playbook/scripts/tps.py` (dựng đường, `explain`, `detect`), `chart-playbook/references/rules-spec.yaml` (mục `tps`, tham số), `chart-playbook/references/glossary.md`.
 - Skill liên quan: `chart-setup-tps`, `chart-setup-breakout-retest`, `chart-dow-structure`, `chart-trend-filter`.
 - `evals/`: hai tình huống (nói đúng quy tắc vẽ và phá; từ chối coi hai điểm hoặc râu là trendline bị phá).

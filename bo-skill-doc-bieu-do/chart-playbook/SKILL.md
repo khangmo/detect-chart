@@ -34,7 +34,7 @@ Mỗi loại tài sản dùng một bộ ba khung. **Xu hướng chính đọc t
 
 - **Vàng XAUUSD** dùng bộ khung 1d + 4h, vào 1h (theo cách người dùng đọc vàng); muốn bộ khung FX (4h + 1h, vào 15m) thì `--frame-set fx` (`analyze_gold.py`) hoặc `--asset-class fx`.
 - **Cách đọc các skill:** FX dịch mỗi khung xuống một bậc so với crypto. Mọi ví dụ trong các skill chart-* ghi H4, H1, D1 là **bộ khung crypto**; với FX đọc theo vai trò (khung chính = H1, bối cảnh = H4, vào lệnh = M15). Tài liệu gốc chỉ có H4 làm khung lọc và M15/H1 để vào lệnh [DOC tr.37, 40]; việc đọc hai khung và bộ khung FX là [ADD].
-- **Xu hướng chính từ hai khung:** cùng hướng (cùng UP hoặc cùng DOWN) → xu hướng chính rõ, BIAS theo khung chính. **Ngược hướng** (một UP, một DOWN) → xung đột tầng 1: `STAND_ASIDE`. **Khung bối cảnh chưa rõ hướng** (UNCLEAR) → không chặn nhưng ghi "mới một khung xác nhận" và đọc thận trọng hơn. Thiếu khung bối cảnh thì `analyze` vẫn chạy bằng một khung và có cờ nhắc. `--context-warn-only` đưa về cách của v1.3 (ngược hướng chỉ cảnh báo).
+- **Xu hướng chính từ hai khung:** cùng hướng (cùng UP hoặc cùng DOWN) → xu hướng chính rõ, BIAS theo khung chính. **Ngược hướng** (một UP, một DOWN) → xung đột tầng 1: `STAND_ASIDE`. **Khung bối cảnh chưa rõ hướng** (UNCLEAR) → chưa đồng thuận: `STAND_ASIDE` (người dùng, 26/12/2026: không đồng thuận thì bỏ qua). Thiếu khung bối cảnh thì `analyze` vẫn chạy bằng một khung và có cờ nhắc. `--context-warn-only` đưa về cách của v1.3 (ngược hướng chỉ cảnh báo).
 - **Vào lệnh ngay trên khung chính** (crypto 4h, FX 1h): truyền cùng một tệp CSV cho `--primary` và `--entry-frame`. Dừng lỗ xa hơn và khối lượng nhỏ hơn so với vào ở khung nhỏ. BIAS chỉ có hướng khi một nến khung chính đã đóng lại phía thuận xu thế, nên trong lúc giá còn hồi giữa hai EMA kết luận là đứng ngoài (hình vào lệnh có đuôi `_vao-lenh` ở tên tệp).
 - **Truyền khung khác bộ khung của hồ sơ:** `analyze` vẫn chạy nhưng có cờ nêu bộ khung đúng, vì các ngưỡng [ADD] chỉ được đo trên bộ khung đó (`references/fx-profile.md` mục 4). Đừng dùng bộ khung crypto cho cặp tiền (và ngược lại) khi người dùng không yêu cầu.
 - **Nến 15m của FX** từ Yahoo chỉ có 60 ngày gần nhất, nên không tái tạo được thời điểm cũ hơn khoảng 56 ngày cho khung vào lệnh; cần thì nhờ người dùng xuất CSV.
@@ -72,7 +72,11 @@ Mỗi loại tài sản dùng một bộ ba khung. **Xu hướng chính đọc t
 ## Quy trình 6 bước
 
 1. **Đọc cấu trúc và lọc xu hướng trên khung chính, đối chiếu khung bối cảnh** (`chart-dow-structure`, `chart-trend-filter`) → `BIAS` ∈ {`LONG_ONLY`, `SHORT_ONLY`, `STAND_ASIDE`}. Xu hướng chính đọc từ hai khung (crypto 1d + 4h; FX 4h + 1h): cùng hướng thì BIAS theo khung chính, ngược hướng thì `STAND_ASIDE`. Đọc cấu trúc ở **hai thang**: thang chính (5×ATR) cho biết C1 lớn và phe nào đang chiếm ưu thế; thang chi tiết (3×ATR) cho các điểm neo của setup. C1 phải **cùng hướng với EMA khung chính**: nhịp gần nhất ngược xu thế là C2, không phải C1. Lý do: đánh ngược xu thế của khung lọc là nguồn thua lỗ lớn nhất mà tài liệu cảnh báo [DOC tr.40]; còn một thang duy nhất thì C1 dễ bị chọn sai (đã gặp trên BTCUSDT H4: nhịp hồi 6,8% bị coi là C1, độ hồi ra 119%).
-2. **Kiểm tra khung vào lệnh** (crypto 1h hoặc 4h; FX 15m hoặc 1h) cùng phía EMA 34/89 với khung chính. Ngược nhau thì đứng ngoài, chờ khung nhỏ đóng cửa lại phía thuận xu thế [DOC tr.40]. Giá đã **quá xa EMA** (xem công thức) thì không đuổi: chờ hồi về vùng giá trị hoặc test lại.
+2. **Chọn khung vào lệnh: khung nào kích hoạt thì vào ở khung đó** (crypto 4h hoặc 1h; FX 1h hoặc 15m) [ADD, cách của người dùng]:
+   - **Vào ở khung chính** (FX 1h): cần khung bối cảnh và khung chính đồng thuận; **không xét khung nhỏ hơn**.
+   - **Vào ở khung nhỏ** (FX 15m): cần cả ba khung đồng thuận (4h, 1h, 15m; 15m đóng cửa cùng phía hai EMA). Ngược nhau thì bỏ qua [DOC tr.40].
+   - **Trendline và phá Dow vẽ, đo ngay trên khung vào lệnh:** vào ở 1h thì xét trên 1h, vào ở 15m thì xét trên 15m.
+   Giá đã **quá xa EMA** (xem công thức) thì không đuổi: chờ hồi về vùng giá trị hoặc test lại.
 3. **Chọn kịch bản vào lệnh** và chấm sức mạnh nhịp hồi: A `chart-setup-ema-value-zone`, B `chart-setup-breakout-retest`, C `chart-divergence-accumulation`; dùng `chart-fib-retracement` để biết xu thế cũ còn khỏe không (đo ở hai thang; nhãn khác nhau thì lấy nhãn thận trọng). Không có kịch bản nào đủ điều kiện thì báo "chưa có setup" kèm điều kiện cần theo dõi.
 4. **Dừng lỗ và khối lượng** (`chart-risk-plan`): dừng lỗ ở hỗ trợ gần nhất; khối lượng suy ra từ mức lỗ cố định (đã gồm phí và spread), dừng lỗ xa thì giảm khối lượng [DOC tr.37, 59]. Dừng lỗ nhỏ hơn 1 ATR của khung chính dễ bị quét bởi nhiễu: nói rõ khi chọn.
 5. **Chốt lời**: chưa phá đỉnh/đáy C1 thì dùng cản (điểm cuối C1, đỉnh đáy cũ); đã phá (C1 tái diễn) mới kéo extension (`chart-fib-extension`). Extension neo **từ đầu chu kỳ** và vẽ một lần trên khung lớn (crypto 1d, FX 4h) [DOC tr.16, 21, 22]; kế hoạch chỉ lấy mức đó khi đỉnh/đáy gần của setup đã phá và chu kỳ đã tái diễn C1. RR tối thiểu 1:1 **sau phí**, ưu tiên 1:2; mục tiêu nào có RR < 1 thì **bỏ**, hết mục tiêu đạt chuẩn thì kèo chưa đạt chuẩn; chia phần, chốt 50% rồi dời dừng lỗ về điểm vào [DOC tr.36–37, 62–63].
@@ -105,7 +109,7 @@ Người dùng hỏi "đây là phá gì", "phá thế này đã vào được c
 - Cả ba đều tính bằng **nến đóng cửa** vượt, không tính râu.
 - Một mức ngang trùng đúng `P1` thì đó là phá theo Dow.
 - Ba cách trùng nhau là ca TPS (mục TPS bên dưới).
-- Nguồn: phá cản và phá trendline là các cách vào lệnh [DOC tr.25, 37, 40]; cách đặt ba loại cạnh nhau tham khảo video "Phân biệt các loại breakout" của HEALER Financial (11/2021, đọc qua phụ đề tự động) và được người soạn bổ sung quy tắc của bộ skill [ADD]. Khác video: bộ skill không dùng phá trendline để đánh đảo chiều ngược khung lọc, và đòi ít nhất 3 điểm chạm.
+- Nguồn: phá cản và phá trendline là các cách vào lệnh [DOC tr.25, 37, 40]; cách đặt ba loại cạnh nhau tham khảo video "Phân biệt các loại breakout" của HEALER Financial (11/2021, đọc qua phụ đề tự động) và được người soạn bổ sung quy tắc của bộ skill [ADD]. Khác video: bộ skill không dùng phá trendline để đánh đảo chiều ngược khung lọc, và đòi ít nhất 3 điểm chạm (riêng mẫu TPS chấp nhận 2).
 
 ## Rà soát nhiều cặp FX (từ 1.8)
 
@@ -113,7 +117,7 @@ Người dùng nhờ rà soát cả danh sách forex của họ (24 cặp và v�
 
 ## Mẫu TPS (Thùng Phá Sảnh, từ 1.10)
 
-Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo mẫu đó: dùng `chart-setup-tps` (định nghĩa, trạng thái, hai dừng lỗ, mục tiêu; bộ dò `scripts/tps.py`, lệnh `explain` cho biết vì sao có hoặc không có). Nhờ rà soát cả danh sách forex tìm TPS ("rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không"): `chart-tps-scan` (`scripts/scan_tps.py`). Vẽ hoặc kiểm một đường xu hướng: `chart-trendline`. TPS là ca hiếm khi phá Dow, phá trendline và vùng giá trị EMA trùng nhau, do người dùng đặt tên: tài liệu gốc không có, định nghĩa và mọi ngưỡng là [ADD], chưa có thống kê. Nó chỉ đòi 4h cùng chiều nên có thể báo khi BIAS của bộ skill chính (4h + 1h) đang đứng ngoài: nêu cả hai và nói rủi ro cao hơn. Các quy tắc chung vẫn áp dụng: nến đã đóng, dừng lỗ từ 1 ATR khung chính, RR sau phí, không đuổi giá xa EMA, chưa phá đỉnh neo thì chưa có Fibo extension.
+Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo mẫu đó: dùng `chart-setup-tps` (định nghĩa, trạng thái, hai dừng lỗ, mục tiêu; bộ dò `scripts/tps.py`, lệnh `explain` cho biết vì sao có hoặc không có). Nhờ rà soát cả danh sách forex tìm TPS ("rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không"): `chart-tps-scan` (`scripts/scan_tps.py`). Vẽ hoặc kiểm một đường xu hướng: `chart-trendline`. TPS là ca hiếm khi phá Dow, phá trendline và vùng giá trị EMA trùng nhau, do người dùng đặt tên: tài liệu gốc không có, định nghĩa và mọi ngưỡng là [ADD], chưa có thống kê. TPS trên 15m đòi 4h và 1h cùng chiều, TPS trên 1h chỉ đòi 4h nên vẫn có thể báo khi BIAS của bộ skill chính (4h + 1h) đang đứng ngoài: nêu cả hai và nói rủi ro cao hơn. Các quy tắc chung vẫn áp dụng: nến đã đóng, dừng lỗ từ 1 ATR khung chính, RR sau phí, không đuổi giá xa EMA, chưa phá đỉnh neo thì chưa có Fibo extension.
 
 ## Công thức cốt lõi (đủ dùng khi chỉ nạp được file này)
 
@@ -122,7 +126,7 @@ Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo m�
 - **Khối lượng** = `mức_lỗ_tiền / (|vào − dừng_lỗ| / vào + phí_khứ_hồi_%)`; trần mặc định 10% vốn mỗi lệnh [DOC tr.57–59; trần: ADD]. Hồ sơ FX và gold không đặt trần (trần là quy tắc spot, sẽ chặn kế hoạch ký quỹ): khối lượng là giá trị danh nghĩa, đổi ra lot và kiểm ký quỹ theo `references/fx-profile.md` mục 6 [ADD].
 - **Lot vàng XAUUSD** = `mức_lỗ / (|vào − dừng_lỗ| + phí USD/oz) / 100`, làm tròn xuống 0.01 (1 lot = 100 oz, tối thiểu 0.01 = 1 oz). Ra dưới 0.01 thì **không vào được với mức lỗ đó** (lot tối thiểu mất hơn mức đã định) [ADD; `references/fx-profile.md` mục 10].
 - **EMA 89 "phẳng"** (bộ lọc xu hướng của từng khung): `|EMA89[t] − EMA89[t−20]|` nhỏ hơn 1% giá (hồ sơ crypto) hoặc nhỏ hơn 0.65 × ATR(14) (hồ sơ FX và gold); phẳng thì `UNCLEAR` và đứng ngoài. Đo bằng ATR thì crypto và FX có độ dốc trung vị giống nhau (khoảng 0.9 ATR/20 nến), đo bằng phần trăm thì không; mốc 0.65 ATR cho FX giữ tỷ lệ "đứng ngoài" quanh 51–52% ở cả ba khung 4h, 1h, 15m [ADD, số đo ở `references/fx-profile.md`].
-- **Xu hướng chính từ hai khung** = trạng thái (UP / DOWN / UNCLEAR) của khung bối cảnh và khung chính, tính bằng cùng một quy tắc: cùng UP hoặc cùng DOWN → rõ; một UP một DOWN → `STAND_ASIDE`; khung bối cảnh UNCLEAR → giữ BIAS của khung chính, ghi "mới một khung xác nhận" [ADD].
+- **Xu hướng chính từ hai khung** = trạng thái (UP / DOWN / UNCLEAR) của khung bối cảnh và khung chính, tính bằng cùng một quy tắc: cùng UP hoặc cùng DOWN → rõ; một UP một DOWN → `STAND_ASIDE`; khung bối cảnh UNCLEAR → `STAND_ASIDE` [ADD].
 - **RR** = `(|mục_tiêu − vào| − phí) / (|vào − dừng_lỗ| + phí)`, phí khứ hồi tính bằng đơn vị giá = `vào × 2 × phí_mỗi_chiều + spread` [ADD: công thức có phí; RR tối thiểu 1:1 là của tài liệu].
 - **Kỳ vọng mỗi lệnh (đơn vị R)** = `p × RR − (1 − p)`; tỷ lệ thắng hòa vốn `p* = 1 / (1 + RR)` [ADD, suy từ bảng tr.58].
 - **Quá xa EMA** = `|close − EMA89| > 6 × ATR(14)` hoặc `|close − EMA34| > 4 × ATR(14)` của chính khung đó. Tài liệu chỉ nói giá xa MA sẽ quay lại [DOC tr.23]; hai ngưỡng là [ADD], hiệu chỉnh ngày 15/12/2026 trên BTC và ETH ở H1, H4, D1 (vượt ngưỡng ở khoảng 2–9% số nến với EMA89 và 3–5% với EMA34; mẫu chủ yếu là một giai đoạn giảm mạnh, nên cần hiệu chỉnh lại trên mã và giai đoạn của bạn bằng `scripts/calibrate_extended.py`). Đã đo thêm trên 9 cặp tiền (17-18/12/2026): cờ (EMA89 hoặc EMA34) bật ở 4.7% số nến 4h, 6.1% số nến 1h và 8.9% số nến 15m (crypto cùng giai đoạn: 3.4–3.8%), vẫn là thiểu số nến nên giữ nguyên hai ngưỡng cho FX.
@@ -135,7 +139,7 @@ Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo m�
 | Khung chính (crypto 4h, FX 1h) giá trên EMA 34 và 89, khung bối cảnh cùng hướng, khung vào cũng trên | Tìm điểm vào theo A hoặc B | [DOC tr.37, 40; đọc hai khung: ADD] |
 | Khung chính trên EMA nhưng khung vào dưới EMA | Đứng ngoài; chờ nến khung vào đóng cửa lại trên cả hai EMA | [DOC tr.40] |
 | Khung bối cảnh ngược hướng khung chính (crypto: 1d giảm, 4h tăng; FX: 4h giảm, 1h tăng, và ngược lại) | Đứng ngoài (xung đột tầng 1); chờ hai khung cùng hướng | [ADD] |
-| Khung bối cảnh chưa rõ hướng (đi ngang hoặc giá giữa hai EMA), khung chính có hướng | Không chặn; ghi rõ "mới một khung xác nhận" và đọc thận trọng hơn | [ADD] |
+| Khung bối cảnh chưa rõ hướng (đi ngang hoặc giá giữa hai EMA), khung chính có hướng | Hai khung chưa đồng thuận: `STAND_ASIDE` | [ADD] |
 | Khung chính giá dưới EMA 34 và 89 | Không mua. Spot: đứng ngoài, theo dõi dấu hiệu gom (C). Có bán khống: canh bán theo gương của A | [DOC tr.23, 25, 40] |
 | Giá nằm giữa EMA 34 và 89 | Đứng ngoài; chờ đóng cửa vượt lên trên cả hai | [DOC tr.37; tổng quát hóa: ADD] |
 | EMA đi ngang, giá cắt EMA liên tục | Sideway: đứng ngoài | [DOC tr.23] |
@@ -180,7 +184,7 @@ Luôn trả lời theo khung dưới đây (mẫu đầy đủ và bản JSON �
 ```
 # {MÃ} · nến đã đóng đến {thời điểm, múi giờ} · nguồn dữ liệu · thị trường spot hay bán khống · hồ sơ crypto, fx hay gold · khung {bối cảnh} + {chính} + {vào lệnh}
 KẾT LUẬN: {BIAS} · {A|B|C|KHÔNG CÓ SETUP} · {CHỜ | CÓ KẾ HOẠCH | ĐỨNG NGOÀI}
-1. Xu hướng chính hai khung: khung bối cảnh (trạng thái, EMA 89 dốc hay phẳng) + khung chính (giá so với EMA 34/89, EMA 89 dốc hay phẳng, khoảng cách tới EMA (ATR) và cờ quá xa, cấu trúc Dow ở hai thang) → đồng thuận / ngược nhau / mới một khung xác nhận
+1. Xu hướng chính hai khung: khung bối cảnh (trạng thái, EMA 89 dốc hay phẳng) + khung chính (giá so với EMA 34/89, EMA 89 dốc hay phẳng, khoảng cách tới EMA (ATR) và cờ quá xa, cấu trúc Dow ở hai thang) → đồng thuận / ngược nhau / chưa đồng thuận (đứng ngoài)
 2. Khung vào: đồng thuận hay xung đột; cờ quá xa EMA
 3. Độ hồi C2: x% (thang chính) và y% (thang chi tiết) → nông / sâu / rủi ro đảo chiều; nhãn dùng
 4. Kịch bản: trạng thái CHƯA ĐỦ | ĐÃ KÍCH HOẠT | VÔ HIỆU, và thời điểm vào: nến khung nào đã kích hoạt (đóng cửa lúc nào) hoặc đang chờ nến nào ở mức giá nào
