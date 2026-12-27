@@ -198,6 +198,7 @@ extension:
   use_as_reversal_signal: {value: false, src: "DOC tr.18"}
 
 setups:
+  a_confluence: {value: "điểm cộng 0-2 cho setup A, đo trên khung chính: +1 C2 hồi 38.2-50% C1 (hai thang lấy mức sâu hơn); +1 đỉnh/đáy cũ đã bị đóng cửa phá nằm cách điểm hồi xa nhất không quá 0.5 ATR; chỉ ghi chú, không đổi điều kiện vào, dừng lỗ, mục tiêu, khối lượng, nhóm", src: "ADD; người dùng đồng ý 27/12/2026; chưa backtest"}
   ema_value_zone:
     trigger: {value: "nến khung vào đóng cửa trên cả EMA34 và EMA89 sau khi đã có nến đóng cửa dưới một trong hai", src: "DOC tr.40; chi tiết: ADD"}
     stop: {value: "dưới đáy nhịp hồi (hỗ trợ gần nhất)", src: "DOC tr.37"}

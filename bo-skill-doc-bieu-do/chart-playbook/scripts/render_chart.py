@@ -1319,6 +1319,9 @@ def draw_entry(ctx, outdir):
         else:
             cards.append((NAVY, f"SETUP A ({side_w}) {state_vi}", ["Xem điều kiện vô hiệu trong báo cáo."]))
             banner = f"KHUNG VÀO LỆNH {tfe}: setup A {state}"
+        cf = ctx.setupA.get("confluence")
+        if cf and cards and state != "INVALID":
+            cards[-1][2].append(cf["text"] + " (điểm cộng).")
     place_cards(B, ctx, cards, ylim, "entry")
     header(B, ctx, "entry", f"{tfe} (vào lệnh ngay trên khung chính)" if ctx.entry_on_primary else tfe, banner)
     path = out_path(ctx, outdir, "entry")

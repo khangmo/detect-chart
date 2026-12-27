@@ -518,6 +518,11 @@ def _a_setup(pair: str, res: dict, d: int, blockers, a_check_fn, now=None, a_ref
         out["text"] = f"A đã hủy: {sa.get('reason') or 'cấu trúc khung vào đã gãy'}; chờ cấu trúc mới"
     else:
         return None
+    cf = sa.get("confluence")
+    if cf and out["stage"]:                          # điểm cộng: chỉ ghi chú, không đổi nhóm hay kế hoạch
+        out["text"] += f" · {cf['text']}"
+        if out.get("chart"):
+            out["chart"]["card_extra"] = [cf["text"] + " (điểm cộng, không phải điều kiện vào lệnh)."]
     return out
 
 
@@ -711,12 +716,12 @@ def apply_gold_lots(row: dict, res: dict, risk=None, example: bool = False) -> l
     if risk is None:
         losses = " · ".join(f"{n} ≈ {lt['min_lot_loss']:.2f} USD" for n, _p, lt in lots_for_plan(plan, 1.0, res["costs"]))
         row["lot_note"] = f"lot XAUUSD (1 lot = 100 oz): 0.01 lot dính dừng lỗ mất {losses}; chưa biết mức lỗ của bạn nên chưa biết dừng lỗ nào vào được"
-        plan["card_extra"] = ["L" + row["lot_note"][1:] + "."]
+        plan["card_extra"] = list(plan.get("card_extra") or []) + ["L" + row["lot_note"][1:] + "."]
         return []
     lots = lots_for_plan(plan, risk, res["costs"])
     head = f"Lot (mức lỗ {risk:g} USD{' = ví dụ 0.5% vốn' if example else ''}; 1 lot = 100 oz): "
     body = " · ".join(lot_line(n, lt) for n, _p, lt in lots)
-    plan["card_extra"] = [head + body + "."]
+    plan["card_extra"] = list(plan.get("card_extra") or []) + [head + body + "."]
     row["lot_note"] = head + body
     fit = [n for n, _p, lt in lots if lt["fits"]]
     if not fit:
@@ -728,7 +733,7 @@ def apply_gold_lots(row: dict, res: dict, risk=None, example: bool = False) -> l
         row.setdefault("warnings", []).append(f"mức lỗ {risk:g} USD không đủ cho 0.01 lot ở mọi dừng lỗ: không vào được với mức lỗ này")
     elif len(fit) < len(lots):
         row["chart_plan"] = keep_stops(plan, fit)
-        row["chart_plan"]["card_extra"] = [head + body + ". Hình chỉ vẽ phương án vào được."]
+        row["chart_plan"]["card_extra"] = plan["card_extra"][:-1] + [head + body + ". Hình chỉ vẽ phương án vào được."]
         row["headline"] += f" · mức lỗ {risk:g} USD: chỉ dừng lỗ {', '.join(fit)} đủ lot 0.01"
     return lots
 

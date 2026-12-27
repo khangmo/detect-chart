@@ -46,6 +46,10 @@ Lệnh `chart_calc.py analyze` trả trạng thái này cho khung vào, cả b�
 ## Kế hoạch lệnh
 
 - **Dừng lỗ:** dưới hỗ trợ gần nhất trước đó, tức dưới `pullback_low` [DOC tr.37]. Có thể thêm đệm nhỏ (khoảng 0.1–0.3 × ATR(14)) để tránh bị quét râu [ADD, tùy chọn].
+- **Điểm hội tụ (điểm cộng, người dùng chốt 27/12/2026) [ADD]:** chấm thêm 0-2 điểm cho một setup A, đo trên **khung chính** (FX 1h, crypto 4h, vàng 4h):
+  - +1 **Fibo**: C2 hồi **38.2% đến 50%** của C1 (hai thang cho hai số thì lấy mức sâu hơn);
+  - +1 **cản cũ**: một đỉnh (mua) hoặc đáy (bán) cũ **đã bị phá bằng nến đóng cửa** nằm cách điểm hồi xa nhất không quá **0.5 ATR**.
+  Chỉ là ghi chú (`Hội tụ 2/2`): không đổi điều kiện vào lệnh, dừng lỗ, mục tiêu, khối lượng hay cách xếp nhóm; 0/2 vẫn vào như thường. Chưa có số liệu nào cho thấy điểm cao thắng nhiều hơn; ghi lại để sau này đếm. Ý tưởng tham khảo video "Tuyệt kĩ vùng chí mạng" của HEALER Financial (09/2021, phụ đề tự động), video đòi cả ba hội tụ còn bộ skill chỉ cộng điểm.
 - **Chốt lời:** vùng cản hoặc đỉnh cũ gần nhất, đặc biệt vùng "đu đỉnh", vùng kẹt hàng [DOC tr.10, 37]. Chỉ khi giá đã phá đỉnh hoặc đáy C1 mới dùng thêm `chart-fib-extension`. RR tối thiểu 1:1, ưu tiên 1:2.
 - **Khối lượng:** theo `chart-risk-plan`; dừng lỗ xa thì giảm khối lượng.
 - **Sau khi có lãi:** chốt 50% rồi dời dừng lỗ về điểm vào [DOC tr.62–63].

@@ -41,6 +41,7 @@ Hồ sơ FX của bộ skill được hiệu chỉnh trên 9 cặp: EUR/USD, GBP
 ## Quy trình
 
 1. **Hỏi ngắn những gì thiếu (không chặn việc quét):** vốn và mức lỗ chấp nhận mỗi lệnh (cần khi có mã CÓ KẾ HOẠCH, và để kiểm lot tối thiểu của vàng bằng `--risk`; thiếu thì lấy 0.5% vốn làm ví dụ minh họa và nói rõ đó chỉ là ví dụ); spread thật của sàn, nhất là cặp chéo (spread khác thì RR khác); cặp nào vừa dính 3 lệnh dừng lỗ liên tiếp (cặp đó nghỉ, theo `chart-risk-plan` [DOC tr.25, 42, 57]). Múi giờ mặc định UTC+7.
+- Dòng `Hội tụ n/2` sau setup A là điểm cộng (Fibo 38.2-50% và cản cũ đã phá trong 0.5 ATR): nêu cho người dùng, không dùng nó để đổi nhóm hay bỏ cặp.
 2. **Quét.** Tạo một thư mục mới cho lượt quét (ví dụ `quet-forex/20261221-1400`) rồi chạy từ **thư mục làm việc của người dùng** (không phải thư mục skills, để kết quả và `nhận định/<MÃ>/` nằm trong thư mục làm việc). `THU_MUC_SKILLS` dưới đây là thư mục skills của agent (Claude Code: `.claude/skills` trong thư mục người dùng, tức `%USERPROFILE%\.claude\skills` trên Windows và `~/.claude/skills` trên Mac, Linux); nếu shell không tự đổi `~` hay biến môi trường thì viết đường dẫn đầy đủ. Python 3 với thư viện chuẩn là đủ; muốn có hình thì dùng Python có matplotlib và thêm `--render` (hình kế hoạch và ba hình khung) hoặc `--plan-only` (chỉ hình kế hoạch; cặp THEO DÕI luôn chỉ có hình kế hoạch):
 
    ```

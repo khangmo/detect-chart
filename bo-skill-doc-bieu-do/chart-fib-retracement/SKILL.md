@@ -86,6 +86,7 @@ Công cụ này chỉ để đo độ hồi. Một số người kéo nó rồi 
 ## Dùng đúng chỗ
 
 - Là bộ lọc cho setup A và B (xu thế còn khỏe không); không phải điểm vào.
+- Ngoài vai trò bộ lọc, độ hồi 38.2% đến 50% được cộng 1 **điểm hội tụ** cho setup A (chỉ ghi chú, xem `chart-setup-ema-value-zone`).
 - Khi giá chạm một mức Fibo: chờ nến đóng cửa xác nhận, xem giá có "đục" qua được không [DOC tr.7].
 - Có nhiều Fibo từ nhiều khung cho cùng một vùng: coi như một dải, đừng cộng điểm "mạnh hơn" khi chưa kiểm chứng.
 

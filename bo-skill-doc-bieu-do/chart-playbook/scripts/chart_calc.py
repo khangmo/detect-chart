@@ -74,6 +74,9 @@ PARAMS: Dict[str, object] = {
     "detail_swings_per_100": (4.0, 8.0),    # ADD
     "primary_swings_per_100": (1.5, 3.5),   # ADD
     "min_bars_primary": 200,           # ADD
+    "confluence_fib_min": 0.382,            # ADD: điểm hội tụ setup A (chỉ ghi chú), C2 hồi 38.2-50% C1
+    "confluence_fib_max": 0.50,
+    "confluence_level_atr": 0.5,            # ADD: cản cũ đã phá nằm cách điểm hồi xa nhất không quá 0.5 ATR khung chính
     "tentative_end_min_bounce_atr": 2.0,    # ADD: đáy/đỉnh tạm thời chỉ làm điểm cuối C1 khi giá đã bật ra >= 2 ATR
     "recent_pivots_for_divergence": 4,      # ADD: chỉ báo phân kỳ nếu điểm xoay sau nằm trong 4 điểm xoay gần nhất
     "context_gate": True,                   # ADD: khung bối cảnh ngược hướng khung chính thì BIAS = STAND_ASIDE (False: chỉ cảnh báo như v1.3)
@@ -1494,6 +1497,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         piv_e, _t = zigzag(entry_frame["high"], entry_frame["low"], [None if x is None else k_ * x for x in eraw["atr"]])
         setups["A"] = setup_a_state(entry_frame["high"], entry_frame["low"], entry_frame["close"],
                                     eraw["e34"], eraw["e89"], side, piv_e)
+        setups["A"]["confluence"] = confluence(side, praw["scales"], primary, praw["scales"]["detail"]["pivots"], prep["atr14"])
     # chu kỳ (sóng lớn) chỉ xác định trên khung bối cảnh; hướng theo xu hướng khung chính, không có thì theo khung bối cảnh
     cyc = None
     cyc_dir = {"LONG": "UP", "SHORT": "DOWN"}.get(side) or (ctx_state if ctx_state in ("UP", "DOWN") else None)
@@ -1527,7 +1531,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         piv_b, tent_b = zigzag(entry_frame["high"], entry_frame["low"],
                                [None if x is None else float(PARAMS["swing_detail_mult"]) * x for x in eraw["atr"]])
         legs_e = leg_structure(piv_b, tent_b, entry_frame["high"], entry_frame["low"], entry_frame["close"],
-                               "UP" if side == "LONG" else "DOWN", atr_e, PARAMS.get("min_bounce_atr"))
+                               "UP" if side == "LONG" else "DOWN", atr_e, float(PARAMS["tentative_end_min_bounce_atr"]))
         if legs_e.get("state") == "OK":
             st = setup_b_state(legs_e, entry_frame["high"], entry_frame["low"], entry_frame["close"], atr_e)
             local_ok = st.get("state") in EXT_STATES
@@ -1656,6 +1660,35 @@ def lot_text(lt: Dict) -> str:
         return (f"KHÔNG ĐỦ cho lot tối thiểu: 0.01 lot (1 oz) dính dừng lỗ mất ≈ {lt['min_lot_loss']:.2f} USD > mức lỗ {lt['risk']:g} "
                 f"(dừng lỗ cách {lt['stop_dist']:.2f}, tối đa {lt['max_stop']:.2f} USD)")
     return "KHÔNG ĐỦ cho lot tối thiểu 0.01: giá trị lệnh bị chặn bởi trần % vốn"
+
+
+def confluence(side: str, scales: Dict, bars: Dict, pivots: Sequence[Pivot], atr_v: Optional[float]) -> Dict:
+    """Điểm hội tụ của setup A (người dùng, 27/12/2026; [ADD]): +1 khi C2 của khung chính hồi 38.2-50% C1; +1 khi có đỉnh/đáy cũ ĐÃ BỊ PHÁ
+    (bằng nến đóng cửa) nằm cách điểm hồi xa nhất không quá 0.5 ATR khung chính. Chỉ là ghi chú: không đổi điều kiện vào lệnh, dừng lỗ,
+    mục tiêu, khối lượng hay nhóm của cặp. scales = praw["scales"]; pivots = điểm xoay thang chi tiết; hai thang lệch nhau thì lấy mức hồi sâu hơn."""
+    want = "UP" if side == "LONG" else "DOWN"
+    found = [sc["legs"] for sc in scales.values() if sc["legs"].get("state") == "OK" and sc["legs"].get("direction") == want]
+    if not found or not atr_v:
+        return {"score": 0, "max": 2, "depth": None, "fib_ok": False, "level": None,
+                "text": "Hội tụ: chưa chấm được (khung chính chưa có C1/C2 cùng hướng)"}
+    legs = max(found, key=lambda x: x["depth_max"])
+    depth = legs["depth_max"]
+    fib_ok = float(PARAMS["confluence_fib_min"]) - 1e-9 <= depth <= float(PARAMS["confluence_fib_max"]) + 1e-9
+    x_i, x_p = legs["c2"]["extreme"]
+    C = bars["close"]
+    near = float(PARAMS["confluence_level_atr"]) * atr_v
+    best = None
+    for i, p, k in pivots:
+        if i >= x_i or k != ("H" if side == "LONG" else "L") or abs(p - x_p) > near + 1e-12:
+            continue                       # mua: đỉnh cũ đã bị phá lên, nay đỡ giá; bán: đáy cũ đã bị thủng, nay cản giá
+        if not any((C[j] > p) if side == "LONG" else (C[j] < p) for j in range(i + 1, x_i)):
+            continue
+        if best is None or abs(p - x_p) < abs(best - x_p):
+            best = p
+    score = int(fib_ok) + int(best is not None)
+    fib_s = f"Fibo {depth:.0%} {'✓' if fib_ok else '✗'}"
+    lvl_s = f"cản cũ {_p(best)} ✓" if best is not None else f"không có cản cũ trong {float(PARAMS['confluence_level_atr']):g} ATR ✗"
+    return {"score": score, "max": 2, "depth": depth, "fib_ok": fib_ok, "level": best, "text": f"Hội tụ {score}/2: {fib_s} · {lvl_s}"}
 
 
 def _p(x: Optional[float]) -> str:
@@ -1840,6 +1873,9 @@ def format_report(res: Dict) -> str:
         elif sa["state"] == "INVALID":
             extra = f" · {sa.get('reason')} (mốc {_p(lvl_)}): bỏ, chờ cấu trúc mới"
         L.append(f"A (vùng giá trị EMA, khung vào, hướng {sa.get('side')}): {sa['state']}{extra}")
+        cf_ = sa.get("confluence")
+        if cf_ and sa["state"] != "INVALID":
+            L.append(f"  {cf_['text']} (điểm cộng, không phải điều kiện vào lệnh)")
         if sa["state"] == "TRIGGER":
             ent_ = fr.get("entry") or prim
             L.append(f"  thời điểm vào: nến {ent_['label']} đóng cửa lúc {ent_['last_close_time'] or 'không rõ'} là nến kích hoạt (đã đóng); "
@@ -2126,6 +2162,15 @@ def selftest() -> int:
     check("legs UP: C1 50->90, C2 low 70, depth 50%", lu["c1"]["end"][1] == 90.0 and _close(lu["depth_max"], 0.5, 1e-9)
           and _close(lu["depth_now"], 0.125, 1e-9))
     check("legs without direction", leg_structure(piv3, None, p3, p3, p3, None)["state"] == "NO_DIRECTION")
+    # điểm hội tụ setup A: C1 90 -> 50 (bán), C2 lên 70 (50%), đáy cũ 70 đã bị thủng trước đó
+    px = _path([(0, 80.0), (5, 70.0), (15, 90.0), (25, 50.0), (35, 70.0), (40, 65.0)])
+    pv = [(5, 70.0, "L"), (15, 90.0, "H"), (25, 50.0, "L")]
+    lg = {"detail": {"legs": leg_structure(pv, (35, 70.0, "H"), px, px, px, "DOWN")}}
+    cf = confluence("SHORT", lg, {"close": px}, pv, 2.0)
+    check("confluence SHORT: Fib 50% and broken old low -> 2/2", cf["score"] == 2 and cf["fib_ok"] and cf["level"] == 70.0, cf["text"])
+    cf0 = confluence("SHORT", lg, {"close": px}, pv[1:], 2.0)
+    check("confluence: no old level -> 1/2", cf0["score"] == 1 and cf0["level"] is None, cf0["text"])
+    check("confluence: opposite side has no legs -> 0", confluence("LONG", lg, {"close": px}, pv, 2.0)["score"] == 0)
     # điểm cực trị tạm thời làm điểm cuối C1 khi giá đã bật >= 2 ATR (ATR phình sau cú sập, ngưỡng ZigZag chưa xác nhận đáy)
     p4 = _path([(0, 100.0), (30, 40.0), (40, 52.0), (50, 46.0)])
     piv4 = [(0, 100.0, "H")]
