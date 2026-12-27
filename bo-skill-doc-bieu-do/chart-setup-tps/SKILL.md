@@ -28,6 +28,14 @@ metadata:
 3. **Quay lại test "hộp":** hộp là vùng quanh mức đường tại nến phá và EMA34 (đỉnh hộp = cao nhất của hai mức cộng 0.3 ATR; đáy hộp = thấp nhất của đường, EMA34, EMA89 trừ 0.25 ATR, tức VGT). Giá phải rời hộp ít nhất 0.5 ATR rồi quay lại chạm hộp, trong 16 nến sau nến phá. Không nến nào đóng cửa dưới đáy hộp (nếu có: phá hụt, bỏ).
 4. **Hình thành Dow:** đáy test cao hơn đáy nhịp hồi (đáy cao hơn), rồi một nến đóng cửa vượt đỉnh cao nhất sau cú phá và vượt đỉnh thấp cuối của nhịp hồi; nến đó đến sau nến test ít nhất 1 nến và trong 12 nến sau lần test. **Đó là nến kích hoạt.**
 
+**Hình của nhịp hồi (người dùng đồng ý 27/12/2026).** Đường và Dow đúng nhưng hình nhịp hồi xấu thì không phải TPS, không báo và cũng không theo dõi:
+
+- **Hồi quá sâu:** lấy lại hơn 61.8% đợt đẩy (`max_retr`).
+- **Hồi quá lâu:** số nến hồi hơn 3 lần số nến đẩy (`max_time`).
+- **Khung vào lệnh mất xu hướng:** hơn nửa số nến của nhịp hồi đóng cửa ngược phía cả EMA34 lẫn EMA89 (`max_wrong_ema`).
+
+Đợt đẩy tính từ đáy (bán: đỉnh) lớn gần nhất trước đỉnh neo, là điểm đảo chiều từ 4 ATR (`leg_atr`), tới đỉnh neo. Ba điều trên là lời người dùng; các con số là [ADD], chưa được người dùng chấm từng hình và chưa có backtest. Đặt tham số bằng 0 để tắt một điều kiện.
+
 Râu nến dài hơn 1 ATR quá thân nến bị cắt khi dựng đường và đo Dow (râu bất thường, tài liệu gốc cũng dặn bỏ qua râu bất thường khi kéo Fibo [DOC tr.21, 31]); dừng lỗ vẫn tính trên đỉnh đáy thật.
 
 ## Trạng thái và nhóm kết quả
@@ -47,7 +55,7 @@ Râu nến dài hơn 1 ATR quá thân nến bị cắt khi dựng đường và 
 - **Hai dừng lỗ:** sát = sau cực trị lần test cộng đệm 0.25 ATR(15m); rộng = sau cực trị nhịp hồi cộng đệm 0.25 ATR. Người dùng nói thưởng thêm nếu "SL ngắn", nhưng quy tắc của bộ skill là dừng lỗ từ 1 ATR khung chính (1h) vì dưới đó dễ bị nhiễu quét (`chart-playbook`, `chart-risk-plan`). **Hai điều này xung đột:** mặc định giữ quy tắc của bộ skill (CÓ TPS chỉ khi có dừng lỗ từ 1 ATR 1h cho RR ≥ 1); dừng lỗ sát dưới 1 ATR vẫn được nêu kèm RR và cờ "dễ bị quét"; người dùng chủ ý dùng dừng lỗ ngắn thì chạy với `--min-stop-atr 0` và nói rõ đó là lựa chọn của họ.
 - **Mục tiêu 1 là đỉnh neo** (điểm cuối C1 của nhịp 15m, `chart-dow-structure`). Chưa phá đỉnh neo thì **chưa có Fibo extension** (quy tắc chung của bộ skill: chỉ kéo sau khi giá phá điểm cuối C1, neo một lần từ đầu chu kỳ, `chart-fib-extension`); đã phá thì chốt theo extension phải dựng riêng. RR trừ spread (2 pip mặc định); mục tiêu RR < 1 thì bỏ [DOC tr.36].
 - **Không vào khi:** giá quá xa EMA ở phía thuận lệnh (4 ATR so với EMA34 hoặc 6 ATR so với EMA89 ở khung 1h hoặc 15m), phân kỳ MACD ngược hướng còn hiệu lực ở 1h, RR tới đỉnh neo chưa tới 1, giá đã vượt đỉnh neo. Cặp vừa dính 3 lệnh dừng lỗ liên tiếp thì nghỉ (`chart-risk-plan`).
-- **Cờ cảnh báo (chỉ nêu, không đổi nhóm):** nến phá dài trên 3 ATR (thường là tin tức); nhịp hồi trước TPS sâu trên 76.4% đợt đi trước (xu hướng cũ yếu); bộ skill chính (4h + 1h) đứng ngoài hoặc ngược hướng.
+- **Cờ cảnh báo (chỉ nêu, không đổi nhóm):** nến phá dài trên 3 ATR (thường là tin tức); bộ skill chính (4h + 1h) đứng ngoài hoặc ngược hướng.
 
 ## Cách chạy
 

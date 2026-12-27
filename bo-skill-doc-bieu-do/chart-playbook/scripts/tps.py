@@ -73,6 +73,12 @@ PARAMS = {
     "stop_buf_atr": 0.25,     # đệm dưới đáy test (dừng lỗ sát) và dưới đáy nhịp hồi (dừng lỗ rộng)
     "deep_retr": 0.764,       # nhịp hồi sâu hơn mức này (so với đợt đi lên trước đó) thì ghi cờ
     "watch_near_atr": 3.0,    # LINE: giá cách đường không quá chừng này ATR
+    # hình của nhịp hồi (người dùng đồng ý 27/12/2026: hồi quá sâu, hồi quá lâu, khung vào lệnh mất xu hướng thì không phải TPS); 0 là tắt
+    "leg_atr": 4.0,           # đợt đẩy bắt đầu ở đáy (bán: đỉnh) LỚN gần nhất trước đỉnh neo: ZigZag đảo chiều từ chừng này ATR
+    "leg_lookback": 300,      # tìm đầu đợt đẩy trong chừng này nến trước đỉnh neo
+    "max_retr": 0.618,        # nhịp hồi lấy lại quá chừng này đợt đẩy thì loại
+    "max_time": 3.0,          # số nến của nhịp hồi quá chừng này lần số nến của đợt đẩy thì loại
+    "max_wrong_ema": 0.5,     # quá tỷ lệ này số nến của nhịp hồi đóng cửa ngược phía cả EMA34 lẫn EMA89 thì loại
 }
 
 STATE_RANK = {"TRIGGER": 5, "TESTING": 4, "BROKEN": 3, "LINE": 2, "PASSED": 1}
@@ -178,6 +184,44 @@ def _no(trace, a, j, why):
     return None
 
 
+def _leg_start(S, a, P):
+    """(chỉ số, giá) đầu đợt đẩy đi tới đỉnh neo a: đáy lớn gần nhất trước nó, không có thì đáy thấp nhất cả đoạn. Chỉ dùng nến tới a."""
+    memo = S.setdefault("_leg", {})
+    key = (a, P["leg_atr"], P["leg_lookback"])
+    if key not in memo:
+        lo = max(0, a - P["leg_lookback"])
+        h, l, atr = S["h"], S["l"], S["atr"]
+        thr = [None if atr[k] is None else P["leg_atr"] * atr[k] for k in range(lo, a + 1)]
+        piv, _tent = c.zigzag(h[lo:a + 1], l[lo:a + 1], thr)
+        lows = [(lo + i, p) for i, p, kd in piv if kd == "L" and lo + i < a]
+        if lows:
+            memo[key] = lows[-1]
+        else:
+            k = min(range(lo, a + 1), key=lambda x: l[x])
+            memo[key] = (k, l[k])
+    return memo[key]
+
+
+def pullback_shape(S, a, pa, stop_at, corr_low_raw, P):
+    """Hình của nhịp hồi từ đỉnh neo a tới nến stop_at (nến phá, hoặc nến đang xét nếu chưa phá): độ hồi và độ dài so với đợt đẩy, tỷ lệ nến
+    đóng cửa ngược phía cả hai EMA. why: danh sách lý do loại, rỗng là đạt."""
+    j, start = _leg_start(S, a, P)
+    top = max(pa, S["h"][a])
+    retr = (top - corr_low_raw) / (top - start) if top > start else None
+    push, pull = max(a - j, 1), stop_at - a
+    cl, e34, e89 = S["c"], S["e34"], S["e89"]
+    seg = [k for k in range(a + 1, stop_at + 1) if e34[k] is not None and e89[k] is not None]
+    wrong = sum(cl[k] < e34[k] and cl[k] < e89[k] for k in seg) / len(seg) if seg else 0.0
+    why = []
+    if P["max_retr"] and retr is not None and retr > P["max_retr"]:
+        why.append(f"nhịp hồi quá sâu: {retr * 100:.0f}% đợt đẩy (tối đa {P['max_retr'] * 100:.1f}%)")
+    if P["max_time"] and pull > P["max_time"] * push:
+        why.append(f"nhịp hồi quá lâu: {pull} nến, gấp {pull / push:.1f} lần đợt đẩy {push} nến (tối đa {P['max_time']:g} lần)")
+    if P["max_wrong_ema"] and wrong > P["max_wrong_ema"]:
+        why.append(f"khung vào lệnh mất xu hướng: {wrong * 100:.0f}% nến của nhịp hồi đóng cửa ngược phía cả hai EMA")
+    return {"leg_i": j, "retr": retr, "push_bars": push, "pull_bars": pull, "wrong_ema": wrong, "why": why}
+
+
 def _eval_line(S, i_now, a, pa, j, pj, SH, SL, P, trace=None):
     """Đánh giá một đường nối đỉnh neo (a, pa) với đỉnh thấp hơn (j, pj). Trả về dict (state, các mốc) hoặc None nếu đường không hợp lệ
     (trace: danh sách để ghi (a, j, lý do loại), dùng cho lệnh explain)."""
@@ -229,6 +273,10 @@ def _eval_line(S, i_now, a, pa, j, pj, SH, SL, P, trace=None):
     # VGT: nhịp hồi đã về EMA34 (đáy nến chạm EMA34 cộng dung sai) trong đoạn từ đỉnh neo tới nến phá (hoặc tới hiện tại)
     res["vgt_pull"] = any(e34[k] is not None and atr[k] is not None and l[k] <= e34[k] + P["vgt_tol_atr"] * atr[k]
                           for k in range(a + 1, stop_at + 1))
+    res["shape"] = pullback_shape(S, a, pa, stop_at, res["corr_low_raw"], P)
+    if res["shape"]["why"]:                                   # không hiện thành TPS và cũng không theo dõi
+        res.update(state="OFF", why="; ".join(res["shape"]["why"]))
+        return res
     if b is None:
         res["line_ema_gap_atr"] = abs(line(i_now) - e34[i_now]) / atr[i_now] if e34[i_now] is not None and atr[i_now] else None
         res.update(state="LINE")
@@ -345,8 +393,8 @@ def detect_at(S, i_now, P, trace=None):
                         or (r.get("line_ema_gap_atr") or 0) > P["line_ema_atr"] or (P["require_ema_order"] and not order_ok):
                     continue                                   # chưa về VGT, giá còn xa đường, đường chưa hội tụ về EMA34, hoặc 15m chưa cùng chiều
             if st not in STATE_RANK:
-                if r.get("why") and (miss is None or r.get("b", 0) >= miss[0]):
-                    miss = (r.get("b", 0), r["why"])           # ghi lại lý do gần nhất của một đường bị loại (để báo "đã có đường nhưng...")
+                if r.get("why") and (miss is None or (r.get("b") or 0) >= miss[0]):
+                    miss = (r.get("b") or 0, r["why"])           # ghi lại lý do gần nhất của một đường bị loại (để báo "đã có đường nhưng...")
                 continue
             ev = next(x for x in (r.get("trigger_idx"), r.get("test_idx"), r.get("b"), r["last_touch"]) if x is not None)   # nến gần nhất của chuỗi sự kiện
             key = (STATE_RANK[st], ev, len(r["touches"]))
@@ -634,6 +682,19 @@ def selftest():
         nonlocal fails
         print(("OK   " if cond else "FAIL ") + name + ("" if cond else f"  [{extra}]"))
         fails += 0 if cond else 1
+
+    # hình của nhịp hồi (mua): đợt đẩy 20 nến từ 100 lên 120, đỉnh neo ở nến 20
+    def shape(low, pull, above_ema=True):
+        up = [100.0 + k for k in range(21)]
+        px = up + [120.0 + (low - 120.0) * (k + 1) / pull for k in range(pull)]
+        e = [0.0 if above_ema else 1000.0] * len(px)
+        S = {"h": [x + 0.2 for x in px], "l": [x - 0.2 for x in px], "c": px, "atr": [1.0] * len(px), "e34": e, "e89": e}
+        S["l"][0] = 100.0
+        return pullback_shape(S, 20, 120.2, len(px) - 1, low, PARAMS)["why"]
+    check("hình nhịp hồi: nông, ngắn, còn giữ EMA thì đạt", shape(112.0, 15) == [], str(shape(112.0, 15)))
+    check("hình nhịp hồi: hồi quá 61.8% đợt đẩy thì loại", any("quá sâu" in w for w in shape(104.0, 15)), str(shape(104.0, 15)))
+    check("hình nhịp hồi: dài quá 3 lần đợt đẩy thì loại", any("quá lâu" in w for w in shape(112.0, 70)), str(shape(112.0, 70)))
+    check("hình nhịp hồi: giá nằm ngược phía cả hai EMA phần lớn nhịp thì loại", any("mất xu hướng" in w for w in shape(112.0, 15, False)))
 
     # tham số
     check("PARAMS: mọi giá trị là số, tên không trùng", all(isinstance(v, (int, float)) for v in PARAMS.values()) and len(PARAMS) == len(set(PARAMS)))
