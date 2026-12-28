@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.util
 import io
 import json
 import math
@@ -52,6 +53,17 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as cc  # noqa: E402
 
+def _add_user_site():
+    """python -I bỏ qua thư mục cài bằng "pip install --user", nên matplotlib cài kiểu đó không thấy: thêm thư mục ấy vào CUỐI
+    sys.path (thư viện chuẩn và thư viện hệ thống vẫn được ưu tiên). Không làm gì khi chạy với -S (tự kiểm giả lập máy thiếu thư viện)."""
+    if sys.flags.no_user_site and not sys.flags.no_site and importlib.util.find_spec("matplotlib") is None:
+        import site
+        user = site.getusersitepackages()
+        if os.path.isdir(user) and user not in sys.path:
+            sys.path.append(user)
+
+
+_add_user_site()
 try:
     import matplotlib
     matplotlib.use("Agg")
@@ -1955,7 +1967,8 @@ def drawing_python(scripts_dir=HERE):
     for p in found:
         if p and os.path.isfile(p):
             with contextlib.suppress(OSError, subprocess.SubprocessError):
-                if subprocess.run([p, "-I", "-c", "import matplotlib"], capture_output=True, timeout=60).returncode == 0:
+                probe = "import site,sys; sys.path.append(site.getusersitepackages()); import matplotlib"  # như _add_user_site
+                if subprocess.run([p, "-I", "-c", probe], capture_output=True, timeout=60).returncode == 0:
                     return p
     return None
 

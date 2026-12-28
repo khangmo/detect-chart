@@ -31,7 +31,7 @@ import chart_calc as c  # noqa: E402
 import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 
-VERSION = "1.12.4"
+VERSION = "1.14.0"
 FRAMES = ("1d", "4h", "1h", "15m")
 
 

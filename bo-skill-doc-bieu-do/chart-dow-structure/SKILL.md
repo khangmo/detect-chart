@@ -2,7 +2,7 @@
 name: chart-dow-structure
 description: "Xác định cấu trúc thị trường theo lý thuyết Dow: các điểm xoay (swing), xu thế cấp 1 (C1) và xu thế cấp 2 (C2), đỉnh/đáy cao dần hay thấp dần, phá cấu trúc, và khi nào C2 trở thành C1 mới. Dùng trước khi kéo Fibonacci, trước khi chọn setup, hoặc khi người dùng hỏi 'xu hướng đang là gì', 'điểm xoay ở đâu', 'đỉnh/đáy nào đáng kể', 'sideway hay có trend', 'đã phá đỉnh/đáy chưa', 'nhịp hồi kết thúc chưa'. Đây là nền tảng của mọi skill chart-* khác. EN: swing/pivot detection and primary vs secondary trend (Dow theory); prerequisite for the Fibonacci and setup skills."
 metadata:
-  version: "1.12.4"
+  version: "1.14.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf; phần định nghĩa chi tiết là [BASE]/[ADD]"
 ---

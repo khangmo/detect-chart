@@ -27,7 +27,7 @@ import chart_calc as c  # noqa: E402
 import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 
-VERSION = "1.12.4"
+VERSION = "1.14.0"
 
 PARAMS = {
     "lookback": 150,        # số nến nhìn lại (cũng là số nến vẽ lên hình)

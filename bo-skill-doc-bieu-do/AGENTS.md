@@ -17,6 +17,12 @@ Người dùng nhờ đọc hoặc phân tích biểu đồ hay dữ liệu nế
 4. Trả lời theo mẫu ở `chart-playbook/references/report-template.md`.
 5. Có dữ liệu nến và chạy được Python: vẽ hình minh họa bằng `chart-playbook/scripts/render_chart.py auto --analysis a.json --dir THU_MUC_CSV --headline "dòng KẾT LUẬN"` (`a.json` là kết quả `analyze --json`; `--dir` là thư mục CSV đã đưa vào `analyze --dir`, hoặc truyền từng tệp bằng `--primary`, `--entry-frame`, `--context`; cần matplotlib), xem lại hình rồi gửi hoặc hiển thị cho người dùng. Hình vào một thư mục chung `nhận định/<MÃ>/` (mặc định khi không truyền `--out`); đừng tạo thư mục riêng cho từng cặp ở gốc, chỉ lưu nơi khác khi người dùng yêu cầu. Từ 1.9.2 thư mục mặc định chỉ giữ bộ hình mới nhất của mỗi mã: vẽ nhận định mới cho cùng mã thì hình của nhận định trước bị xóa, để thư mục không tăng mãi (`--keep N` giữ N bộ, `--keep 0` không dọn; `render_chart.py prune` liệt kê và `prune --apply` dọn các bộ cũ đã có; tệp tự đặt tên và thư mục `--out` không bị đụng). Muốn giữ một hình cũ thì đổi tên tệp hoặc lưu bằng `--out`, và gửi hình cho người dùng ngay trong lượt này. Không vẽ được thì nói rõ và mô tả mũi tên bằng chữ.
 
+## Chạy ở máy hoặc agent khác
+
+- `THU_MUC_SKILLS` trong các `SKILL.md` là thư mục chứa các thư mục `chart-*` (ở đây là thư mục có tệp này). Cần đủ cả bộ: các skill gọi chung script của `chart-playbook`.
+- Lần đầu trên máy mới, chạy `python -B chart-playbook/scripts/kiem_tra_may.py` (máy chỉ có `python3` thì thay tên lệnh) và làm theo các dòng CẢNH BÁO hoặc LỖI.
+- Không có mạng: xin người dùng CSV và chạy với `--no-fetch`. Không có matplotlib: trình bày bằng chữ và nói rõ không vẽ được hình.
+
 ## Nguyên tắc cần giữ (và lý do)
 
 - **Chỉ lập kế hoạch, không đặt lệnh, không hứa lợi nhuận.** Tài liệu gốc không có thống kê; nói chắc là nói quá.

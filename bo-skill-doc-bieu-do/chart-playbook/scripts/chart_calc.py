@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chart_calc.py v1.12.4 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
+"""chart_calc.py v1.14.0 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
 
 Mục đích: cho agent chạy được mã một cách nhất quán các phần có công thức rõ ràng (EMA, MACD, ATR, điểm xoay
 ZigZag hai thang, C1/C2 theo hướng xu thế, độ hồi, Fibo extension, lọc mục tiêu theo RR, khối lượng, kỳ vọng) và
@@ -50,7 +50,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.12.4"
+VERSION = "1.14.0"
 Pivot = Tuple[int, float, str]  # (chỉ số nến, giá, 'H' hoặc 'L')
 
 # Tham số. "DOC" = tài liệu gốc; "ADD" = bổ sung của người soạn (phải hiệu chỉnh), xem rules-spec.yaml.
@@ -3085,6 +3085,9 @@ def main(argv: List[str]) -> int:
     if len(argv) < 2:
         return _usage()
     cmd = argv[1]
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
     try:
         if cmd == "selftest":
             return selftest()

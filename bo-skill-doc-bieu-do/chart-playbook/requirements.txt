@@ -1,0 +1,3 @@
+# Chỉ cần để vẽ hình (render_chart.py, grid_fx.py, trendline.py và phần vẽ của các lượt quét).
+# Phần còn lại dùng thư viện chuẩn của Python. Đã thử với matplotlib 3.11 trên Python 3.12.
+matplotlib

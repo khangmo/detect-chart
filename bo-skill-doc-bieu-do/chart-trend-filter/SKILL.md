@@ -2,7 +2,7 @@
 name: chart-trend-filter
 description: "Bộ lọc xu hướng từ trên xuống: EMA 34 và 89 đọc xu hướng chính từ hai khung (crypto 1d + 4h, FX 4h + 1h; hai khung ngược hướng thì đứng ngoài) kết hợp khung vào lệnh (crypto 1h hoặc 4h, FX 15m hoặc 1h); kết luận chỉ-mua, chỉ-bán hay đứng ngoài. Gồm quy tắc giá nằm giữa hai EMA, EMA đi ngang, ba lần dính dừng lỗ, không dùng giao cắt EMA làm tín hiệu, và bài quét nhanh chọn mã. Dùng khi người dùng hỏi 'nên mua hay bán', 'xu hướng 4h thế nào', 'xu hướng chính là gì', 'có vào lệnh ở khung nhỏ được không', 'EMA 89 nói gì', 'giá nằm giữa hai EMA thì sao', hoặc trước mọi setup vào lệnh. EN: EMA 34/89 trend filter that reads the main trend from two frames (crypto 1d + 4h, FX 4h + 1h), with entry-frame agreement and stand-aside rules."
 metadata:
-  version: "1.12.4"
+  version: "1.14.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 2, 4, 5 (tr.23-31, 36-42); ngưỡng quá xa EMA và hồ sơ FX: ADD"
 ---
