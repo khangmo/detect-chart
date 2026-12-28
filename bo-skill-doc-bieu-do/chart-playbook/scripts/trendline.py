@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""trendline.py - kẻ đường xu hướng lên hình H1, H4 của một cặp bất kỳ, để người dùng so với đường tự kẻ.
+"""trendline.py - kẻ đường xu hướng lên hình H1, H4, 15m của một cặp bất kỳ, để người dùng so với đường tự kẻ.
 
-Khác tps.py: tps.py chỉ tìm đường của nhịp hồi trên 15m để dò mẫu TPS. Lệnh này vẽ cả hai loại đường trên khung bất kỳ:
-đường TRÊN (qua các đỉnh thấp dần) và đường DƯỚI (qua các đáy cao dần), mỗi đường ghi HỢP LỆ (từ 3 điểm chạm) hoặc NHÁP (2 điểm,
-chỉ để theo dõi), còn nguyên hay đã phá, và vai trò so với bộ lọc H4. Mọi ngưỡng là [ADD], chưa hiệu chỉnh, chưa backtest.
+Dùng đúng cách dựng đường của tps.py (bộ đo chung ky_thuat.py): từ 2 điểm chạm, không nến nào đóng cửa vượt đường trước khi phá,
+râu dài hơn 1 ATR bị cắt. Vẽ cả đường TRÊN (qua các đỉnh thấp dần) và đường DƯỚI (qua các đáy cao dần), ghi còn nguyên hay đã phá,
+và vai trò so với bộ lọc H4. Mọi ngưỡng là [ADD], chưa hiệu chỉnh, chưa backtest.
 
     python trendline.py --pairs EUR/USD,XAUUSD                  # tải nến rồi vẽ H1 và H4 vào trendline/<ngày-giờ>/
     python trendline.py --pairs USDJPY --frames h1
@@ -24,21 +24,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
+import ky_thuat as k  # noqa: E402
 import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
+import tps  # noqa: E402
 
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 
-PARAMS = {
-    "lookback": 150,        # số nến nhìn lại (cũng là số nến vẽ lên hình)
-    "pivot_atr": 2.0,       # điểm xoay: đảo chiều từ chừng này ATR(14)
-    "wick_cap_atr": 1.0,    # râu dài hơn chừng này ATR quá thân nến bị cắt (râu bất thường)
-    "touch_tol_atr": 0.35,  # điểm xoay cách đường không quá chừng này ATR là chạm
-    "close_tol_atr": 0.10,  # trước khi phá, không nến nào đóng cửa vượt đường quá chừng này ATR
-    "break_buf_atr": 0.05,  # phá: đóng cửa vượt đường ít nhất chừng này ATR
-    "min_span": 8,          # hai điểm neo cách nhau ít nhất chừng này nến
-    "min_move_atr": 1.5,    # từ điểm neo tới điểm chạm cuối đường phải dốc ít nhất chừng này ATR (không thì là cản ngang)
-    "max_age": 60,          # đường chưa phá: điểm chạm cuối cách hiện tại không quá chừng này nến
+PARAMS = {                  # chỉ phần dùng để chọn và vẽ; cách dựng đường lấy nguyên từ tps.py (bộ đo chung ky_thuat.py)
+    "lookback": 160,        # số nến vẽ lên hình (cũng là cửa sổ tìm điểm xoay, như tps)
     "max_break_age": 30,    # đường đã phá: nến phá cách hiện tại không quá chừng này nến
     "far_atr": 8.0,         # đường chưa phá mà giá cách xa hơn chừng này ATR thì bỏ (không còn liên quan)
     "retest_atr": 0.30,     # sau phá, giá về cách đường chừng này ATR là đã quay lại thử
@@ -49,104 +43,50 @@ TOP, BOTTOM = "TREN", "DUOI"
 
 # ---------------------------------------------------------------- dò đường
 
-def prepare(bars, P=PARAMS):
-    """Nến đã đóng -> mảng tính sẵn; hc, lc là đỉnh đáy đã cắt râu bất thường."""
-    h, l, o, cl = bars["high"], bars["low"], bars["open"], bars["close"]
-    atr = c.atr(h, l, cl, 14)
-    cap = P["wick_cap_atr"]
-    hc = [x if a is None else min(x, max(op, cc) + cap * a) for x, op, cc, a in zip(h, o, cl, atr)]
-    lc = [x if a is None else max(x, min(op, cc) - cap * a) for x, op, cc, a in zip(l, o, cl, atr)]
-    return {"t": bars["time"], "o": o, "h": h, "l": l, "c": cl, "hc": hc, "lc": lc, "atr": atr,
-            "e34": c.ema(cl, 34), "e89": c.ema(cl, 89)}
+def prepare(bars):
+    """Nến đã đóng -> mảng như tps.prepare: phía mua là giá thật, phía bán là giá lật dấu (đường dưới = đường trên của giá lật)."""
+    return k.prepare(bars)
 
 
-def pivots(S, P=PARAMS):
-    thr = [None if a is None else P["pivot_atr"] * a for a in S["atr"]]
-    conf, _ = c.zigzag(S["hc"], S["lc"], thr)
-    return conf
+def after_break(S, line, P):
+    """(nến quay lại thử, nến phá hụt) sau cú phá; None khi chưa có."""
+    retest = None
+    for j in range(line["b"] + 1, len(S["c"])):
+        v = k.value(line, j)
+        if S["c"][j] < v - P["fail_atr"] * S["atr"][j]:
+            return retest, j
+        if retest is None and S["l"][j] <= v + P["retest_atr"] * S["atr"][j]:
+            retest = j
+    return retest, None
 
 
-def _flip(S):
-    """Lật dấu giá: đường dưới của dữ liệu thật là đường trên của dữ liệu lật, nên logic chỉ viết một lần."""
-    neg = lambda xs: [None if x is None else -x for x in xs]  # noqa: E731
-    return {**S, "o": neg(S["o"]), "h": neg(S["l"]), "l": neg(S["h"]), "c": neg(S["c"]), "hc": neg(S["lc"]), "lc": neg(S["hc"])}
-
-
-def _eval(S, swings, i, j, P):
-    """Đường qua hai đỉnh (i, j) của phía trên. None nếu không dùng được."""
-    (a, pa), (b_, pb) = i, j
-    hc, cl, atr = S["hc"], S["c"], S["atr"]
-    n = len(cl)
-    if b_ - a < P["min_span"] or pb >= pa:
-        return None
-    slope = (pb - pa) / (b_ - a)
-
-    def line(x):
-        return pa + slope * (x - a)
-
-    brk = None
-    for k in range(a + 1, n):
-        if atr[k] is None:
-            continue
-        if k <= b_:
-            if cl[k] > line(k) + P["close_tol_atr"] * atr[k]:
-                return None                                   # có nến đóng cửa vượt đường ngay giữa hai điểm neo
-        elif cl[k] > line(k) + P["break_buf_atr"] * atr[k]:
-            brk = k
-            break
-    end = brk if brk is not None else n
-    if any(hc[k] > pa for k in range(a + 1, end)):
-        return None                                           # điểm neo không còn là đỉnh
-    touches = [(k, p) for k, p in swings if a <= k < end and atr[k] is not None and abs(p - line(k)) <= P["touch_tol_atr"] * atr[k]]
-    ks = [k for k, _ in touches]
-    if a not in ks or b_ not in ks:
-        return None
-    last = touches[-1][0]
-    if atr[last] is None or (pa - touches[-1][1]) / atr[last] < P["min_move_atr"]:
-        return None
-    res = {"a": a, "slope": slope, "pa": pa, "touches": touches, "brk": brk, "retest": None, "failed": None}
-    if brk is None:
-        if n - 1 - last > P["max_age"] or abs(cl[-1] - line(n - 1)) > P["far_atr"] * atr[-1]:
-            return None
-    else:
-        if n - 1 - brk > P["max_break_age"] or brk - last > P["max_age"]:
-            return None
-        for k in range(brk + 1, n):
-            if cl[k] < line(k) - P["fail_atr"] * atr[k]:
-                res["failed"] = k
-                break
-            if res["retest"] is None and S["l"][k] <= line(k) + P["retest_atr"] * atr[k]:
-                res["retest"] = k
-    return res
-
-
-def find_lines(S, P=PARAMS):
-    """Nhiều nhất một đường HỢP LỆ và một đường NHÁP cho mỗi phía."""
-    n = len(S["c"])
-    lo = max(0, n - int(P["lookback"]))
-    conf = pivots(S, P)
+def find_lines(A, P=PARAMS):
+    """Mỗi phía nhiều nhất một đường đáng xem: đường vừa phá (còn hiệu lực hoặc phá hụt trong max_break_age nến), nếu không thì đường
+    còn nguyên mới nhất và gần giá. Đường từ 2 điểm chạm là đủ (người dùng chốt: không cần 3)."""
+    n = len(A["LONG"]["c"])
+    i = n - 1
+    free = tps.merged_params({"max_leg_retr": 0})           # vẽ cả đường dọc xu hướng, không chỉ đường của nhịp hồi
     out = []
-    for kind, data, sign in ((TOP, S, 1), (BOTTOM, _flip(S), -1)):
-        swings = [(k, sign * p) for k, p, t in conf if t == ("H" if sign == 1 else "L") and k >= lo]
-        found = []
-        for x, first in enumerate(swings):
-            for second in swings[x + 1:]:
-                r = _eval(data, swings, first, second, P)
-                if r:
-                    found.append(r)
-        solid = [r for r in found if len(r["touches"]) >= 3]
-        draft = [r for r in found if len(r["touches"]) == 2]
-        key = lambda r: (r["touches"][-1][0], len(r["touches"]), r["touches"][-1][0] - r["a"])  # noqa: E731
-        best = max(solid, key=key) if solid else None
-        rough = max(draft, key=key) if draft else None
-        if rough and best and rough["touches"][-1][0] <= best["touches"][-1][0]:
-            rough = None                                      # đường hợp lệ đã mới bằng hoặc hơn thì không cần đường nháp
-        for r, valid in ((best, True), (rough, False)):
-            if r is None:
-                continue
-            slope, pa, a = r["slope"] * sign, r["pa"] * sign, r["a"]
-            out.append({"kind": kind, "valid": valid, "a": a, "pa": pa, "slope": slope,
-                        "touches": [(k, sign * p) for k, p in r["touches"]], "brk": r["brk"], "retest": r["retest"], "failed": r["failed"]})
+    for kind, side, sg in ((TOP, "LONG", 1), (BOTTOM, "SHORT", -1)):
+        S = A[side]
+        SH, SL = k.swings(S, i)
+        alive, intact, dead = [], [], []                     # vừa phá còn hiệu lực, còn nguyên, đã phá hụt
+        for x in k.lines(S, i, SH, SL, free):
+            if x["b"] is None:
+                if abs(S["c"][i] - k.value(x, i)) <= P["far_atr"] * S["atr"][i]:
+                    intact.append(x)
+            elif i - x["b"] <= P["max_break_age"]:
+                x["retest"], x["failed"] = after_break(S, x, P)
+                (dead if x["failed"] is not None else alive).append(x)
+        newest = lambda xs, key: max(xs, key=key) if xs else None  # noqa: E731
+        best = (newest(alive, lambda x: (x["b"], len(x["touches"]), -x["a"]))
+                or newest(intact, lambda x: (x["touches"][-1][0], len(x["touches"])))
+                or newest(dead, lambda x: (x["b"], len(x["touches"]))))
+        if best is None:
+            continue
+        out.append({"kind": kind, "valid": True, "a": best["a"], "pa": sg * best["pa"], "slope": sg * best["slope"],
+                    "touches": [(j, sg * p) for j, p in best["touches"]], "brk": best["b"], "retest": best.get("retest"),
+                    "failed": best.get("failed")})
     return out
 
 
@@ -169,8 +109,6 @@ def role(line, h4_side):
     """Câu đọc đường theo bộ lọc H4."""
     up = line["kind"] == TOP                                    # đường trên bị phá là phá LÊN
     want = "LONG" if up else "SHORT"
-    if not line["valid"]:
-        return "đường nháp: chỉ theo dõi, chưa làm tín hiệu"
     if h4_side is None:
         return "khung lọc chưa đồng thuận: bỏ qua"
     if h4_side == want:
@@ -196,7 +134,7 @@ def stamp(S, k, tz):
 def describe(line, S, h4_side, tz, dec):
     name = "Đường trên (qua đỉnh)" if line["kind"] == TOP else "Đường dưới (qua đáy)"
     pts = " → ".join(f"{stamp(S, k, tz)} ({p:.{dec}f})" for k, p in line["touches"])
-    return (f"{name} · {'HỢP LỆ' if line['valid'] else 'NHÁP'} {len(line['touches'])} điểm: {pts}\n"
+    return (f"{name} · {len(line['touches'])} điểm chạm: {pts}\n"
             f"    giá trị tại nến cuối {value(line, len(S['c']) - 1):.{dec}f} · {status(line, S, tz)}\n"
             f"    {role(line, h4_side)}")
 
@@ -209,11 +147,11 @@ def draw(S, lines, title, path, tz, dec, P=PARAMS):
     lo = max(0, n - int(P["lookback"]))
     fig, ax = plt.subplots(figsize=(14, 7.6), dpi=140)
     tiny = (max(S["h"][lo:]) - min(S["l"][lo:])) * 0.0008
-    for k in range(lo, n):
-        x, up = k - lo, S["c"][k] >= S["o"][k]
+    for j in range(lo, n):
+        x, up = j - lo, S["c"][j] >= S["o"][j]
         col = rc.UP if up else rc.DOWN
-        ax.vlines(x, S["l"][k], S["h"][k], color=col, lw=1.0, zorder=3)
-        a, b = sorted((S["o"][k], S["c"][k]))
+        ax.vlines(x, S["l"][j], S["h"][j], color=col, lw=1.0, zorder=3)
+        a, b = sorted((S["o"][j], S["c"][j]))
         ax.add_patch(Rect((x - 0.31, a), 0.62, max(b - a, tiny), fc=col, ec=col, lw=0.5, zorder=3))
     for key, col in (("e34", rc.C34), ("e89", rc.C89)):
         ax.plot(range(n - lo), [math.nan if v is None else v for v in S[key][lo:]], color=col, lw=1.3, zorder=2)
@@ -222,11 +160,10 @@ def draw(S, lines, title, path, tz, dec, P=PARAMS):
     for line in lines:
         col, end = colors[line["kind"]], n - 1 + 8
         xs = [line["a"] - lo, end - lo]
-        ax.plot(xs, [value(line, line["a"]), value(line, end)], color=col, lw=2.0 if line["valid"] else 1.4,
-                ls="-" if line["valid"] else (0, (5, 4)), zorder=4)
-        for num, (k, p) in enumerate(line["touches"], 1):
-            ax.plot(k - lo, p, "o", ms=9, mfc="none", mec=col, mew=1.8, zorder=5)
-            ax.annotate(str(num), (k - lo, p), textcoords="offset points", xytext=(0, 9 if line["kind"] == TOP else -15),
+        ax.plot(xs, [value(line, line["a"]), value(line, end)], color=col, lw=2.0, zorder=4)
+        for num, (j, p) in enumerate(line["touches"], 1):
+            ax.plot(j - lo, p, "o", ms=9, mfc="none", mec=col, mew=1.8, zorder=5)
+            ax.annotate(str(num), (j - lo, p), textcoords="offset points", xytext=(0, 9 if line["kind"] == TOP else -15),
                         ha="center", color=col, fontsize=9, fontweight="bold", zorder=6)
         if line["brk"] is not None:
             up = line["kind"] == TOP
@@ -242,7 +179,7 @@ def draw(S, lines, title, path, tz, dec, P=PARAMS):
     ax.yaxis.set_major_formatter(rc.FuncFormatter(lambda v, _: f"{v:.{dec}f}"))
     ax.grid(color=rc.GRID, lw=0.8)
     ax.set_title(title, loc="left", fontsize=12, fontweight="bold", color=rc.INK)
-    fig.text(0.01, 0.012, "Đường liền: HỢP LỆ (từ 3 điểm) · đường đứt: NHÁP (2 điểm) · vòng tròn: điểm chạm · tam giác đỏ: nến đóng cửa "
+    fig.text(0.01, 0.012, "Đường xu hướng (từ 2 điểm chạm, cùng cách dựng với TPS) · vòng tròn: điểm chạm · tam giác đỏ: nến đóng cửa "
              "phá đường · tím: qua đỉnh, xanh đậm: qua đáy · cam: EMA34, xanh: EMA89 · Không phải lời khuyên đầu tư",
              fontsize=8, color=rc.MUTED)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
@@ -263,16 +200,8 @@ def fetch(pair, data_dir):
     return r.returncode == 0, (lines[-1] if lines else (r.stderr or "").strip()[-200:])
 
 
-def drop_flat(bars):
-    """Bỏ nến đứng im (cao = thấp): ngày lễ, cuối tuần nguồn giá vẫn ghi vài nến như vậy, có khi lệch giá và thành cú phá giả."""
-    keep = [i for i, (h, l) in enumerate(zip(bars["high"], bars["low"])) if h > l]
-    return {**bars, **{k: [bars[k][i] for i in keep] for k in ("time", "open", "high", "low", "close", "volume", "closed")}}
-
-
 def load(path):
-    bars = drop_flat(c.closed_only(c.load_ohlcv(path)))
-    if len(bars["close"]) < 100:
-        raise ValueError(f"{path}: chỉ có {len(bars['close'])} nến đã đóng, cần từ 100")
+    bars = k.load(path, 100)
     return prepare(bars), bars["decimals"]
 
 
@@ -289,18 +218,19 @@ def selftest() -> int:
         return out + [points[-1][1]]
 
     base = [(0, 100), (30, 130), (42, 112), (54, 124), (66, 106), (78, 118), (90, 100)]
-    three = prepare(series(path(base + [(100, 111), (106, 115)])))
-    two = prepare(series(path(base[:5] + [(76, 114)])))
-    mirror = prepare(series([200 - x for x in path(base + [(100, 111), (106, 115)])]))
+    lead = [(0, 70), (60, 100)]                                  # nến mở đầu để EMA và đợt đẩy có đủ dữ liệu
+    shift = [(x + 60, y) for x, y in base]
+    three = prepare(series(path(lead + shift[1:] + [(160, 111), (166, 115)])))
+    two = prepare(series(path(lead + shift[1:5] + [(136, 114)])))
+    mirror = prepare(series([200 - x for x in path(lead + shift[1:] + [(160, 111), (166, 115)])]))
     top = [x for x in find_lines(three) if x["kind"] == TOP]
     rough = [x for x in find_lines(two) if x["kind"] == TOP]
     bot = [x for x in find_lines(mirror) if x["kind"] == BOTTOM]
     checks = {
-        "ba đỉnh thấp dần: đường HỢP LỆ": bool(top) and top[0]["valid"] and len(top[0]["touches"]) >= 3,
+        "ba đỉnh thấp dần: đường qua 3 điểm": bool(top) and len(top[0]["touches"]) >= 3,
         "giá đóng cửa vượt đường: ghi là đã phá": bool(top) and top[0]["brk"] is not None,
-        "hai đỉnh: chỉ là đường NHÁP": bool(rough) and not rough[0]["valid"] and len(rough[0]["touches"]) == 2,
-        "ảnh gương: đường qua đáy, dốc lên, hợp lệ": bool(bot) and bot[0]["valid"] and bot[0]["slope"] > 0,
-        "đường nháp không được gọi là tín hiệu": bool(rough) and "nháp" in role(rough[0], "LONG"),
+        "hai đỉnh là đủ để kẻ (người dùng chốt)": bool(rough) and len(rough[0]["touches"]) == 2,
+        "ảnh gương: đường qua đáy, dốc lên": bool(bot) and bot[0]["slope"] > 0,
         "ngược H4 thì chỉ cảnh báo": bool(top) and "không đánh ngược" in role(top[0], "SHORT"),
     }
     for name, ok in checks.items():
@@ -363,16 +293,17 @@ def main(argv=None) -> int:
     done = 0
     for name, frame, csv_path, h4_path in jobs:
         try:
-            S, dec = load(csv_path)
-            h4_side = side_of(load(h4_path)[0], name) if h4_path else side_of(S, name)
+            A, dec = load(csv_path)
+            S = A["LONG"]
+            h4_side = side_of(load(h4_path)[0]["LONG"], name) if h4_path else side_of(S, name)
             if frame == "m15" and h4_path:                      # vào trên 15m: cần cả 4h, 1h, 15m cùng chiều
-                h1_side = side_of(load(os.path.join(os.path.dirname(h4_path), "h1.csv"))[0], name)
+                h1_side = side_of(load(os.path.join(os.path.dirname(h4_path), "h1.csv"))[0]["LONG"], name)
                 h4_side = h4_side if h4_side == h1_side == side_of(S, name) else None
         except (OSError, ValueError) as exc:
             print(f"{name} {frame}: {exc}")
             failed += 1
             continue
-        lines = find_lines(S)
+        lines = find_lines(A)
         shown = s.display(name) if not a.csv else name
         gate = {"LONG": "chỉ canh mua", "SHORT": "chỉ canh bán", None: "chưa rõ hướng"}[h4_side]
         title = f"{shown} {frame.upper()} · bộ lọc {('H4+H1+M15' if frame == 'm15' else 'H4') if h4_path else 'của chính khung này'}: {gate} · nến đã đóng đến {stamp(S, len(S['c']) - 1, a.tz)} (giờ mở, UTC+{a.tz:g})"

@@ -85,4 +85,4 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | Hộp (v1.10) | Box: vùng test lại ngay dưới điểm phá trong TPS, quanh mức đường tại nến phá và EMA34 (đáy tới EMA89); giá phải rời hộp rồi quay lại chạm hộp và giữ được |
 | Đỉnh neo (v1.10) | Anchor: đỉnh cao nhất trước nhịp hồi (đáy thấp nhất khi bán), điểm đầu của trendline và là mục tiêu 1 của TPS (điểm cuối C1 của nhịp 15m) |
 | Mức Dow (v1.10) | Dow level: đỉnh cao nhất lập sau cú phá (đáy thấp nhất khi bán); nến đóng cửa vượt (thủng) nó sau lần test lại là nến hình thành Dow, tức nến kích hoạt TPS |
-| Trendline, đường xu hướng (v1.10) | Đường nối các đỉnh thấp dần của nhịp hồi trong xu hướng tăng (đáy cao dần khi bán): từ 3 điểm chạm (TPS chấp nhận 2), đủ dốc, không nến nào đóng cửa vượt trước khi phá, râu bất thường bị cắt; xem `chart-trendline` |
+| Trendline, đường xu hướng (v1.10) | Đường nối các đỉnh thấp dần của nhịp hồi trong xu hướng tăng (đáy cao dần khi bán): từ 2 điểm chạm, đủ dốc, không nến nào đóng cửa vượt trước khi phá, râu bất thường bị cắt; xem `chart-trendline` |

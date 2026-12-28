@@ -39,7 +39,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 
 # Mọi ngưỡng là [ADD]: suy từ ảnh ví dụ, CHƯA hiệu chỉnh trên dữ liệu; sửa bằng --params hoặc đối số params.
 PARAMS = {
@@ -73,6 +73,7 @@ PARAMS = {
     "stop_buf_atr": 0.25,     # đệm dưới đáy test (dừng lỗ sát) và dưới đáy nhịp hồi (dừng lỗ rộng)
     "deep_retr": 0.764,       # nhịp hồi sâu hơn mức này (so với đợt đi lên trước đó) thì ghi cờ
     "watch_near_atr": 3.0,    # LINE: giá cách đường không quá chừng này ATR
+    "max_leg_retr": 1.0,      # nhịp hồi quá chừng này đợt đi trước thì không còn là đường của nhịp hồi (0: tắt, trendline.py dùng)
     # hình của nhịp hồi (người dùng đồng ý 27/12/2026: hồi quá sâu, hồi quá lâu, khung vào lệnh mất xu hướng thì không phải TPS); 0 là tắt
     "leg_atr": 4.0,           # đợt đẩy bắt đầu ở đáy (bán: đỉnh) LỚN gần nhất trước đỉnh neo: ZigZag đảo chiều từ chừng này ATR
     "leg_lookback": 300,      # tìm đầu đợt đẩy trong chừng này nến trước đỉnh neo
@@ -268,7 +269,7 @@ def _eval_line(S, i_now, a, pa, j, pj, SH, SL, P, trace=None):
     leg_start = prev_lows[-1] if prev_lows else min(l[max(0, a - P["lookback"]):a + 1])
     res["leg_start"] = leg_start
     res["retr"] = (pa - res["corr_low"]) / (pa - leg_start) if pa > leg_start else None
-    if res["retr"] is not None and res["retr"] > 1.0:         # đáy nhịp hồi thấp hơn đáy đợt đi lên: không còn là nhịp hồi trong xu hướng tăng
+    if P["max_leg_retr"] and res["retr"] is not None and res["retr"] > P["max_leg_retr"]:   # không còn là nhịp hồi trong xu hướng tăng
         return _no(trace, a, j, f"nhịp hồi {res['retr'] * 100:.0f}% đợt đi trước: không còn là nhịp hồi")
     # VGT: nhịp hồi đã về EMA34 (đáy nến chạm EMA34 cộng dung sai) trong đoạn từ đỉnh neo tới nến phá (hoặc tới hiện tại)
     res["vgt_pull"] = any(e34[k] is not None and atr[k] is not None and l[k] <= e34[k] + P["vgt_tol_atr"] * atr[k]

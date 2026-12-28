@@ -3,7 +3,7 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.14.0"
+version: "1.15.0"
 language: "vi"
 changes_in_1_12_4: "mọi nhận định về một mã đều kèm hình, kể cả câu hỏi hẹp, theo yêu cầu của người dùng; render_chart.py tự chuyển sang Python có matplotlib; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
@@ -342,6 +342,7 @@ tps:
   min_drop_atr: {value: 2.0, src: "ADD; đường phải hạ ít nhất chừng này ATR từ đỉnh neo tới điểm chạm cuối"}
   close_tol_atr: {value: 0.10, src: "ADD; trước khi phá không nến nào đóng cửa trên đường quá mức này"}
   higher_high_atr: {value: 0.25, src: "ADD; không đỉnh nào cao hơn đỉnh neo quá mức này trước khi phá"}
+  max_leg_retr: {value: 1.0, src: "ADD; nhịp hồi quá 100% đợt đi trước thì không còn là đường của nhịp hồi; 0 là tắt, chỉ trendline.py dùng để vẽ cả đường dọc xu hướng"}
   max_gap_bars: {value: 24, src: "ADD; điểm chạm cuối cách nến phá (hoặc hiện tại) tối đa chừng này nến"}
   wick_cap_atr: {value: 1.0, src: "ADD; râu dài hơn mức này quá thân nến bị cắt khi dựng đường và đo Dow; tài liệu dặn bỏ qua râu bất thường khi kéo Fibo: DOC tr.21, 31"}
   break_buf_atr: {value: 0.05, src: "ADD; nến phá đóng cửa trên đường ít nhất mức này"}
@@ -366,3 +367,16 @@ tps:
   pullback_shape: {value: "loại (không báo, không theo dõi) khi nhịp hồi lấy lại hơn max_retr = 0.618 đợt đẩy, hoặc dài hơn max_time = 3 lần số nến của đợt đẩy, hoặc hơn max_wrong_ema = 0.5 số nến đóng cửa ngược phía cả EMA34 lẫn EMA89; đợt đẩy đo từ điểm đảo chiều leg_atr = 4 ATR gần nhất trước đỉnh neo (tìm trong leg_lookback = 300 nến); 0 là tắt", src: "ADD; ba điều kiện người dùng đồng ý 27/12/2026, con số do người soạn đặt"}
   flags_info_only: {value: "nến phá dài hơn spike_atr = 3 ATR (thường là tin tức); bộ skill chính (4h + 1h) đứng ngoài hoặc ngược hướng", src: "ADD"}
   evidence_level: {value: "không có thống kê và chưa backtest; 8 ảnh ví dụ chọn sau khi biết kết quả; bộ dò tìm thấy 6 lần kích hoạt trong 686 ngày-cặp nến 15m đã lưu (9 cặp chính 59 ngày, 15 cặp chéo khoảng 10 ngày), cỡ 0.26 lần mỗi cặp mỗi tháng (22/12/2026)", src: "ADD"}
+
+# Khảo sát từng kỹ thuật (v1.15, ky_thuat.py và quet_ky_thuat.py): không đòi đủ mọi yếu tố như TPS; đường và điểm xoay lấy đúng tham số của mục tps
+khao_sat_ky_thuat:
+  min_touches: {value: 2, src: "ADD; người dùng 28/12/2026: 2 điểm là đủ để kẻ; dùng chung với tps.min_touches"}
+  anchors: {value: "mọi đỉnh xoay (TPS chỉ thử 4 đỉnh cao nhất)", src: "ADD"}
+  fresh_bars: {value: 8, src: "ADD; cú phá còn được nêu trong chừng này nến"}
+  fail_atr: {value: 0.5, src: "ADD; sau khi phá đường, đóng cửa lùi quá đường mức này thì là phá hụt"}
+  dow: {value: "đáy (1), đỉnh (2), đáy cao hơn (3) của nhịp hồi rồi đóng cửa vượt đỉnh (2); bán là gương", src: "ADD"}
+  fib_levels: {value: [0.382, 0.5, 0.618, 0.764], src: "DOC tr.5-8 (mốc 50 và 76.4); 38.2 và 61.8 là BASE"}
+  entry: {value: "đóng cửa nến phá; dừng lỗ sau đáy (đỉnh) gần nhất cộng stop_buf_atr 0.25; mục tiêu là đỉnh (đáy) neo; RR trừ spread", src: "ADD"}
+  alignment: {value: "giá cùng phía EMA34/89 ở khung vào và 4h (thêm 1h khi vào 15m); chỉ ghi chú, không lọc", src: "ADD; người dùng 28/12/2026"}
+  flat_candles: {value: "nến cao bằng thấp bị bỏ (tps.py thì vẫn tính)", src: "ADD"}
+

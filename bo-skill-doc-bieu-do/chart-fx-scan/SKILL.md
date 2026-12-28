@@ -2,7 +2,7 @@
 name: chart-fx-scan
 description: "Rà soát danh sách của người dùng gồm 24 cặp FOREX (8 tiền chính USD, EUR, GBP, JPY, AUD, NZD, CAD, CHF) và vàng XAUUSD để tìm cơ hội vào lệnh: tải nến công khai, chạy bộ skill chart-* cho từng mã (cặp tiền: xu hướng 4h + 1h, vào 15m; vàng: 1d + 4h, vào 1h; chỉ nến đã đóng), xếp loại CÓ KẾ HOẠCH, SẮP KÍCH HOẠT, THEO DÕI, KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC, ĐỨNG NGOÀI, vẽ hình kế hoạch (điểm vào, dừng lỗ, mục tiêu, mũi tên) và nhận định đầy đủ cho mã có thể vào lệnh, kể cả phải chờ. Dùng khi người dùng nói 'rà soát forex', 'quét các cặp forex', 'scan forex', 'hôm nay forex có kèo nào', 'cặp nào vào lệnh được', 'tìm cơ hội vào lệnh trên các cặp', 'vẽ biểu đồ điểm vào cho các cặp', kể cả khi không nêu danh sách. Không dùng cho một mã riêng lẻ, kể cả chỉ vàng (dùng chart-playbook), hay crypto. Không đặt lệnh, không bảo đảm lợi nhuận. EN: scan the user's 24 FX pairs and gold for entries."
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: "vi, kèm tóm tắt EN"
   source: "Bộ skill chart-*; danh sách 24 cặp do người dùng cung cấp ngày 2026-12-21, thêm vàng XAUUSD ngày 2026-12-23; không có trang nguồn trong tài liệu gốc (chỉ dạy crypto)"
 ---

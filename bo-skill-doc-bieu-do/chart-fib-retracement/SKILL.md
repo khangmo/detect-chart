@@ -1,8 +1,8 @@
 ---
 name: chart-fib-retracement
-description: "Đo độ hồi của xu thế cấp 2 (C2) so với xu thế cấp 1 (C1) bằng Fibonacci retracement để đánh giá sức mạnh phe mua/bán: hồi nông (từ 50% trở xuống) thì xu thế cũ còn khỏe, hồi sâu thì yếu, hồi quá 76.4% thì C2 có thể thành C1 mới. Gồm cách chọn điểm neo, bảng quy đổi nhãn Fibo sang độ hồi %, và vì sao mức Fibo không phải điểm mua tự động. Dùng khi người dùng hỏi về nhịp hồi, 'hồi tới 61.8 có mua được không', 'kéo Fibo thế nào', 'đà giảm/tăng còn mạnh không', 'phe mua/bán yếu hay mạnh'. EN: retracement depth as a trend-strength gauge, not an entry trigger."
+description: "Đo độ hồi của xu thế cấp 2 (C2) so với xu thế cấp 1 (C1) bằng Fibonacci retracement để đánh giá sức mạnh phe mua/bán: hồi nông (từ 50% trở xuống) thì xu thế cũ còn khỏe, hồi sâu thì yếu, hồi quá 76.4% thì C2 có thể thành C1 mới. Gồm cách chọn điểm neo, bảng quy đổi nhãn Fibo sang độ hồi %, và vì sao mức Fibo không phải điểm mua tự động. Dùng khi người dùng hỏi về nhịp hồi, 'hồi tới 61.8 có mua được không', 'kéo Fibo thế nào', 'đà giảm/tăng còn mạnh không', 'phe mua/bán yếu hay mạnh', 'cặp nào đang hồi về 50 hay 61.8'. EN: retracement depth as a trend-strength gauge, not an entry trigger."
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1A (tr.2-9)"
 ---
@@ -120,6 +120,16 @@ hai nhãn KHÁC NHAU → dùng nhãn thận trọng SÂU cho quyết định; b�
 ## Ví dụ từ tài liệu
 
 BTCUSDT H1 (tr.4–5): depth 38.2% → nông → thủng đáy. ETHUSDT D1 (tr.6): depth 50% + nến ngày đóng cửa → chưa phe nào thắng. ADAUSDT H1 (tr.7): kịch bản hồi nông về nhãn 0.786. Số liệu đầy đủ ở `chart-playbook/references/worked-examples.md`.
+
+## Fibo hồi trên nhiều cặp (quét bằng máy)
+
+Người dùng hỏi "cặp nào đang hồi", "hồi tới đâu rồi" cho nhiều cặp:
+
+```
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/quet_ky_thuat.py --loai fibo-hoi [--pairs EUR/USD,GBPJPY] [--frames 1h,15m]
+```
+
+Bảng ghi độ hồi hiện tại và sâu nhất, hình vẽ bốn mức 38.2, 50, 61.8, 76.4. Đợt đẩy đo từ đáy lớn gần nhất trước đỉnh neo tới đỉnh neo (cùng cách đo với TPS) [ADD]. Đây là nhịp đang chạy ở khung 1h, 15m, **không phải** C2 so với C1 ở khung chính: câu hỏi về sức mạnh xu thế lớn vẫn trả lời bằng `chart_calc.py analyze`. Hồi quá 100% thì không còn là nhịp hồi.
 
 ## Liên quan
 

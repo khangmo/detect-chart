@@ -24,7 +24,7 @@ ROOT = os.path.dirname(PLAYBOOK)                         # thư mục chứa cá
 SKILLS = ("chart-divergence-accumulation", "chart-dow-structure", "chart-fib-extension", "chart-fib-retracement", "chart-fx-grid",
           "chart-fx-scan", "chart-playbook", "chart-risk-plan", "chart-setup-breakout-retest", "chart-setup-ema-value-zone",
           "chart-setup-tps", "chart-tps-scan", "chart-trend-filter", "chart-trendline")
-SELFTESTS = ("chart_calc", "tps", "scan_tps", "scan_fx", "trendline", "grid_fx", "fetch_fx", "fetch_gold", "fetch_klines",
+SELFTESTS = ("chart_calc", "tps", "scan_tps", "scan_fx", "trendline", "quet_ky_thuat", "grid_fx", "fetch_fx", "fetch_gold", "fetch_klines",
              "analyze_gold", "calibrate_flat", "render_chart")
 HOSTS = (("Yahoo Finance (nến forex)", "https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1h"),
          ("Binance (nến crypto)", "https://api.binance.com/api/v3/ping"),

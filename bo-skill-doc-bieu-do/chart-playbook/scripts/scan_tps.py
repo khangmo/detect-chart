@@ -50,7 +50,7 @@ import chart_calc as c  # noqa: E402
 import scan_fx as sf  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 
 STAGE_ORDER = {"READY": 0, "NEAR": 1, "WATCH": 2, "BLOCKED": 3, "PASSED": 4, "OUT": 5, "ERROR": 6}
 STAGE_VI = {"READY": "CÓ TPS · CÓ KẾ HOẠCH", "NEAR": "TPS SẮP KÍCH HOẠT", "WATCH": "THEO DÕI",
@@ -381,6 +381,8 @@ def build_report(rows, meta) -> str:
                 L.append(f"  - {ln}")
             if r.get("plan_image"):
                 L.append(f"  - hình kế hoạch (đường xu hướng, hộp test lại, mức Dow, điểm vào, dừng lỗ, mục tiêu): {r['plan_image']}")
+            if r.get("overview_image"):
+                L.append(f"  - hình đủ yếu tố (thêm Down, Fibo hồi, Fibo mở rộng; chỉ để xem, không lọc thêm): {r['overview_image']}")
             for w in r["warnings"]:
                 L.append(f"  - lưu ý: {w}")
             if r.get("age_hours") is not None and r["age_hours"] > sf.STALE_HOURS:
@@ -401,9 +403,11 @@ def build_report(rows, meta) -> str:
         for r in by[key]:
             h = f"- {r['name']} · {'MUA' if r['side'] == 'LONG' else 'BÁN'}: "
             if r.get("chart_plan"):
-                L.append(h + "; ".join(_ref_lines(r["pair"], r["chart_plan"])) + (f" · hình: {r['plan_image']}" if r.get("plan_image") else ""))
+                L.append(h + "; ".join(_ref_lines(r["pair"], r["chart_plan"])) + (f" · hình: {r['plan_image']}" if r.get("plan_image") else "")
+                         + (f" · đủ yếu tố: {r['overview_image']}" if r.get("overview_image") else ""))
             else:
-                L.append(h + "không vẽ kế hoạch vì " + (r.get("chart_skip") or "không dựng được kế hoạch"))
+                L.append(h + "không vẽ kế hoạch vì " + (r.get("chart_skip") or "không dựng được kế hoạch")
+                         + (f" · hình đủ yếu tố (chỉ để xem): {r['overview_image']}" if r.get("overview_image") else ""))
             for w in r["warnings"]:
                 L.append(f"  - lưu ý: {w}")
     if by["BLOCKED"]:
@@ -412,6 +416,8 @@ def build_report(rows, meta) -> str:
         for r in by["BLOCKED"]:
             L.append(head(r))
             L.append(f"  - {r['reason'] or r['waiting']}")
+            if r.get("overview_image"):
+                L.append(f"  - hình đủ yếu tố (chỉ để xem): {r['overview_image']}")
             for ln in r.get("info") or []:
                 L.append(f"  - tham khảo: {ln}")
             for w in r["warnings"]:
@@ -424,8 +430,8 @@ def build_report(rows, meta) -> str:
     h1_rows = [r for r in rows if r.get("h1_tps")]
     if h1_rows:
         L.append("")
-        L.append(f"## TPS trên khung 1h ({len(h1_rows)}): chỉ nêu trạng thái, chưa dựng kế hoạch hay hình")
-        L.extend(f"- {r['h1_tps']}" for r in h1_rows)
+        L.append(f"## TPS trên khung 1h ({len(h1_rows)}): chỉ nêu trạng thái, chưa dựng kế hoạch (hình đủ yếu tố chỉ để xem)")
+        L.extend(f"- {r['h1_tps']}" + (f" · hình: {r['h1_overview_image']}" if r.get("h1_overview_image") else "") for r in h1_rows)
     if by["ERROR"]:
         L.append("")
         L.append(f"## {STAGE_VI['ERROR']} ({len(by['ERROR'])})")
@@ -501,6 +507,8 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
         err = {"pair": pair, "name": sf.display(pair), "stage": "ERROR", "side": None, "waiting": "", "trend": "", "blockers": [], "warnings": [], "plan": None}
         try:
             sf.drop_old_plan(pdir, "tps-ke-hoach.json")
+            sf.drop_old_plan(pdir, "du-yeu-to.png")
+            sf.drop_old_plan(pdir, "du-yeu-to-1h.png")
             if fetch and not fetch_msgs.get(pair, (False, ""))[0]:
                 rows.append(dict(err, reason="không tải được nến: " + fetch_msgs[pair][1]))
                 continue
@@ -530,6 +538,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
                 t1 = tps.detect_pair(h1, h4, P)
                 if t1["state"] in ("TRIGGER", "TESTING", "BROKEN", "LINE"):
                     row["h1_tps"] = tps.describe(t1, tz, row["name"])
+                    row["h1_side"] = t1["side"]
             row["files"] = {"dir": pdir}
             if res is not None:
                 row["files"].update(analysis=os.path.join(pdir, "a.json"), report=os.path.join(pdir, "bao-cao.txt"))
@@ -551,7 +560,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
             "history": history_stats(frames_by_pair, P) if history else None}
     rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"])))
     if render:
-        render_rows(rows, out_dir, log, full, keep)
+        render_rows(rows, out_dir, log, full, keep, tz)
     report = build_report(rows, meta)
     with open(os.path.join(out_dir, "tps.md"), "w", encoding="utf-8") as fh:
         fh.write(report + "\n")
@@ -560,9 +569,27 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     return rows, meta, report
 
 
-def render_rows(rows, out_dir, log=print, full=False, keep=None):
+def render_overview(r, frame, side, name, tz, log):
+    """Hình đủ yếu tố (bộ đo chung, quet_ky_thuat.py tps-hinh): chỉ để xem, không lọc thêm và không có điểm vào. Trả về đường dẫn hoặc None."""
+    out = os.path.join(r["files"]["dir"], name)
+    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "quet_ky_thuat.py"), "tps-hinh", "--dir", r["files"]["dir"], "--pair", r["pair"],
+           "--side", side, "--frame", frame, "--out", out, "--tz", str(tz)]
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    ok = p.returncode == 0
+    log(f"  {r['name']}: " + (f"hình đủ yếu tố {frame}" if ok else f"không vẽ được hình đủ yếu tố {frame}: {(p.stderr or '').strip()[-160:]}"))
+    return os.path.abspath(out) if ok else None
+
+
+def render_rows(rows, out_dir, log=print, full=False, keep=None, tz=7.0):
     """Vẽ bằng render_chart.py (cần matplotlib): hình kế hoạch TPS cho cặp CÓ TPS, SẮP KÍCH HOẠT và THEO DÕI có kế hoạch vẽ được; --full thêm ba hình khung
     của bộ skill cho cặp CÓ TPS."""
+    for r in rows:                                           # hình đủ yếu tố cho mọi ca còn đáng xem, kể cả ca bị chặn và ca 1h
+        if "files" not in r:
+            continue
+        if r["stage"] in ("READY", "NEAR", "WATCH", "BLOCKED") and r.get("side"):
+            r["overview_image"] = render_overview(r, "15m", r["side"], "du-yeu-to.png", tz, log)
+        if r.get("h1_side"):
+            r["h1_overview_image"] = render_overview(r, "1h", r["h1_side"], "du-yeu-to-1h.png", tz, log)
     for r in rows:
         if r["stage"] not in ("READY", "NEAR", "WATCH") or "files" not in r or not r.get("chart_plan"):
             continue
@@ -733,6 +760,7 @@ def selftest() -> int:
               re_["stage"] == "READY" and all(os.path.isfile(os.path.join(tmp, "scan", x)) for x in ("tps.md", "tps.json")) and os.path.isfile(re_["files"]["plan"]), re_.get("reason") or re_["stage"])
         check("đầu cuối: mức hiếm tính từ chính dữ liệu đã tải (có ít nhất 1 lần)", (meta_e["history"] or {}).get("events", 0) >= 1, str(meta_e["history"]))
         if rc.HAVE_MPL:
+            check("hình đủ yếu tố đi kèm ca TPS", bool(rows_e[0].get("overview_image")) and os.path.isfile(rows_e[0]["overview_image"]))
             img = re_.get("plan_image")
             check("đầu cuối: hình kế hoạch TPS _tps.png nằm trong nhận định/EURJPY và có nội dung", bool(img) and img.endswith("_15m_tps.png") and os.path.getsize(os.path.join(tmp, img)) > 50_000, str(img))
         else:

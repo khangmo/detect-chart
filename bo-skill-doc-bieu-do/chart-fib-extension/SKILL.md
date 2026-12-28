@@ -1,8 +1,8 @@
 ---
 name: chart-fib-extension
-description: "Đặt mục tiêu chốt lời bằng Fibonacci extension kiểu trend-based, vẽ một lần từ đầu chu kỳ (đầu chu kỳ, cuối C1 đầu tiên, cuối C2 đầu tiên) sau khi giá phá đỉnh hoặc đáy C1. Có cách tìm đầu chu kỳ, công thức giá từng mức 100/161.8/261.8, cách chia chốt lời từng phần, dời dừng lỗ về hòa vốn, kiểm tra RR, và cảnh báo không dùng extension để bắt đảo chiều. Dùng khi người dùng hỏi 'chốt lời ở đâu', 'target', 'mục tiêu giá', 'kéo Fibo mở rộng', 'neo Fibo ở đâu', 'có nên chốt ở 1.618 không', 'đặt TP thế nào', hoặc khi lập kế hoạch lệnh có TP. EN: trend-based Fibonacci extension anchored at the start of the cycle, for profit targets and partial exits; never a reversal call."
+description: "Đặt mục tiêu chốt lời bằng Fibonacci extension kiểu trend-based, vẽ một lần từ đầu chu kỳ (đầu chu kỳ, cuối C1 đầu tiên, cuối C2 đầu tiên) sau khi giá phá đỉnh hoặc đáy C1. Có cách tìm đầu chu kỳ, công thức giá từng mức 100/161.8/261.8, cách chia chốt lời từng phần, dời dừng lỗ về hòa vốn, kiểm tra RR, và cảnh báo không dùng extension để bắt đảo chiều. Dùng khi người dùng hỏi 'chốt lời ở đâu', 'target', 'mục tiêu giá', 'kéo Fibo mở rộng', 'neo Fibo ở đâu', 'có nên chốt ở 1.618 không', 'đặt TP thế nào', 'mức mở rộng của các cặp', hoặc khi lập kế hoạch lệnh có TP. EN: trend-based Fibonacci extension anchored at the start of the cycle, for profit targets and partial exits; never a reversal call."
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1B (tr.10-22) và ví dụ tr.31, 66-67, 70-72"
 ---
@@ -114,6 +114,14 @@ cản trên đường đi: đáy cũ 40833 nằm trước TP1 → cân nhắc ch
 ## Ví dụ từ tài liệu
 
 Vàng khung ngày (tr.11–13), ADABTC D1 (tr.13), ETHUSDT (tr.14), BTCUSDT H4 (tr.14), ONTBTC (tr.31), STEEM (tr.66), NULSBTC (tr.67), BTCUSDT D1 (tr.70), BTC Elliott (tr.72). Các ví dụ giá đảo chiều đúng mốc đều là nhìn lại; NULSBTC là ví dụ giá chạy xuyên mốc. Số liệu ở `chart-playbook/references/worked-examples.md`.
+
+## Mức mở rộng của nhiều cặp (quét bằng máy)
+
+```
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/quet_ky_thuat.py --loai fibo-mo-rong [--pairs EUR/USD,XAUUSD]
+```
+
+Lấy đúng chu kỳ của `chart_calc.py` (neo từ đầu chu kỳ trên khung bối cảnh: FX 4h, vàng 1d; chỉ sau khi đã phá đỉnh, đáy C1). Chưa phá thì bảng ghi "chờ phá đỉnh/đáy cũ", không có mức nào. Bảng chỉ nêu các mức còn ở phía trước giá; hình đánh dấu ba điểm neo 0, 1, 2 và mức kế tiếp. Extension là chỗ chốt lời, không phải điểm đảo chiều.
 
 ## Liên quan
 

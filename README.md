@@ -1,6 +1,6 @@
 # Build Skill Detect Chart — Bộ skill đọc biểu đồ (`chart-*`)
 
-> **Phiên bản bộ skill:** `v1.14.0` (cập nhật 28/12/2026)  
+> **Phiên bản bộ skill:** `v1.15.0` (cập nhật 28/12/2026)  
 > Bộ **14 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto**, **ngoại hối (FX)** và (từ v1.11) **vàng XAUUSD** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả, kế hoạch quản lý vốn cố định, và (từ v1.10) mẫu **TPS (Thùng Phá Sảnh)** do người dùng đặt tên.
 
 Nội dung được tóm lược bằng lời riêng từ tài liệu *Jesse Livermore Fibo* (76 trang, khóa học Telegram tháng 5–6/2018), có gắn nhãn nguồn rõ ràng để phân biệt quy tắc gốc và phần bổ sung.
@@ -48,7 +48,7 @@ Build-Skill-Detect-Chart/
 | `chart-fx-grid` | Một trang HTML: mỗi cặp FX và vàng một dòng, bốn hình 1d, 4h, 1h, 15m | "Vẽ chart tất cả các cặp forex" |
 | `chart-setup-tps` | **Mẫu TPS (Thùng Phá Sảnh)** của người dùng: 4h giá trên (dưới) cả EMA34 và EMA89, 15m có đường xu hướng của nhịp hồi, nến phá đường và vượt EMA34, test lại hộp, hình thành Dow; bộ dò `tps.py` (mọi ngưỡng là `[ADD]`, chưa có thống kê) | "TPS", "Thùng Phá Sảnh", "có TPS không" |
 | `chart-tps-scan` | Quét 24 cặp FX tìm TPS và xếp nhóm (Có TPS / Sắp kích hoạt / Theo dõi / Không vào được / Đã qua / Không có), vẽ hình có đường xu hướng, hộp và mức Dow, báo mức hiếm | "Rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không" |
-| `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (từ 3 điểm chạm, cắt râu bất thường) và khi nào coi là bị phá | "Vẽ trendline thế nào", "phá trendline chưa" |
+| `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (từ 2 điểm chạm, cắt râu bất thường) và khi nào coi là bị phá; khảo sát các cặp và tìm điểm vào theo phá trendline | "Vẽ trendline thế nào", "phá trendline chưa" |
 | `chart-dow-structure` | Xác định điểm xoay, sóng C1/C2 và trạng thái cấu trúc | Xác định xu hướng, kiểm tra nhịp hồi xong chưa |
 | `chart-trend-filter` | Lọc xu hướng chính bằng EMA 34/89 trên hai khung (chỉ mua / chỉ bán / đứng ngoài) | Hỏi xu hướng chính, trước mọi setup |
 | `chart-fib-retracement` | Đo độ hồi C2 so với C1 (nông / sâu / rủi ro đảo chiều) | Đánh giá sức mạnh nhịp hồi |
@@ -95,6 +95,9 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
   Một lệnh chạy tay: `python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py --out-dir du_lieu_xau --equity 10000 --risk 50 --render`. Giá là **chỉ số XAUUSDT của Binance**, không phải giá sàn; lot = 100 oz, tối thiểu 0.01.
 - **Quét 24 cặp FX và vàng XAUUSD:**
   > Dùng skill `chart-fx-scan` rà soát các cặp forex để tìm cơ hội vào lệnh. Vốn 10.000 USD, lỗ tối đa 0,5% mỗi lệnh, spread mặc định 1,5 pip.
+- **Khảo sát từng kỹ thuật, không đòi đủ mọi yếu tố** (kẻ trendline, phá trendline, phá Down, Fibo hồi, Fibo mở rộng):
+  > Cặp nào vừa phá trendline hoặc phá Down? Cho điểm vào, dừng lỗ và vẽ hình.
+
 - **Quét mẫu TPS (Thùng Phá Sảnh) trên 24 cặp FX:**
   > Hãy rà soát tất cả các cặp FOREX xem có cặp nào theo mô hình TPS không?
 
@@ -117,6 +120,8 @@ python bo-skill-doc-bieu-do/chart-playbook/scripts/analyze_gold.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_fx.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/tps.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/scan_tps.py selftest
+python bo-skill-doc-bieu-do/chart-playbook/scripts/trendline.py selftest
+python bo-skill-doc-bieu-do/chart-playbook/scripts/quet_ky_thuat.py selftest
 python bo-skill-doc-bieu-do/chart-playbook/scripts/render_chart.py selftest
 ```
 
@@ -140,6 +145,6 @@ Theo báo cáo [backtest/BAO-CAO.md](backtest/BAO-CAO.md) (chạy trên nến đ
 
 ## Tài liệu tham khảo thêm
 
-- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.14.0`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
+- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.15.0`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
 - Chỉ dẫn gọn cho AI agent: [bo-skill-doc-bieu-do/AGENTS.md](bo-skill-doc-bieu-do/AGENTS.md)
 - Báo cáo kiểm thử quá khứ: [backtest/BAO-CAO.md](backtest/BAO-CAO.md)

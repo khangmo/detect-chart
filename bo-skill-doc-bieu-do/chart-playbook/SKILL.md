@@ -3,7 +3,7 @@ name: chart-playbook
 description: "Quy trình đọc biểu đồ giá crypto, ngoại hối (FX) và vàng XAUUSD từ trên xuống theo Dow + EMA 34/89 + Fibonacci + phân kỳ MACD + kế hoạch vốn (từ tài liệu 'Jesse Livermore Fibo', 2018). Dùng bất cứ khi nào người dùng nhờ đọc hoặc phân tích biểu đồ, nến OHLCV, xác định xu hướng, tìm điểm và thời điểm vào lệnh, dừng lỗ, chốt lời, lập kế hoạch, tính lot, kiểm tra một ý tưởng trade, hoặc hỏi 'nên mua/bán chưa', 'vàng giờ thế nào', kể cả khi họ không nhắc tên hệ thống. Điều phối các skill chart-*. Mọi nhận định kèm hình (nến, EMA, mũi tên kịch bản). Khung nến: crypto 1d + 4h (vào 1h hoặc 4h), FX 4h + 1h (vào 15m hoặc 1h), XAUUSD 1d + 4h (vào 1h). Không đặt lệnh, không bảo đảm lợi nhuận, không bao phủ mẫu nến. EN: top-down chart reading for crypto, FX and gold (Dow, EMA 34/89, Fibonacci, MACD divergence, risk plan); use for any chart-analysis or trade-planning request."
 compatibility: "Không cần công cụ riêng. Đầu vào: dữ liệu nến OHLCV hoặc ảnh biểu đồ có EMA. Tùy chọn: Python 3 để chạy scripts/chart_calc.py (lệnh analyze chạy trọn quy trình), scripts/fetch_klines.py (nến crypto công khai của Binance, chỉ đọc), scripts/fetch_fx.py (nến FX 15m, 1h, 4h công khai của Yahoo Finance, chỉ đọc; nến 15m chỉ có 60 ngày gần nhất), scripts/fetch_gold.py và scripts/analyze_gold.py (vàng XAUUSD từ giá chỉ số XAUUSDT công khai của Binance, chỉ đọc) và scripts/render_chart.py (vẽ hình minh họa, cần thêm thư viện matplotlib)."
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf (76 trang, chat lớp học Telegram 05-06/2018)"
 ---
@@ -118,6 +118,16 @@ Người dùng nhờ rà soát cả danh sách forex của họ (24 cặp và v�
 ## Mẫu TPS (Thùng Phá Sảnh, từ 1.10)
 
 Người dùng nhắc **TPS** hoặc nhờ kiểm một biểu đồ 15m theo mẫu đó: dùng `chart-setup-tps` (định nghĩa, trạng thái, hai dừng lỗ, mục tiêu; bộ dò `scripts/tps.py`, lệnh `explain` cho biết vì sao có hoặc không có). Nhờ rà soát cả danh sách forex tìm TPS ("rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không"): `chart-tps-scan` (`scripts/scan_tps.py`). Vẽ hoặc kiểm một đường xu hướng: `chart-trendline`. TPS là ca hiếm khi phá Dow, phá trendline và vùng giá trị EMA trùng nhau, do người dùng đặt tên: tài liệu gốc không có, định nghĩa và mọi ngưỡng là [ADD], chưa có thống kê. TPS trên 15m đòi 4h và 1h cùng chiều, TPS trên 1h chỉ đòi 4h nên vẫn có thể báo khi BIAS của bộ skill chính (4h + 1h) đang đứng ngoài: nêu cả hai và nói rủi ro cao hơn. Các quy tắc chung vẫn áp dụng: nến đã đóng, dừng lỗ từ 1 ATR khung chính, RR sau phí, không đuổi giá xa EMA, chưa phá đỉnh neo thì chưa có Fibo extension.
+
+## Khảo sát từng kỹ thuật trên nhiều cặp (từ 1.15)
+
+Người dùng hỏi riêng một kỹ thuật cho nhiều cặp (kẻ trendline, phá trendline, phá Down, Fibo hồi, Fibo mở rộng) hoặc nhờ tìm điểm vào mà **không đòi đủ mọi yếu tố**:
+
+```
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/quet_ky_thuat.py [--loai trendline,pha-trendline,pha-down,fibo-hoi,fibo-mo-rong] [--pairs ...] [--frames 1h,15m]
+```
+
+Một bộ đo chung (`scripts/ky_thuat.py`) dùng đúng điểm xoay và cách dựng đường của TPS. Kết quả: bảng điểm vào, bảng khảo sát từng cặp và hình trong `ky-thuat/<ngày-giờ>/index.html`. Phân biệt: `chart-tps-scan` đòi đủ mọi yếu tố TPS; `chart-fx-scan` theo setup A, B của bộ skill; lệnh này báo mọi cú phá và chỉ ghi chú thuận hay ngược xu hướng, người dùng tự quyết. Luôn nói: kịch bản có điều kiện, chưa backtest, quét nhiều cặp càng dễ gặp tín hiệu ngẫu nhiên.
 
 ## Công thức cốt lõi (đủ dùng khi chỉ nạp được file này)
 
@@ -262,5 +272,6 @@ Câu hỏi hẹp thì chỉ vẽ hình cần xem, chọn bằng `--only` (vàng:
 - `scripts/calibrate_flat.py`: đo ngưỡng "EMA 89 phẳng" theo phần trăm và theo ATR trên CSV của bạn (tỷ lệ UP, DOWN, UNCLEAR) để chọn mốc cho một loại tài sản mới. `python scripts/calibrate_flat.py selftest` tự kiểm tra.
 - `scripts/render_chart.py`: vẽ ba hình PNG minh họa từ kết quả `analyze --json` và các CSV nến (xem mục Hình minh họa); lệnh `plan` vẽ hình kế hoạch từ `ke-hoach.json` do `scan_fx.py` ghi; cần matplotlib; mặc định lưu vào `nhận định/<MÃ>/` và chỉ giữ bộ hình mới nhất của mã (`--keep N` giữ nhiều bộ hơn; lệnh `prune` dọn các bộ cũ đã có, không cần matplotlib). `python scripts/render_chart.py selftest` vẽ thử 12 hình từ dữ liệu BTCUSDT (margin, spot, vào lệnh ngay trên H4) và USDJPY (FX) đã lưu.
 - `scripts/scan_fx.py`: **rà soát nhiều cặp FX và vàng** (24 cặp của người dùng và XAUUSD): tải nến bằng `fetch_fx.py` (vàng: `fetch_gold.py`), chạy `analyze` từng mã (`--risk` để kiểm lot tối thiểu của vàng), xếp loại và ghi `quet.md`, `quet.json`, `a.json`, `bao-cao.txt`, `ke-hoach.json` (cặp có thể vào lệnh); `--render` vẽ hình kế hoạch và ba hình khung, `--plan-only` chỉ hình kế hoạch; `list` in danh sách cặp; `selftest` không cần mạng. Dùng qua skill `chart-fx-scan`.
+- `scripts/quet_ky_thuat.py` và `scripts/ky_thuat.py` (v1.15): khảo sát các cặp theo từng kỹ thuật (trendline, phá trendline, phá Down, Fibo hồi, Fibo mở rộng), tìm điểm vào không đòi đủ mọi yếu tố; `selftest` không cần mạng.
 - `scripts/tps.py` và `scripts/scan_tps.py` (v1.10): **mẫu TPS (Thùng Phá Sảnh)** của người dùng. `tps.py` dò trên nến 15m đã đóng, lọc theo xu hướng 4h: `detect` (trạng thái, đường và điểm chạm, nến phá, hộp, mức Dow, dừng lỗ), `explain` (vì sao có hoặc không có TPS, lý do loại từng đường), `history` (đếm số lần TPS kích hoạt trong dữ liệu đã lưu, không nhìn trước), `selftest` (dữ liệu thật EUR/JPY, lật gương, không nhìn trước). `scan_tps.py` quét 24 cặp, xếp loại CÓ TPS, SẮP KÍCH HOẠT, THEO DÕI, KHÔNG VÀO ĐƯỢC, ĐÃ QUA, KHÔNG CÓ TPS và ghi `tps.md`, `tps.json`, `tps-ke-hoach.json`; `--render` vẽ hình `_tps.png`. Dùng qua `chart-setup-tps` (một cặp) và `chart-tps-scan` (cả danh sách); đường xu hướng: `chart-trendline`. Mọi ngưỡng là [ADD], chưa có thống kê.
 - `evals/`: các tình huống kiểm tra việc agent có làm đúng quy trình không; `evals/btc-two-scale-structure-real-data/files/` chứa nến BTCUSDT thật đã lưu (H4, H1, D1 đến 15/12/2026) và `evals/usdjpy-fx-profile-real-data/files/` chứa nến USDJPY thật (H4, H1, M15 đến 17/12/2026 10:00 UTC+7, và D1), `evals/xauusd-gold-profile-real-data/files/` chứa nến XAUUSD thật (H4, H1, D1 đến 23/12/2026 09:00 UTC+7, giá chỉ số), dùng cho selftest.

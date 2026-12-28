@@ -59,7 +59,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 
 # Danh sách cặp tiền của người dùng (24 cặp), đúng thứ tự họ đưa; chart-tps-scan dùng đúng danh sách này. Sửa danh sách thì sửa cả
 # chart-fx-scan/SKILL.md (selftest kiểm hai nơi khớp nhau).
@@ -941,6 +941,7 @@ def drop_old_plan(pair_dir: str, name: str = "ke-hoach.json") -> None:
 SCAN_NAME = re.compile(r"\d{8}-\d{4}(?:\d{2})?")               # thư mục lượt quét đặt tên theo ngày giờ: 20261221-1400
 SUMMARY_FILES = ("quet.json", "tps.json")                       # ghi sau cùng: có tệp này thì lượt quét đã xong
 RESULT_FILES = ("a.json", "bao-cao.txt")
+IMAGE_FILES = ("du-yeu-to.png", "du-yeu-to-1h.png")                                # hình đủ yếu tố của quét TPS: cũng là kết quả chi tiết
 CANDLE_FILES = ("m15.csv", "h1.csv", "h4.csv", "d1.csv")
 KEEP_SCANS = 1                                                  # [ADD] người dùng chốt ngày 24/12/2026: lượt cũ chỉ giữ tóm tắt
 
@@ -972,10 +973,10 @@ def tidy_old_scans(out_dir: str, pairs, keep: int = KEEP_SCANS, log=print) -> in
     own = {n: downloaded_pairs(os.path.join(root, n)) for n in older}
     removed = size = failed = 0
     for pair in pairs:
-        full = [n for n in older if any(os.path.isfile(os.path.join(root, n, pair, x)) for x in RESULT_FILES + CANDLE_FILES)]
+        full = [n for n in older if any(os.path.isfile(os.path.join(root, n, pair, x)) for x in RESULT_FILES + IMAGE_FILES + CANDLE_FILES)]
         for n in full[keep - 1:]:
             pdir = os.path.join(root, n, pair)
-            for x in RESULT_FILES + (CANDLE_FILES if pair in own[n] else ()):
+            for x in RESULT_FILES + IMAGE_FILES + (CANDLE_FILES if pair in own[n] else ()):
                 path = os.path.join(pdir, x)
                 if not os.path.isfile(path):
                     continue

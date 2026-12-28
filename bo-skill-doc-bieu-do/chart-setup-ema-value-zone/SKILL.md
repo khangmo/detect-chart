@@ -2,7 +2,7 @@
 name: chart-setup-ema-value-zone
 description: "Setup vào lệnh thuận xu hướng tại 'vùng giá trị' EMA 34/89: giá hồi về hoặc thủng nhẹ EMA nhưng không giữ được đà ngược, rồi một nến khung vào lệnh (crypto 1h hoặc 4h; FX 15m hoặc 1h) đóng cửa lại phía thuận xu thế trên cả hai EMA. Gồm máy trạng thái chờ-kích hoạt-vô hiệu, dừng lỗ, chốt lời, điều kiện không dùng (đi ngang, ba lần dính dừng lỗ) và bản gương cho chiều bán. Dùng khi xu hướng chính (hai khung) đã rõ và người dùng hỏi điểm vào, pullback, 'giá về EMA có mua không', 'bật EMA 89', 'canh vào lệnh ở khung nhỏ'. EN: trend-continuation entry when price re-closes beyond EMA 34/89 after a pullback."
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 2 và 5 (tr.23-26, 37-42)"
 ---

@@ -1,8 +1,8 @@
 ---
 name: chart-dow-structure
-description: "Xác định cấu trúc thị trường theo lý thuyết Dow: các điểm xoay (swing), xu thế cấp 1 (C1) và xu thế cấp 2 (C2), đỉnh/đáy cao dần hay thấp dần, phá cấu trúc, và khi nào C2 trở thành C1 mới. Dùng trước khi kéo Fibonacci, trước khi chọn setup, hoặc khi người dùng hỏi 'xu hướng đang là gì', 'điểm xoay ở đâu', 'đỉnh/đáy nào đáng kể', 'sideway hay có trend', 'đã phá đỉnh/đáy chưa', 'nhịp hồi kết thúc chưa'. Đây là nền tảng của mọi skill chart-* khác. EN: swing/pivot detection and primary vs secondary trend (Dow theory); prerequisite for the Fibonacci and setup skills."
+description: "Xác định cấu trúc thị trường theo lý thuyết Dow: các điểm xoay (swing), xu thế cấp 1 (C1) và xu thế cấp 2 (C2), đỉnh/đáy cao dần hay thấp dần, phá cấu trúc, và khi nào C2 trở thành C1 mới. Dùng trước khi kéo Fibonacci, trước khi chọn setup, hoặc khi người dùng hỏi 'xu hướng đang là gì', 'điểm xoay ở đâu', 'đỉnh/đáy nào đáng kể', 'sideway hay có trend', 'đã phá đỉnh/đáy chưa', 'nhịp hồi kết thúc chưa', 'phá Down chưa', 'cặp nào vừa phá Down'. Đây là nền tảng của mọi skill chart-* khác. EN: swing/pivot detection and primary vs secondary trend (Dow theory); prerequisite for the Fibonacci and setup skills."
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf; phần định nghĩa chi tiết là [BASE]/[ADD]"
 ---
@@ -93,6 +93,16 @@ BTCUSDT H1 (tr.4–5): C1 là nhịp giảm 10012.28 → 8965.60; C2 hồi lên 
 - Lấy hai điểm xoay gần nhất làm C1 mà không xét hướng xu thế: nhịp hồi ngược xu thế bị gọi là C1 và độ hồi ra vô lý (trên 100%) [ADD; ví dụ BTCUSDT H4 ở trên].
 - Dùng một thang xoay duy nhất cho mọi việc; tính cả đáy đang chạy là "đáy cao dần" khi nhịp giảm chưa kết thúc.
 - Tính cả nến đang chạy: mọi quy tắc "đóng cửa vượt" chỉ đúng với nến đã đóng.
+
+## Phá Down trên nhiều cặp (quét bằng máy)
+
+Người dùng hỏi "cặp nào vừa phá Down", "phá Down chưa" cho nhiều cặp, hay nhờ tìm điểm vào theo phá Down:
+
+```
+python -B -I THU_MUC_SKILLS/chart-playbook/scripts/quet_ky_thuat.py --loai pha-down [--pairs EUR/USD,GBPJPY] [--frames 1h,15m]
+```
+
+Máy đọc "Down" của nhịp hồi bằng ba điểm xoay: đáy (1), đỉnh (2), đáy cao hơn (3), rồi một nến đóng cửa vượt đỉnh (2); bán là ảnh gương [ADD: zigzag 1.5 ATR, cùng cách đo với TPS]. Đây là phá Down ở khung vào lệnh, không phải cấu trúc C1, C2 lớn ở trên. Vào ở giá đóng cửa nến phá, dừng lỗ sau đáy (3), mục tiêu là đỉnh cũ, RR đã trừ spread. Không đòi đủ mọi yếu tố: cột *Thuận xu hướng* chỉ để người dùng cân nhắc. Kết quả ở `ky-thuat/<ngày-giờ>/index.html`; xem hình trước khi gửi. Chưa backtest.
 
 ## Liên quan
 
