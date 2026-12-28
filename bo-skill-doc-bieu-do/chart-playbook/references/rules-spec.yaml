@@ -3,7 +3,7 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.15.0"
+version: "1.15.1"
 language: "vi"
 changes_in_1_12_4: "mọi nhận định về một mã đều kèm hình, kể cả câu hỏi hẹp, theo yêu cầu của người dùng; render_chart.py tự chuyển sang Python có matplotlib; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
@@ -342,6 +342,7 @@ tps:
   min_drop_atr: {value: 2.0, src: "ADD; đường phải hạ ít nhất chừng này ATR từ đỉnh neo tới điểm chạm cuối"}
   close_tol_atr: {value: 0.10, src: "ADD; trước khi phá không nến nào đóng cửa trên đường quá mức này"}
   higher_high_atr: {value: 0.25, src: "ADD; không đỉnh nào cao hơn đỉnh neo quá mức này trước khi phá"}
+  flat_candles: {value: "nến cao bằng thấp bị bỏ trước khi dò; tuổi nến kích hoạt (ready_age_bars, passed_show_bars) vẫn tính cả chúng", src: "ADD; người dùng 28/12/2026 (1.15.1): bỏ nến đứng im cho TPS"}
   max_leg_retr: {value: 1.0, src: "ADD; nhịp hồi quá 100% đợt đi trước thì không còn là đường của nhịp hồi; 0 là tắt, chỉ trendline.py dùng để vẽ cả đường dọc xu hướng"}
   max_gap_bars: {value: 24, src: "ADD; điểm chạm cuối cách nến phá (hoặc hiện tại) tối đa chừng này nến"}
   wick_cap_atr: {value: 1.0, src: "ADD; râu dài hơn mức này quá thân nến bị cắt khi dựng đường và đo Dow; tài liệu dặn bỏ qua râu bất thường khi kéo Fibo: DOC tr.21, 31"}
@@ -378,5 +379,5 @@ khao_sat_ky_thuat:
   fib_levels: {value: [0.382, 0.5, 0.618, 0.764], src: "DOC tr.5-8 (mốc 50 và 76.4); 38.2 và 61.8 là BASE"}
   entry: {value: "đóng cửa nến phá; dừng lỗ sau đáy (đỉnh) gần nhất cộng stop_buf_atr 0.25; mục tiêu là đỉnh (đáy) neo; RR trừ spread", src: "ADD"}
   alignment: {value: "giá cùng phía EMA34/89 ở khung vào và 4h (thêm 1h khi vào 15m); chỉ ghi chú, không lọc", src: "ADD; người dùng 28/12/2026"}
-  flat_candles: {value: "nến cao bằng thấp bị bỏ (tps.py thì vẫn tính)", src: "ADD"}
+  flat_candles: {value: "nến cao bằng thấp bị bỏ, như tps (từ 1.15.1)", src: "ADD"}
 

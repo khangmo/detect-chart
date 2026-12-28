@@ -50,7 +50,7 @@ import chart_calc as c  # noqa: E402
 import scan_fx as sf  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.15.0"
+VERSION = "1.15.1"
 
 STAGE_ORDER = {"READY": 0, "NEAR": 1, "WATCH": 2, "BLOCKED": 3, "PASSED": 4, "OUT": 5, "ERROR": 6}
 STAGE_VI = {"READY": "CÓ TPS · CÓ KẾ HOẠCH", "NEAR": "TPS SẮP KÍCH HOẠT", "WATCH": "THEO DÕI",
@@ -477,7 +477,7 @@ def history_stats(frames_by_pair, P):
         ev, _seen = tps.history(m15, h4, P)
         events += len(ev)
         pairs += 1
-        ts = m15["time"]
+        ts = tps.raw_times(m15)
         if ts:
             first = ts[0] if first is None or ts[0] < first else first
             last = ts[-1] if last is None or ts[-1] > last else last
@@ -529,7 +529,7 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
                     fh.write(c.format_report(res) + "\n")
             row = classify_tps(pair, t, res, now, min_stop_atr, tz)
             if row["last_time"] is None:                      # cặp không cần phân tích (không có TPS): lấy giờ nến cuối từ chính dữ liệu 15m
-                last = m15["time"][-1] + timedelta(minutes=BAR_MIN)
+                last = tps.raw_times(m15)[-1] + timedelta(minutes=BAR_MIN)
                 row["last_time"] = (last + timedelta(hours=tz)).strftime("%Y-%m-%d %H:%M")
                 row["age_hours"] = round((now - last).total_seconds() / 3600.0, 2)
             row["frame_lag"] = "; ".join(g["text"] for g in tps.pair_lags(m15, h4, tz))

@@ -2,7 +2,7 @@
 name: chart-setup-tps
 description: "Nhận diện mẫu TPS (Thùng Phá Sảnh) mà người dùng đặt tên: khung 4h giá nằm trên cả EMA34 và EMA89 (dưới cả hai khi bán); trên khung 15m nhịp hồi có đường xu hướng nối các đỉnh thấp dần chạm vùng EMA34, một nến đóng cửa phá đường và vượt EMA34, giá quay lại test hộp rồi hình thành Dow (đóng cửa vượt đỉnh vừa lập sau cú phá). Gồm máy trạng thái (đường đang hình thành, đã phá, đang test, kích hoạt, đã qua), dừng lỗ sát và rộng, mục tiêu đầu là đỉnh neo, bộ dò tps.py và lệnh giải thích vì sao một cặp không có TPS. Dùng khi người dùng nhắc 'TPS', 'Thùng Phá Sảnh', 'có TPS không', 'phá trendline rồi test lại EMA34 có Dow', hoặc nhờ kiểm một biểu đồ 15m theo mẫu này. Mẫu hiếm, mọi ngưỡng là [ADD] suy từ lời và ảnh của người dùng, chưa có thống kê. EN: TPS pattern (trendline break plus EMA34 reclaim, retest, Dow formation, filtered by the 4h trend) with a detector."
 metadata:
-  version: "1.15.0"
+  version: "1.15.1"
   language: "vi, kèm tóm tắt EN"
   source: "Lời mô tả và 8 ảnh ví dụ của người dùng (không có tài liệu viết); ba cách vào lệnh riêng lẻ trong Jesse Livermore Fibo.pdf tr.25, 37, 40"
 ---
@@ -38,6 +38,8 @@ metadata:
 
 Râu nến dài hơn 1 ATR quá thân nến bị cắt khi dựng đường và đo Dow (râu bất thường, tài liệu gốc cũng dặn bỏ qua râu bất thường khi kéo Fibo [DOC tr.21, 31]); dừng lỗ vẫn tính trên đỉnh đáy thật.
 
+**Nến đứng im** (cao bằng thấp; nguồn giá vẫn ghi trong ngày lễ, có khi lệch giá) bị bỏ trước khi dò, để không thành điểm chạm hay cú phá giả (từ 1.15.1, người dùng chốt ngày 28/12/2026). Các giới hạn tính bằng số nến ở trên chỉ đếm nến còn lại; riêng tuổi của nến kích hoạt (còn là kèo hay đã qua) vẫn tính cả chúng, để kèo cũ qua ngày lễ không hiện thành kèo mới [ADD].
+
 ## Trạng thái và nhóm kết quả
 
 | Trạng thái | Nghĩa | Nhóm trong `chart-tps-scan` |
@@ -66,7 +68,7 @@ python -B -I THU_MUC_SKILLS/chart-playbook/scripts/tps.py history --dir THU_MUC_
 python -B -I THU_MUC_SKILLS/chart-playbook/scripts/scan_tps.py --out-dir quet-tps/20261222-1400 --render   # quét 24 cặp (xem chart-tps-scan)
 ```
 
-`detect` dùng nến 15m và 4h đã đóng (cột `closed` hoặc `--drop-last` nếu nến cuối đang chạy). Tham số đổi bằng `--params min_touches=2,leave_atr=0.3` và phải nêu với người dùng; tên và giá trị mặc định ở `PARAMS` trong script và mục `tps` của `chart-playbook/references/rules-spec.yaml`. Dữ liệu mẫu thật để thử: `evals/eurjpy-tps-from-real-candles/files/` (EUR/JPY, nến kích hoạt mở 14:45 UTC+7 ngày 03/11/2026: đường 3 điểm chạm từ đỉnh neo 177.26, phá 14:15, test 14:30, mức Dow 176.763, dừng lỗ sát 176.664, rộng 176.494).
+`detect` dùng nến 15m và 4h đã đóng (cột `closed` hoặc `--drop-last` nếu nến cuối đang chạy), đã bỏ nến đứng im. Tham số đổi bằng `--params min_touches=2,leave_atr=0.3` và phải nêu với người dùng; tên và giá trị mặc định ở `PARAMS` trong script và mục `tps` của `chart-playbook/references/rules-spec.yaml`. Dữ liệu mẫu thật để thử: `evals/eurjpy-tps-from-real-candles/files/` (EUR/JPY, nến kích hoạt mở 14:45 UTC+7 ngày 03/11/2026: đường 3 điểm chạm từ đỉnh neo 177.26, phá 14:15, test 14:30, mức Dow 176.763, dừng lỗ sát 176.664, rộng 176.494).
 
 ## Trả lời người dùng
 

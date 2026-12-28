@@ -2,7 +2,7 @@
 name: chart-trendline
 description: "Vẽ và kiểm tra đường xu hướng (trendline) theo cách bộ skill dò được bằng máy: trong xu hướng tăng là đường nối các đỉnh thấp dần của nhịp hồi (trong xu hướng giảm là các đáy cao dần), bắt đầu từ đỉnh neo, từ 2 điểm chạm trong dung sai theo ATR, đủ dốc, không nến nào đóng cửa vượt đường trước khi phá, cắt râu bất thường; khi nào coi là bị phá (nến đóng cửa vượt đường, râu không tính), khi nào đường mất ý nghĩa; quan hệ với setup B và mẫu TPS. Dùng khi người dùng hỏi 'vẽ trendline thế nào', 'đường xu hướng đi qua đâu', 'phá trendline chưa', 'trendline có hợp lệ không', 'phá trend', hoặc trước khi dùng phá trendline làm tín hiệu vào lệnh. Cũng dùng khi người dùng muốn học kẻ tay từng bước, hoặc nhờ 'vẽ trendline H1, H4 cho cặp X' (scripts/trendline.py), hay 'cặp nào vừa phá trendline' (scripts/quet_ky_thuat.py). EN: how the bundle draws and validates a descending or ascending trendline and decides that it is broken."
 metadata:
-  version: "1.15.0"
+  version: "1.15.1"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf tr.17, 25, 31, 37, 67 (phá trendline là một cách vào lệnh, ví dụ REQBTC, ONTBTC, NULSBTC; tài liệu không dạy cách vẽ); cách đo là [ADD]"
 ---
@@ -51,7 +51,7 @@ python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --pairs EUR/USD,
 python -B -I THU_MUC_SKILLS/chart-playbook/scripts/trendline.py --csv nen.csv --name BTCUSDT
 ```
 
-Mỗi khung một hình trong `trendline/<ngày-giờ>/`: mỗi phía nhiều nhất một đường (ưu tiên đường vừa phá còn hiệu lực, rồi đường còn nguyên gần giá), vòng tròn là điểm chạm, tam giác đỏ là nến phá; chữ in ra nói đường còn nguyên, đã phá, đã test hay phá hụt, và là loại nào so với bộ lọc H4. Đường được dựng **đúng như TPS** (`tps.py`, bộ đo chung `ky_thuat.py`), nên hai bên không kẻ hai kiểu; chỉ khác là lệnh này vẽ cả đường dọc xu hướng và thử mọi đỉnh làm đỉnh neo (TPS chỉ thử 4 đỉnh cao nhất). Nến đứng im (cao bằng thấp, hay gặp ngày lễ) bị bỏ, còn TPS thì vẫn tính, nên quanh ngày lễ hai bên có thể lệch nhau. Bộ lọc trong lệnh này chỉ xét giá so với EMA 34/89 của H4, chưa phải BIAS đầy đủ 4h + 1h.
+Mỗi khung một hình trong `trendline/<ngày-giờ>/`: mỗi phía nhiều nhất một đường (ưu tiên đường vừa phá còn hiệu lực, rồi đường còn nguyên gần giá), vòng tròn là điểm chạm, tam giác đỏ là nến phá; chữ in ra nói đường còn nguyên, đã phá, đã test hay phá hụt, và là loại nào so với bộ lọc H4. Đường được dựng **đúng như TPS** (`tps.py`, bộ đo chung `ky_thuat.py`), nên hai bên không kẻ hai kiểu; chỉ khác là lệnh này vẽ cả đường dọc xu hướng và thử mọi đỉnh làm đỉnh neo (TPS chỉ thử 4 đỉnh cao nhất). Nến đứng im (cao bằng thấp, hay gặp ngày lễ) bị bỏ, TPS cũng vậy (từ 1.15.1). Bộ lọc trong lệnh này chỉ xét giá so với EMA 34/89 của H4, chưa phải BIAS đầy đủ 4h + 1h.
 
 **Tập kẻ:** tự kẻ trước trên biểu đồ của mình, rồi mới mở hình của máy. Lệch thì xem lệch ở điểm chọn, ở râu, hay ở số điểm chạm. Máy cũng chỉ là một cách đo, không phải đáp án đúng duy nhất.
 

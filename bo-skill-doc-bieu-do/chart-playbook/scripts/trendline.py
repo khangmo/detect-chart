@@ -29,7 +29,7 @@ import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.15.0"
+VERSION = "1.15.1"
 
 PARAMS = {                  # chỉ phần dùng để chọn và vẽ; cách dựng đường lấy nguyên từ tps.py (bộ đo chung ky_thuat.py)
     "lookback": 160,        # số nến vẽ lên hình (cũng là cửa sổ tìm điểm xoay, như tps)

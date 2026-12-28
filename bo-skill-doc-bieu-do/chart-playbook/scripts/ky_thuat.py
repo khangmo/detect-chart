@@ -19,7 +19,7 @@ if HERE not in sys.path:
 import chart_calc as c  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.15.0"
+VERSION = "1.15.1"
 P = tps.PARAMS
 FRESH = 8               # một cú phá còn "mới" trong chừng này nến
 FAIL_ATR = 0.5          # sau khi phá đường, đóng cửa lùi quá đường chừng này ATR là phá hụt
@@ -30,18 +30,11 @@ SIGN = {"LONG": 1, "SHORT": -1}
 
 # ---------------------------------------------------------------- dữ liệu
 
-def drop_flat(bars):
-    """Bỏ nến đứng im (cao = thấp): ngày lễ, cuối tuần nguồn giá vẫn ghi vài nến như vậy và có thể thành cú phá giả."""
-    keep = [i for i, (h, l) in enumerate(zip(bars["high"], bars["low"])) if h > l]
-    out = dict(bars)
-    for k in ("time", "open", "high", "low", "close", "volume", "closed"):
-        if k in bars:
-            out[k] = [bars[k][i] for i in keep]
-    return out
+drop_flat = tps.drop_flat          # một định nghĩa duy nhất, dùng chung với TPS
 
 
 def load(path, min_bars=100, keep_flat=False):
-    """Nến đã đóng. keep_flat: giữ cả nến đứng im, đúng như tps.py và chart_calc.py đọc (để hình đi kèm khớp số của chúng)."""
+    """Nến đã đóng, bỏ nến đứng im như tps.py. keep_flat: giữ lại, đúng như chart_calc.py đọc (Fibo mở rộng khớp số của nó)."""
     bars = c.closed_only(c.load_ohlcv(path))
     if not keep_flat:
         bars = drop_flat(bars)

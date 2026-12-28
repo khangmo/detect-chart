@@ -39,7 +39,7 @@ if HERE not in sys.path:                      # chạy bằng python -I thì th�
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
 
-VERSION = "1.15.0"
+VERSION = "1.15.1"
 
 # Mọi ngưỡng là [ADD]: suy từ ảnh ví dụ, CHƯA hiệu chỉnh trên dữ liệu; sửa bằng --params hoặc đối số params.
 PARAMS = {
@@ -109,21 +109,56 @@ def parse_params(text):
 
 # ---------------------------------------------------------------- dữ liệu
 
+def drop_flat(bars):
+    """Bỏ nến đứng im (cao = thấp): ngày lễ, cuối tuần nguồn giá vẫn ghi vài nến như vậy, có khi lệch giá và thành điểm chạm hay cú phá giả.
+    "flat_after": giờ mở của các nến đã bỏ nằm ngay sau mỗi nến giữ lại, để tuổi kèo và giờ dữ liệu vẫn tính như trên dữ liệu gốc."""
+    prior = bars.get("flat_after") or [[] for _ in bars["high"]]
+    keep, after = [], []
+    for i, (h, l) in enumerate(zip(bars["high"], bars["low"])):
+        if h > l:
+            keep.append(i)
+            after.append(list(prior[i]))
+        elif after:
+            after[-1] += [bars["time"][i], *prior[i]]
+    out = dict(bars)
+    for key in ("time", "open", "high", "low", "close", "volume", "closed"):
+        if key in bars:
+            out[key] = [bars[key][i] for i in keep]
+    out["flat_after"] = after
+    return out
+
+
+def raw_times(bars):
+    """Giờ mở của các nến, riêng nến cuối lấy theo dữ liệu gốc (giờ nến đứng im cuối cùng đã bỏ sau nó): để biết dữ liệu tới lúc nào."""
+    times, after = bars["time"], bars.get("flat_after")
+    return times[:-1] + [after[-1][-1]] if times and after and after[-1] else times
+
+
+def real_age(S, d, i_now):
+    """Số nến từ nến d tới "bây giờ" (nến i_now), tính cả nến đứng im đã bỏ: kèo cũ qua ngày lễ không thành kèo mới."""
+    after = S.get("flat_after")
+    if not after:
+        return i_now - d
+    end = i_now + 1 if i_now == len(S["c"]) - 1 else i_now
+    return i_now - d + sum(len(x) for x in after[d:end])
+
+
 def load_pair_frames(pair_dir, entry="m15"):
-    """(nến khung vào, h4) đã đóng trong thư mục cặp (m15.csv hoặc h1.csv theo entry, và h4.csv như fetch_fx.py ghi)."""
+    """(nến khung vào, h4) đã đóng trong thư mục cặp (m15.csv hoặc h1.csv theo entry, và h4.csv như fetch_fx.py ghi), đã bỏ nến đứng im."""
     out = []
     for name in (f"{entry}.csv", "h4.csv"):
         p = os.path.join(pair_dir, name)
         if not os.path.isfile(p):
             raise ValueError(f"thiếu {name} trong {pair_dir}")
-        out.append(c.closed_only(c.load_ohlcv(p)))
+        out.append(drop_flat(c.closed_only(c.load_ohlcv(p))))
     return out[0], out[1]
 
 
 def pair_lags(m15, h4, tz=0.0):
     """Khung vào hoặc 4h dừng sớm hơn khung kia (chart_calc.frame_lags); rỗng khi hai khung khớp thời điểm."""
     sec = c.bar_seconds(m15) or 900
-    return c.frame_lags([("entry", c.frame_label(sec), m15, sec), ("context", "H4", h4, c.bar_seconds(h4) or 14400)], tz)
+    a, b = dict(m15, time=raw_times(m15)), dict(h4, time=raw_times(h4))      # nến đứng im đã bỏ không phải là dữ liệu thiếu
+    return c.frame_lags([("entry", c.frame_label(sec), a, sec), ("context", "H4", b, c.bar_seconds(h4) or 14400)], tz)
 
 
 def prepare(m15, P=None):
@@ -145,9 +180,11 @@ def prepare(m15, P=None):
     o_n, h_n, l_n, c_n = neg(o), neg(l), neg(h), neg(cl)
     hc_l, lc_l = clip(h, l, o, cl)
     hc_s, lc_s = clip(h_n, l_n, o_n, c_n)
-    return {"LONG": {"t": m15["time"], "o": o, "h": h, "l": l, "hc": hc_l, "lc": lc_l, "c": cl, "e34": e34, "e89": e89, "atr": atr},
+    after = m15.get("flat_after")
+    return {"LONG": {"t": m15["time"], "o": o, "h": h, "l": l, "hc": hc_l, "lc": lc_l, "c": cl, "e34": e34, "e89": e89, "atr": atr,
+                     "flat_after": after},
             "SHORT": {"t": m15["time"], "o": o_n, "h": h_n, "l": l_n, "hc": hc_s, "lc": lc_s, "c": c_n, "e34": neg(e34), "e89": neg(e89),
-                      "atr": atr}}
+                      "atr": atr, "flat_after": after}}
 
 
 def h4_prepare(h4):
@@ -355,7 +392,7 @@ def _eval_line(S, i_now, a, pa, j, pj, SH, SL, P, trace=None):
     if not res["higher_low"]:
         res.update(state="FAILED", fail_idx=d, why="đáy test không cao hơn đáy nhịp hồi: Dow không hình thành")
         return res
-    res.update(state="TRIGGER", trigger_idx=d, age=i_now - d)
+    res.update(state="TRIGGER", trigger_idx=d, age=real_age(S, d, i_now))
     return res
 
 
@@ -491,7 +528,7 @@ def detect_pair(m15, h4, P=None, i_now=None, A=None, H=None):
 def history(m15, h4, P=None, start=None):
     """Mọi lần TPS vừa kích hoạt (TRIGGER ở đúng nến cuối) trong lịch sử, đi từng nến, chỉ dùng dữ liệu tới nến đó. Trả về (sự kiện, số nến đã xét)."""
     P = P or PARAMS
-    A, H = prepare(m15, P), h4_prepare(h4)
+    A, H = prepare(dict(m15, flat_after=None), P), h4_prepare(h4)          # mỗi bước lịch sử là "bây giờ" nên không cộng nến đứng im
     n = len(m15["close"])
     secs = c.bar_seconds(m15) or 900
     events, seen = [], 0
@@ -657,7 +694,7 @@ def main(argv=None):
 # ---------------------------------------------------------------- tự kiểm tra (không cần mạng)
 
 FIXTURE = os.path.join(HERE, "..", "..", "chart-setup-tps", "evals", "eurjpy-tps-from-real-candles", "files")
-FIXTURE_TRIGGER = 700          # chỉ số nến kích hoạt trong m15.csv mẫu: nến mở 2026-11-03 07:45 UTC (14:45 UTC+7), đóng cửa 15:00 UTC+7
+FIXTURE_TRIGGER = 698          # chỉ số nến kích hoạt của m15.csv mẫu sau khi bỏ 2 nến đứng im: nến mở 2026-11-03 07:45 UTC (14:45 UTC+7)
 
 
 def mirror_frame(f, k=360.0):
@@ -673,7 +710,10 @@ def mirror_frame(f, k=360.0):
 
 def head_frame(f, n):
     """Chỉ n nến đầu của khung (dùng để chứng minh bộ dò không nhìn trước)."""
-    return {key: (val[:n] if isinstance(val, list) else val) for key, val in f.items()}
+    out = {key: (val[:n] if isinstance(val, list) else val) for key, val in f.items()}
+    if out.get("flat_after"):
+        out["flat_after"] = out["flat_after"][:-1] + [[]]           # cắt ngay sau nến cuối: chưa có nến đứng im nào phía sau
+    return out
 
 
 def selftest():
@@ -718,7 +758,7 @@ def selftest():
     m15, h4 = load_pair_frames(d)
     P = merged_params()
     i0 = FIXTURE_TRIGGER
-    check("dữ liệu mẫu kết thúc đúng ở nến kích hoạt (nến thứ 700, mở lúc 2026-11-03 07:45 UTC), không có nến nào sau đó",
+    check("dữ liệu mẫu kết thúc đúng ở nến kích hoạt (mở lúc 2026-11-03 07:45 UTC), không có nến nào sau đó",
           _iso(m15["time"][i0]) == "2026-11-03 07:45" and len(m15["close"]) == i0 + 1, _iso(m15["time"][i0]))
     r = detect_pair(m15, h4, P, i_now=i0)
     check("EUR/JPY 03/11: nến 07:45 UTC là nến kích hoạt TPS phía MUA (4h trên cả hai EMA)",
@@ -791,6 +831,34 @@ def selftest():
           codes == [2, 2, 0] and "--at cần dạng" in said.getvalue() and "--start cần dạng" in said.getvalue(), said.getvalue()[:200])
     check("pair_lags: hai khung tải cùng lúc thì không báo; khung 4h thiếu 12 nến thì báo đúng khung đó",
           pair_lags(m15, h4) == [] and [g["label"] for g in pair_lags(m15, head_frame(h4, len(h4["close"]) - 12))] == ["H4"])
+    # nến đứng im (ngày lễ): bỏ trước khi dò, nhưng tuổi kèo và giờ dữ liệu vẫn tính như trên dữ liệu gốc
+    def flat(f, at, n, shift=0.0):
+        """Khung gốc có thêm n nến đứng im ngay sau nến at (giá lệch shift so với giá đóng cửa của nến đó)."""
+        g = {k: list(v) if isinstance(v, list) else v for k, v in f.items() if k != "flat_after"}
+        price = f["close"][at] + shift
+        for j in range(n, 0, -1):
+            g["time"].insert(at + 1, f["time"][at] + timedelta(seconds=j))
+            for key in ("open", "high", "low", "close"):
+                g[key].insert(at + 1, price)
+            for key in ("volume", "closed"):
+                g[key].insert(at + 1, f[key][at])
+        return g
+
+    noisy = drop_flat(flat(flat(m15, br["i"], 3, 0.6), ln["touches"][1]["i"], 4, -0.6))
+    rn = detect_pair(noisy, h4, P)
+    check("nến đứng im lệch giá chen giữa mẫu: bị bỏ, TPS y hệt (đường, nến phá, mức Dow, các mức kế hoạch)",
+          noisy["close"] == m15["close"] and rn["state"] == "TRIGGER" and rn["line"]["anchor"] == ln["anchor"] and rn["break"]["t"] == br["t"]
+          and rn["dow_level"] == r["dow_level"] and rn["levels"] == lv, str(rn.get("state")))
+    late = drop_flat(flat(m15, i0, 3))
+    rl, seen_late = detect_pair(late, h4, P), history(late, h4, P)[0]
+    check("sau nến kích hoạt có 3 nến đứng im: tuổi tính cả chúng nên ĐÃ QUA, không báo như kèo mới; history vẫn đếm lần kích hoạt này",
+          rl["state"] == "PASSED" and rl["trigger"]["age_bars"] == 3 and rl["levels"] == lv and any(e["trigger"]["i"] == i0 for e in seen_late),
+          f"{rl['state']} {rl.get('trigger')}")
+    check("2 nến đứng im thì vẫn còn là kèo (ready_age_bars = 2)", detect_pair(drop_flat(flat(m15, i0, 2)), h4, P)["state"] == "TRIGGER")
+    more_h4 = {k: list(v) + [v[-1]] if isinstance(v, list) else v for k, v in h4.items()}
+    more_h4["time"][-1] = h4["time"][-1] + timedelta(hours=4)
+    check("pair_lags không coi nến đứng im đã bỏ là dữ liệu thiếu", pair_lags(drop_flat(flat(m15, i0, 16)), more_h4) == []
+          and drop_flat(noisy) == noisy)
     print()
     print("Result: " + ("ALL PASSED" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0

@@ -35,7 +35,7 @@ import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.15.0"
+VERSION = "1.15.1"
 KINDS = {"trendline": "Kẻ trendline", "pha-trendline": "Phá trendline", "pha-down": "Phá Down", "fibo-hoi": "Fibo hồi",
          "fibo-mo-rong": "Fibo mở rộng"}
 ENTRY_KINDS = {"pha-trendline": "duong", "pha-down": "down"}
@@ -161,7 +161,7 @@ def survey_pair(pair, bars, kinds, frames, spread_pips, tz, raw=None):
                 out["cases"].append({"kind": "vao", "pair": pair, "frame": frame, "side": side, "plan": plan, "el": el, "i": i,
                                      "aligned": bool(aligned), "age": i - plan["b"]})
         pick = gate or next((sd for sd in k.SIDES if k.down_fresh(sides[sd]["el"], i) or sides[sd]["el"]["pha_duong"]), None)
-        out["frames"][frame] = {"i": i, "t": data["time"][i], "gate": gate, "pick": pick, "sides": sides, "n": len(data["close"])}
+        out["frames"][frame] = {"i": i, "t_close": t_close, "gate": gate, "pick": pick, "sides": sides, "n": len(data["close"])}
     return out
 
 
@@ -408,7 +408,8 @@ def draw(case, res, bars, path, tz, dec):
     what = " + ".join(plan["events"]) if plan else {"duong": "đường xu hướng", "hoi": "Fibo hồi", "mo-rong": "Fibo mở rộng",
                                                      "tong-hop": "TPS, đủ yếu tố (chỉ để xem)"}[case["kind"]]
     gate = "" if case["kind"] in ("mo-rong", "tong-hop") else (" · thuận xu hướng" if case["aligned"] else " · KHÔNG thuận xu hướng")
-    ax.set_title(f"{s.display(case['pair'])} {frame} · {SIDE_VI[side]} · {what}{gate} · nến đã đóng đến {local(tm[-1], tz)} (UTC+{tz:g})",
+    closed = tm[-1] + timedelta(seconds=c.bar_seconds(data) or {"4h": 14400, "1h": 3600}.get(frame, 900))
+    ax.set_title(f"{s.display(case['pair'])} {frame} · {SIDE_VI[side]} · {what}{gate} · nến đã đóng đến {local(closed, tz)} (UTC+{tz:g})",
                  loc="left", fontsize=11.5, fontweight="bold", color=rc.INK)
     fig.text(0.01, 0.01, "Tím: đường xu hướng · xanh đậm: Down (1-2-3) · chấm xám: Fibo hồi · tím đứt: Fibo mở rộng (chu kỳ khung lớn) · "
              "cam: EMA34, xanh: EMA89 · Kịch bản có điều kiện, không phải lời khuyên đầu tư", fontsize=7.5, color=rc.MUTED)
@@ -419,7 +420,7 @@ def draw(case, res, bars, path, tz, dec):
 
 def overview(pair, pdir, side, out, tz, frame="15m"):
     """Hình đủ yếu tố đi kèm một ca TPS: đúng đường của TPS, thêm Down, Fibo hồi và Fibo mở rộng. Chỉ hiển thị, không lọc thêm."""
-    bars = load_pair(pair, pdir, keep_flat=True)                  # đúng nến mà tps.py đã đọc
+    bars = load_pair(pair, pdir)                                  # bỏ nến đứng im, đúng như tps.py đọc
     data = bars["h1" if frame == "1h" else "m15"]
     S = k.prepare(data)[side]
     i = len(data["close"]) - 1
@@ -434,7 +435,7 @@ def overview(pair, pdir, side, out, tz, frame="15m"):
     case = {"kind": "tong-hop", "pair": pair, "frame": frame, "side": side, "el": el, "i": i, "plan": None, "aligned": True, "age": 0}
     if r.get("post_break_high") is not None and r.get("state") in ("BROKEN", "TESTING", "TRIGGER", "PASSED"):
         case["dow"] = (r["b"], r["post_break_high"], r["state"] in ("TRIGGER", "PASSED"))
-    draw(case, {"cycle": k.extension(pair, bars, tz)}, bars, out, tz, decimals(bars))
+    draw(case, {"cycle": k.extension(pair, load_pair(pair, pdir, keep_flat=True), tz)}, bars, out, tz, decimals(bars))
 
 
 def overview_main(argv) -> int:
@@ -682,7 +683,7 @@ def main(argv=None) -> int:
     case_rows = [case_row(x, decimals(bars_of[x["pair"]])) for x in cases]
     survey_rows = [survey_row(r, decimals(bars_of[r["pair"]]), kinds) for r in results]
     drawn = cases if entry_only else sort_cases([x for r in results for x in context_cases(r, kinds)])
-    last = max((fr["t"] for r in results for fr in r["frames"].values()), default=None)
+    last = max((fr["t_close"] for r in results for fr in r["frames"].values()), default=None)
     note = (f"Nến đã đóng đến {local(last, a.tz) if last else '?'} (UTC+{a.tz:g}), dựng lúc {now:%d/%m/%Y %H:%M}. "
             "Khác TPS: không đòi đủ mọi yếu tố, cột 'Thuận xu hướng' chỉ để bạn cân nhắc (giá cùng phía EMA34/89 ở khung vào, 4h, và 1h khi vào 15m). "
             "Vào ở giá đóng cửa nến phá, dừng lỗ sau đáy/đỉnh gần nhất, RR đã trừ spread. Chưa backtest, không phải lời khuyên đầu tư.")

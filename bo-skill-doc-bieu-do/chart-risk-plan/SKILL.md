@@ -2,7 +2,7 @@
 name: chart-risk-plan
 description: "Kế hoạch vốn và kỷ luật giao dịch: mức lỗ cố định mỗi lệnh, công thức khối lượng theo khoảng cách dừng lỗ, RR tối thiểu 1:1 (ưu tiên 1:2), kỳ vọng mỗi lệnh và tỷ lệ thắng hòa vốn, chốt 50% rồi dời dừng lỗ về hòa vốn, hạn mức ngày/tháng, nghỉ sau 3 lần dính dừng lỗ, không bình quân giá xuống, nhật ký và quy trình kiểm chứng 6 tháng. Dùng mỗi khi người dùng chuẩn bị vào lệnh, hỏi 'vào bao nhiêu', 'all-in được không', 'cắt lỗ thế nào', 'dừng lỗ xa quá', 'DCA có nên không', 'đặt TP thế nào', hoặc muốn đánh giá một hệ thống giao dịch. EN: position sizing, fixed risk per trade, limits, journaling and validation."
 metadata:
-  version: "1.15.0"
+  version: "1.15.1"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 4 và 7 (tr.35-37, 51-65, 73-76)"
 ---

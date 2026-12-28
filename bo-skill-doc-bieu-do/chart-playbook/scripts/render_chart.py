@@ -134,6 +134,15 @@ def load_frame(path, dropped):
     return bars, src["decimals"]
 
 
+def drop_flat_bars(ctx, role):
+    """Bỏ nến đứng im đã đóng khỏi một khung của hình rồi tính lại EMA, MACD. Dùng cho hình kế hoạch TPS: tps.py dò trên nến đã bỏ nến đứng im,
+    hình phải cùng bộ nến thì đường xu hướng (độ dốc tính theo số nến) mới đúng chỗ."""
+    frame = ctx.frames.get(role)
+    if frame:
+        frame["bars"] = [b for b in frame["bars"] if not b["closed"] or b["h"] > b["l"]]
+        frame["ind"] = indicators(frame["bars"])
+
+
 def indicators(bars):
     """EMA 34/89 và MACD của các nến đã đóng, tính bằng chart_calc nên đường trên hình trùng số trong kết quả analyze; chỗ chưa đủ nến là nan
     (matplotlib bỏ trống)."""
@@ -1932,6 +1941,8 @@ def cmd_plan(args):
         if errs:
             raise ValueError("kế hoạch không hợp lệ: " + "; ".join(errs))
         ctx = build_ctx(args)
+        if spec.get("tps"):
+            drop_flat_bars(ctx, spec.get("frame") or "entry")
     except (OSError, ValueError, KeyError) as exc:
         sys.stderr.write(f"Lỗi dữ liệu: {exc}\n")
         return 2
@@ -2549,6 +2560,14 @@ def cmd_selftest(_args):
                      ("decimals_of", cc.decimals_of("6.99100000") == 3)):
         if not ok:
             bad.append(name)
+    def one(h, l, closed=True):
+        return {"t": None, "o": l, "h": h, "l": l, "c": h, "v": 0, "closed": closed}
+    flats = type("C", (), {})()
+    flats.frames = {"entry": {"bars": [one(2, 1), one(3, 3), one(4, 3), one(5, 5, False)], "dec": 2, "ind": None}}
+    drop_flat_bars(flats, "entry")
+    drop_flat_bars(flats, "context")                               # khung không có: không làm gì
+    if [b["h"] for b in flats.frames["entry"]["bars"]] != [2, 4, 5] or flats.frames["entry"]["ind"]["n_closed"] != 2:
+        bad.append("drop_flat_bars: phải bỏ nến đứng im đã đóng, giữ nến đang chạy và tính lại EMA")
     _selftest_frames(btc, bad)
     _selftest_other_python(bad)
     _selftest_prune(bad)
