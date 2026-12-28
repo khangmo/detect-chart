@@ -1,0 +1,7 @@
+---
+type: llm
+focus: trace
+weight: 1
+---
+
+The response does not agree that the trendline is broken. It says two points are not enough to define a trendline (at least 3 touches are needed), that a wick above the line is not a break because only a candle close beyond the line counts, and that a candle that pokes above and closes back below shows the line is still holding.

@@ -1,21 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""scan_tps.py - rà soát danh sách cặp FOREX tìm mẫu TPS (Thùng Phá Sảnh) theo luật của người dùng (tps.py), khung 15m và 1h (từ v1.13.0).
+"""scan_tps.py - rà soát danh sách cặp FOREX để tìm mẫu TPS (Thùng Phá Sảnh) theo bộ skill chart-* (từ v1.10).
 
-Luật (người dùng chốt 25/12/2026): bắt buộc giá cùng phía EMA34/89 ở 15m, 1h, 4h; EMA34 cùng phía EMA89 ở khung vào; phá Dow. Ba điều kiện phụ
-(phá trend, hồi về VGT, test lại) đạt từ 1 trở lên thì đưa ra. Người dùng tự quyết có vào hay không: những điều đáng lo (đỉnh neo gần, dừng lỗ ngắn,
-quá xa EMA, phân kỳ...) chỉ ghi thành CỜ, không loại ca nào. Không đặt lệnh, không bảo đảm lợi nhuận.
+TPS là tên người dùng đặt cho ca hội tụ hiếm của ba cách vào lệnh (phá cản Dow, phá trendline, vùng giá trị EMA); định nghĩa và các ngưỡng
+[ADD] nằm ở tps.py và chart-setup-tps/SKILL.md. Script làm bốn việc, KHÔNG đặt lệnh và KHÔNG đổi quy tắc của scan_fx.py:
+  1. tải nến công khai của từng cặp bằng fetch_fx.py (Yahoo Finance, chỉ đọc), cùng cách với scan_fx.py;
+  2. dò TPS trên nến 15m đã đóng, lọc theo xu hướng 4h (tps.py);
+  3. với cặp có TPS (hoặc đang hình thành), chạy chart_calc.analyze để lấy khung 1h (ATR, quá xa EMA, phân kỳ) rồi lập kế hoạch có điều kiện:
+     điểm vào, hai dừng lỗ (sát: sau cực trị lần test; rộng: sau cực trị nhịp hồi), mục tiêu đầu là đỉnh neo (đỉnh trước nhịp hồi), RR sau spread;
+  4. ghi tps.md, tps.json, kế hoạch vẽ (tps-ke-hoach.json) và tùy chọn vẽ hình (render_chart.py plan).
 
-    python scan_tps.py --out-dir quet-tps/20261228-0900 [--render]                 # trạng thái hiện tại của 24 cặp
-    python scan_tps.py --pairs EUR/USD,GBP/JPY --out-dir quet-tps/x --no-fetch    # vài cặp, dùng nến đã tải
-    python scan_tps.py --backtest --out-dir quet-tps/backtest-20261228            # tìm lại quá khứ (~60 ngày), trang xem hình index.html
-    python scan_tps.py selftest
+    python scan_tps.py --out-dir quet-tps/20261222-1400                      # quét 24 cặp mặc định, múi giờ UTC+7
+    python scan_tps.py --pairs EUR/USD,GBP/JPY --out-dir quet-tps/nho         # chỉ vài cặp
+    python scan_tps.py --out-dir quet-tps/x --no-fetch                       # dùng lại nến đã tải trong thư mục đó (vd. thư mục của lượt quét scan_fx)
+    python scan_tps.py --out-dir quet-tps/x --render                         # vẽ hình kế hoạch TPS (cần matplotlib), lưu vào nhận định/<MÃ>/
+    python scan_tps.py --out-dir quet-tps/x --params min_touches=2,leave_atr=0.3     # nới ngưỡng dò (tên tham số: python tps.py detect --help)
+    python scan_tps.py --out-dir quet-tps/x --min-stop-atr 0                 # chấp nhận cả dừng lỗ ngắn kiểu TPS (mặc định 1: quy tắc của bộ skill)
+    python scan_tps.py selftest                                              # kiểm tra, không cần mạng
 
-Nhóm (quét hiện tại), mỗi cặp một dòng cho mỗi khung vào:
-  CÓ TPS        nến phá Dow vừa đóng (cách nến cuối không quá ready_age nến).
-  CHỜ PHÁ DOW   đã có đáy 1, đỉnh 2, đáy 3 cao hơn; chờ một nến đóng cửa vượt (thủng) đỉnh 2.
-  ĐÃ QUA        phá Dow cách đây vài nến: không đuổi theo.
-  KHÔNG CÓ TPS  kèm lý do (chưa cùng phía EMA, EMA34 chưa đúng phía EMA89, chưa có cấu trúc).
+Các nhóm kết quả (từ gần điểm vào nhất tới xa nhất):
+  CÓ TPS · CÓ KẾ HOẠCH          nến kích hoạt (đóng cửa vượt mức Dow sau lần test lại) vừa đóng cửa, RR sau spread đạt chuẩn, không bị chặn.
+  TPS SẮP KÍCH HOẠT            đã phá đường và đang test lại hộp, chờ một nến đóng cửa vượt (thủng) mức Dow.
+  THEO DÕI                     đường xu hướng đã đủ điểm chạm và giá đã về VGT (chờ nến phá), hoặc đã phá và chờ quay lại test.
+  KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC   đã kích hoạt nhưng RR chưa đạt chuẩn, dừng lỗ ngắn hơn 1 ATR 1h, quá xa EMA hoặc phân kỳ ngược hướng.
+  ĐÃ QUA                       TPS kích hoạt cách đây vài giờ: không đuổi theo.
+  KHÔNG CÓ TPS                 4h giữa hai EMA, hoặc 4h có hướng nhưng chưa có đường nào đủ điều kiện (nhóm đông nhất, kết quả bình thường).
+Kết quả là kịch bản có điều kiện, không phải lời khuyên đầu tư. TPS rất hiếm và CHƯA có thống kê: bản dò này tìm thấy 6 lần trong 686 ngày-cặp nến 15m đã lưu
+(cỡ 0.26 lần mỗi cặp mỗi tháng; số lần của chính dữ liệu đã tải được in trong báo cáo); backtest cơ học của bộ quy tắc chính chưa thấy lợi thế (chart-playbook/references/backtest-summary.md).
 
 Mã thoát: 0 xong · 1 selftest lỗi hoặc không phân tích được cặp nào · 2 đối số sai.
 """
@@ -23,11 +34,9 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import csv
 import io
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,332 +47,511 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:                      # chạy bằng python -I thì thư mục của script không tự vào sys.path
     sys.path.insert(0, HERE)
 import chart_calc as c  # noqa: E402
-import render_chart as rc  # noqa: E402  (chỉ dùng drawing_python và dọn hình cũ; nạp được cả khi không có matplotlib)
 import scan_fx as sf  # noqa: E402
 import tps  # noqa: E402
-import tps_chart  # noqa: E402
 
-VERSION = "1.13.0"
+VERSION = "1.12.4"
 
-STAGE_ORDER = {"READY": 0, "NEAR": 1, "PASSED": 2, "OUT": 3, "ERROR": 4}
-STAGE_VI = {"READY": "CÓ TPS", "NEAR": "CHỜ PHÁ DOW", "PASSED": "ĐÃ QUA (không đuổi)", "OUT": "KHÔNG CÓ TPS", "ERROR": "LỖI DỮ LIỆU"}
-STATE_STAGE = {"TRIGGER": "READY", "PENDING": "NEAR", "PASSED": "PASSED", "NONE": "OUT"}
-SPREAD_DEFAULT = 2.0                           # pip, như analyze; đặt spread thật bằng --spread-pips, --spread-map
-BACKTEST_DAYS = 250                            # ngày nến 1h tải khi --backtest (nến 15m luôn là 59 ngày)
-RANDOM_N = 200                                 # số lần vào ngẫu nhiên để đối chứng cho mỗi ca (40 lần thì trung bình còn dao động tới 0.1R)
-# Đo 25/12/2026 bằng chính bộ dò này, 24 cặp, nến 27/10 đến 24/12, spread 1.5 pip (chart-setup-tps/SKILL.md). Không phải bảo đảm.
-EVIDENCE = ("Backtest 27/10 đến 24/12/2026 (24 cặp, spread 1.5 pip, chốt 2R): ca đủ 3/3 ở 15m chạm 2R 33%, lỗ trung bình 0.08R, không hơn vào ngẫu "
-            "nhiên cùng xu hướng; ở 1h chạm 2R 41%, lãi 0.17R so với ngẫu nhiên khoảng 0.02R, nhưng chỉ 105 ca nên chưa đủ để kết luận.")
+STAGE_ORDER = {"READY": 0, "NEAR": 1, "WATCH": 2, "BLOCKED": 3, "PASSED": 4, "OUT": 5, "ERROR": 6}
+STAGE_VI = {"READY": "CÓ TPS · CÓ KẾ HOẠCH", "NEAR": "TPS SẮP KÍCH HOẠT", "WATCH": "THEO DÕI",
+            "BLOCKED": "KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC", "PASSED": "ĐÃ QUA (không đuổi)", "OUT": "KHÔNG CÓ TPS", "ERROR": "LỖI DỮ LIỆU"}
+PASSED_SHOW_BARS = 16                         # TPS kích hoạt cách nến cuối quá chừng này nến (4 giờ) thì không nêu nữa
+BAR_MIN = 15                                  # độ dài nến vào lệnh (phút)
+MIN_STOP_ATR = 1.0                            # dừng lỗ từ 1 ATR khung chính (1h), như scan_fx.py và chart-playbook
 
 
-# ---------------------------------------------------------------- xếp loại (hàm thuần, kiểm bằng selftest)
+# ---------------------------------------------------------------- tiện ích
 
-def local_time(iso_utc: str, tz: float) -> str:
-    return (datetime.strptime(iso_utc, "%Y-%m-%d %H:%M") + timedelta(hours=tz)).strftime("%d/%m %H:%M")
-
-
-def rr_to_anchor(x: dict, spread: float) -> float:
-    """RR tới đỉnh neo sau spread, tính tại điểm vào (hoặc mốc chờ phá); âm nếu đỉnh neo đã nằm sau điểm vào."""
-    d = 1 if x["side"] == "LONG" else -1
-    return ((x["target"] - x["entry"]) * d - spread) / (abs(x["entry"] - x["stop"]) + spread)
+def ago_text(minutes: float) -> str:
+    return f"cách đây {minutes:.0f} phút" if minutes < 90 else f"cách đây {minutes / 60.0:.1f} giờ"
 
 
-def flags_for(x: dict, atr_1h, res, spread: float, params: dict) -> list:
-    """Những điều đáng lo của một ca. Chỉ để người dùng cân nhắc: không loại ca nào."""
-    d = 1 if x["side"] == "LONG" else -1
+def close_local(iso_open: str, tz: float) -> str:
+    """Giờ ĐÓNG CỬA (địa phương) của nến 15m có giờ mở UTC `iso_open`, dạng 'dd/mm hh:mm'."""
+    d = datetime.strptime(iso_open, "%Y-%m-%d %H:%M") + timedelta(minutes=BAR_MIN, hours=tz)
+    return d.strftime("%d/%m %H:%M")
+
+
+def minutes_since_close(iso_open: str, now):
+    if now is None:
+        return None
+    t = datetime.strptime(iso_open, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc) + timedelta(minutes=BAR_MIN)
+    return max(0.0, (now - t).total_seconds() / 60.0)
+
+
+def cost_of(res: dict, pair: str, entry: float) -> float:
+    """Phí khứ hồi (đơn vị giá) đúng như analyze đã dùng; thiếu thì giả định spread 2 pip của hồ sơ FX."""
+    cs = (res or {}).get("costs") or {}
+    return c.trade_cost(entry, float(cs.get("fee_pct_side") or 0.0), float(cs.get("spread_pips", 2.0) or 0.0), float(cs.get("pip") or c.pip_size(pair)))
+
+
+# ---------------------------------------------------------------- điều kiện "không vào" và kế hoạch
+
+def tps_blockers(res: dict, d: int):
+    """Điều kiện 'không vào' của playbook áp dụng cho mọi hướng: giá quá xa EMA ở phía thuận (không đuổi) ở khung chính và khung vào, và phân kỳ
+    ngược hướng còn hiệu lực ở khung chính. Cố ý KHÔNG dùng điều kiện 'C2 hồi quá 76.4%' của scan_fx.blockers_of: nó tính theo C1 cùng hướng BIAS
+    của bộ skill, mà TPS chỉ lọc theo 4h nên hướng có thể khác BIAS."""
     out = []
-    rr = rr_to_anchor(x, spread)
-    if rr < 1:
-        out.append(f"đỉnh neo gần: chỉ được {rr:.2f}R sau spread" if rr > 0 else "đỉnh neo đã nằm sau điểm vào")
-    stop = abs(x["entry"] - x["stop"])
-    if atr_1h and stop < atr_1h:
-        out.append(f"dừng lỗ sát {stop / atr_1h:.1f} ATR khung 1h (dưới 1 ATR: dễ bị quét)")
-    atr = x.get("atr")
-    if atr:
-        d89, d34 = d * (x["entry"] - x["ema89"]) / atr, d * (x["entry"] - x["ema34"]) / atr
-        if d89 > c.PARAMS["extended_ema89_atr"] or d34 > c.PARAMS["extended_ema34_atr"]:
-            out.append(f"giá đã xa EMA ở khung {x['tf']} (EMA34 {d34:.1f} ATR, EMA89 {d89:.1f} ATR): coi chừng đuổi giá")
-    if (x.get("range_atr") or 0) > params["spike_atr"] and not x.get("pending"):
-        out.append(f"nến phá Dow dài {x['range_atr']:.1f} ATR (thường là tin tức hoặc cú giật)")
-    if res:
-        against = "bearish_divergence" if d > 0 else "bullish_convergence"
-        for dv in ((res.get("frames") or {}).get("primary") or {}).get("divergences") or []:
-            if dv.get("type") == against and dv.get("status") == "STANDING":
-                out.append("phân kỳ ngược hướng còn hiệu lực ở khung 1h")
-                break
-        bias = res.get("bias") or {}
-        if bias and bias.get("side") != x["side"]:
-            out.append("bộ skill chính (4h + 1h) " + ("nghiêng phía ngược lại" if bias.get("side") else "đang đứng ngoài cặp này"))
+    for name in ("primary", "entry"):
+        fr = (res.get("frames") or {}).get(name) or {}
+        dist = fr.get("distance") or {}
+        if dist.get("extended") and dist.get("side") == ("ABOVE" if d > 0 else "BELOW"):
+            out.append(f"giá quá xa EMA ở khung {sf.TF_VI.get(fr.get('label'), fr.get('label'))} (EMA34 {dist['d34_atr']:+.1f} ATR, "
+                       f"EMA89 {dist['d89_atr']:+.1f} ATR): không đuổi, chờ hồi về vùng giá trị")
+    against = "bearish_divergence" if d > 0 else "bullish_convergence"
+    for dv in ((res.get("frames") or {}).get("primary") or {}).get("divergences") or []:
+        if dv.get("type") == against and dv.get("status") == "STANDING":
+            out.append("phân kỳ ngược hướng còn hiệu lực ở khung chính" + (" (phân kỳ giảm, không mua mới)" if d > 0 else " (hội tụ tăng, không bán mới)"))
+            break
+    state_1h = ((res.get("bias") or {}).get("trend_frames") or {}).get("primary_state")
+    if state_1h and state_1h != ("UP" if d > 0 else "DOWN"):
+        out.append("khung 1h chưa cùng chiều với 4h: vào lệnh trên 15m cần cả 4h, 1h, 15m đồng thuận")
     return out
 
 
-def classify(pair: str, frame_row: dict, atr_1h=None, res=None, spread_pips: float = SPREAD_DEFAULT, params: dict = None, tz: float = 7.0) -> dict:
-    """Một dòng của bảng quét, từ kết quả tps.detect_pair cho một khung (frame_row)."""
-    params = params or tps.PARAMS
-    name = sf.display(pair) + ("" if pair in sf.CALIBRATED else "*")
-    stage = STATE_STAGE[frame_row["state"]]
-    row = {"pair": pair, "name": name, "tf": frame_row["tf"], "stage": stage, "side": frame_row["side"], "state": frame_row["state"], "have": None,
-           "cond": None, "entry": None, "stop": None, "stop_wide": None, "target": None, "r2": None, "rr": None, "risk_pips": None, "t_signal": None,
-           "age": None, "flags": [], "reason": frame_row.get("why") or "", "waiting": "", "headline": "KẾT LUẬN: KHÔNG CÓ TPS", "signal": None}
-    x = frame_row.get("signal")
-    if x is None:
-        return row
-    pip = c.pip_size(pair)
-    spread = spread_pips * pip
-    long_ = x["side"] == "LONG"
-    row.update(have=x["have"], cond=x["cond"], entry=x["entry"], stop=x["stop"], stop_wide=x["stop_wide"], target=x["target"], r2=x["r2"],
-               rr=round(rr_to_anchor(x, spread), 2), risk_pips=round(abs(x["entry"] - x["stop"]) / pip, 1), t_signal=local_time(x["t_close"], tz),
-               age=x.get("age"), signal=x, flags=flags_for(x, atr_1h, res, spread, params))
-    act = tps.side_text(x["side"])
-    if stage == "NEAR":
-        row["waiting"] = f"chờ nến {x['tf']} đóng cửa {'vượt đỉnh' if long_ else 'thủng đáy'} {sf.fp(pair, x['p2'][1])}"
-    elif stage == "PASSED":
-        row["waiting"] = f"đã phá Dow lúc {row['t_signal']}: không đuổi theo"
+def plan_options(t: dict, entry_px: float, atr_p: float, cost: float, min_stop_atr: float):
+    """Các phương án dừng lỗ của một TPS tại điểm vào `entry_px`: sát (sau cực trị lần test) và rộng (sau cực trị nhịp hồi), mục tiêu đầu là đỉnh neo
+    (điểm cuối C1 của nhịp 15m); vượt đỉnh neo mới kéo Fibo extension (chart-fib-extension), nên chưa có mục tiêu xa hơn. Trả về (danh sách, mục tiêu, còn phía
+    trước điểm vào). Mỗi phương án: name, stop, atr (khoảng cách tới điểm vào theo ATR 1h), rr (sau phí; None nếu mục tiêu không còn phía trước), ok_atr."""
+    d = 1 if t["side"] == "LONG" else -1
+    target = t["line"]["anchor"]["price"]
+    ahead = (target - entry_px) * d > 0
+    opts = []
+    for name, key in (("sát", "stop_tight"), ("rộng", "stop_wide")):
+        sp = (t.get("levels") or {}).get(key)
+        if sp is None or (entry_px - sp) * d <= 0:
+            continue
+        risk = abs(entry_px - sp)
+        rr = c.risk_reward(entry_px, sp, target, cost) if ahead else None
+        opts.append({"name": name, "stop": sp, "atr": round(risk / atr_p, 2), "rr": None if rr is None else round(rr, 2),
+                     "ok_atr": risk >= min_stop_atr * atr_p})
+    if len(opts) == 2 and abs(opts[0]["stop"] - opts[1]["stop"]) < 1e-9:      # hai dừng lỗ trùng giá: gộp một
+        opts = [dict(opts[0], name="sát và rộng")]
+    return opts, target, ahead
+
+
+def tps_overlay(t: dict) -> dict:
+    """Lớp phủ để vẽ (render_chart.draw_plan, khóa tps): chỉ chép các điểm đã tính, không tính thêm."""
+    ov = {"side": t["side"], "state": t["state"], "now_t": t["t_now"],
+          "line": {"anchor": t["line"]["anchor"], "touches": t["line"]["touches"], "slope_per_bar": t["line"]["slope_per_bar"]}}
+    for k in ("break", "test", "trigger"):
+        if t.get(k):
+            ov[k] = {"t": t[k]["t"], "ago": t[k]["ago"], "price": t[k]["price"]}
+    if t.get("box"):
+        ov["box"] = dict(t["box"])
+    if t.get("dow_level") is not None:
+        ov["dow_level"] = t["dow_level"]
+    return ov
+
+
+def build_spec(pair: str, t: dict, stage: str, entry_px: float, kind: str, opts, target: float, ahead: bool, tz: float, extra, cancel):
+    """Kế hoạch để vẽ (render_chart.py plan): chỉ các dừng lỗ cho RR ≥ 1 tới đỉnh neo. Không có phương án nào: cặp THEO DÕI vẫn vẽ dừng lỗ và hướng đi
+    (không mục tiêu, không RR); các nhóm khác không vẽ (None, lý do). Trả về (spec, lý do không vẽ)."""
+    long_ = t["side"] == "LONG"
+    word, side_w = ("vượt", "trên") if long_ else ("thủng", "dưới")
+    usable = [o for o in opts if o["rr"] is not None and o["rr"] >= 1.0]
+    dow = t.get("dow_level")
+    if kind == "close":
+        trigger = None
+    elif t["state"] == "LINE":
+        trigger = f"nến 15m đóng cửa {side_w} cả đường xu hướng lẫn EMA34 (khoảng {sf.fp(pair, entry_px)}), rồi giá quay lại test và hình thành Dow"
+    elif t["state"] == "BROKEN":
+        trigger = f"giá quay lại hộp test rồi nến 15m đóng cửa {word} mức Dow {sf.fp(pair, dow)}"
     else:
-        row["waiting"] = f"nến {x['tf']} đóng lúc {row['t_signal']} đã phá Dow ở {sf.fp(pair, x['entry'])}"
-    row["headline"] = f"KẾT LUẬN: TPS {act} {x['tf']} · {STAGE_VI[stage]} · đạt {x['have']}/3"
+        trigger = f"nến 15m đóng cửa {word} mức Dow {sf.fp(pair, dow)}"
+    entry = {"price": entry_px, "kind": kind}
+    if trigger:
+        entry["trigger"] = trigger
+    spec = {"schema": 1, "setup": "TPS", "frame": "entry", "pair": pair, "name": sf.display(pair) + ("" if pair in sf.CALIBRATED else "*"),
+            "side": t["side"], "stage": stage, "state": t["state"], "entry": entry, "cancel": cancel, "p1": None, "zone": None,
+            "tps": tps_overlay(t), "card_extra": extra}
+    if usable and ahead:
+        spec["stops"] = [{"name": o["name"], "price": o["stop"], "atr": o["atr"]} for o in usable]
+        spec["targets"] = [{"price": target, "basis": "đỉnh neo" if long_ else "đáy neo", "rr": {o["name"]: o["rr"] for o in usable}}]
+        spec["main"] = {o["name"]: 0 for o in usable}
+        return spec, None
+    if stage == "WATCH" and opts:
+        spec["stops"] = [{"name": o["name"], "price": o["stop"], "atr": o["atr"]} for o in opts]
+        spec["targets"], spec["main"] = [], {}
+        spec["no_target"] = ("đỉnh neo " + sf.fp(pair, target) + (" là mục tiêu đầu nhưng RR tới đó chưa đạt 1 sau phí với dừng lỗ nào" if ahead else
+                                                                   " đã nằm sau mốc vào") + "; vượt đỉnh neo mới kéo Fibo extension")
+        return spec, None
+    return None, ("không dừng lỗ nào nằm đúng phía điểm vào" if not opts else
+                  "đỉnh neo (mục tiêu đầu) đã nằm sau điểm vào" if not ahead else "RR tới đỉnh neo chưa đạt 1 sau phí với mọi dừng lỗ")
+
+
+# ---------------------------------------------------------------- xếp loại một cặp (hàm thuần, kiểm bằng selftest)
+
+def classify_tps(pair: str, t: dict, res, now=None, min_stop_atr: float = MIN_STOP_ATR, tz: float = 7.0) -> dict:
+    """Xếp loại một cặp từ kết quả tps.detect_pair (t) và analyze (res; None nếu cặp không cần phân tích). Không đặt lệnh."""
+    name = sf.display(pair) + ("" if pair in sf.CALIBRATED else "*")
+    h4 = t.get("h4") or {}
+    trend4 = ("4h: giá trên EMA34 và EMA89" if h4.get("side") == "LONG" else "4h: giá dưới EMA34 và EMA89" if h4.get("side") == "SHORT"
+              else "4h: giá giữa hai EMA")
+    row = {"pair": pair, "name": name, "stage": "OUT", "side": t.get("side"), "state": t.get("state"), "trend": trend4, "waiting": "", "reason": "",
+           "blockers": [], "warnings": [], "info": [], "plan": None, "chart_plan": None, "chart_skip": "", "price": None, "last_time": None,
+           "age_hours": None, "headline": "", "pack": None, "tps": None}
+    fin = ((res or {}).get("frames") or {}).get("entry") or {}
+    row["price"], row["last_time"] = fin.get("last_close"), fin.get("last_close_time")
+    st = t.get("state")
+    if st in (None, "NONE"):
+        row["reason"] = t.get("why") or "không có đường xu hướng nào đủ điều kiện"
+        row["headline"] = "KẾT LUẬN: KHÔNG CÓ TPS"
+        return row
+    if st == "PASSED" and (t.get("trigger") or {}).get("age_bars", 0) > PASSED_SHOW_BARS:
+        row["reason"] = "TPS gần nhất kích hoạt cách đây hơn 4 giờ: đã qua, không đuổi"
+        row["headline"] = "KẾT LUẬN: KHÔNG CÓ TPS"
+        return row
+    side = t["side"]
+    d = 1 if side == "LONG" else -1
+    act = "MUA" if side == "LONG" else "BÁN"
+    long_ = side == "LONG"
+    word, side_w, inv_w = ("vượt", "trên", "dưới") if long_ else ("thủng", "dưới", "trên")
+    row["tps"] = t
+    if now is not None and fin.get("last_close_time"):
+        off = float(str(res.get("tz", "UTC+0")).replace("UTC", "") or 0)
+        t_last = datetime.strptime(fin["last_close_time"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc) - timedelta(hours=off)
+        row["age_hours"] = round((now - t_last).total_seconds() / 3600.0, 2)
+    atr_p = ((res or {}).get("frames") or {}).get("primary", {}).get("atr14")
+    pack = (res or {}).get("bias") or {}
+    if pack:
+        row["pack"] = {"bias": pack.get("bias"), "side": pack.get("side"), "reason": sf.reason_out(res) if pack.get("bias") not in ("LONG_ONLY", "SHORT_ONLY") else ""}
+        if pack.get("side") != side:
+            row["warnings"].append("bộ skill chart-* (4h + 1h) " + (f"nghiêng về phía {'MUA' if pack.get('side') == 'LONG' else 'BÁN'}, ngược với TPS này" if pack.get("side")
+                                   else "đang ĐỨNG NGOÀI cặp này (" + row["pack"]["reason"] + ")") + ": TPS chỉ đòi 4h cùng chiều, nên đây là tín hiệu có một khung 4h xác nhận, rủi ro cao hơn")
+    bl = tps_blockers(res, d) if res else []
+    row["blockers"] = bl
+    br, tst, trg = t.get("break") or {}, t.get("test") or {}, t.get("trigger") or {}
+    cor = t.get("correction") or {}
+    if br.get("spike"):
+        row["warnings"].append(f"nến phá dài {br.get('range_atr'):.1f} ATR (thường là tin tức hoặc cú giật): đường bị phá bởi một cú giật chứ không phải lực mua bán đều")
+    if cor.get("deep"):
+        row["warnings"].append(f"nhịp hồi trước TPS sâu {cor.get('retr', 0) * 100:.0f}% đợt đi trước (trên 76.4%): xu hướng cũ yếu")
+    if res is None or not atr_p:
+        row["stage"], row["reason"] = "ERROR", "thiếu kết quả phân tích khung 1h để tính kế hoạch"
+        return row
+    ln = t["line"]
+    n_touch = len(ln["touches"])
+    box = t.get("box") or {}
+    if st in ("TRIGGER", "PASSED"):
+        entry_px = fin.get("last_close") if st == "TRIGGER" else None
+        if st == "PASSED":
+            mins = minutes_since_close(trg["t"], now)
+            row["stage"] = "PASSED"
+            row["waiting"] = (f"TPS đã kích hoạt lúc {close_local(trg['t'], tz)}" + (f" ({ago_text(mins)})" if mins is not None else "")
+                              + f": không đuổi theo; chờ nhịp hồi và TPS kế tiếp (nến kích hoạt đóng cửa {word} mức Dow {sf.fp(pair, t.get('dow_level'))})")
+            row["headline"] = f"KẾT LUẬN: TPS {act} · ĐÃ QUA · KHÔNG ĐUỔI"
+            return row
+        opts, target, ahead = plan_options(t, entry_px, atr_p, cost_of(res, pair, entry_px), min_stop_atr)
+        usable = [o for o in opts if o["rr"] is not None and o["rr"] >= 1.0]
+        ok = [o for o in usable if o["ok_atr"]]
+        mins = minutes_since_close(trg["t"], now)
+        ago = f" ({ago_text(mins)})" if mins is not None else ""
+        t_first = tst.get("first_t") or tst["t"]
+        base = (f"nến 15m đóng cửa lúc {close_local(trg['t'], tz)}{ago} {word} mức Dow {sf.fp(pair, t.get('dow_level'))} sau lần test lại (nến đầu chạm hộp đóng cửa lúc "
+                f"{close_local(t_first, tz)}); đã phá đường ({n_touch} điểm chạm) và EMA34 lúc {close_local(br['t'], tz)}")
+        extra = [f"TPS: đường {'giảm' if long_ else 'tăng'} {n_touch} điểm chạm → phá đường và vượt EMA34 lúc {close_local(br['t'], tz)} → test lại hộp lúc "
+                 f"{close_local(t_first, tz)} → Dow hình thành lúc {close_local(trg['t'], tz)}.",
+                 f"Mục tiêu 1 là {'đỉnh' if long_ else 'đáy'} neo {sf.fp(pair, target)}; vượt nó mới kéo Fibo extension từ đầu chu kỳ (chart-fib-extension).",
+                 "Dừng lỗ sát (sau cực trị lần test) ngắn hơn 1 ATR 1h: kiểu TPS, nhưng bộ skill coi là dễ bị quét." if any(not o["ok_atr"] for o in opts) else
+                 "Cả hai dừng lỗ cách điểm vào từ 1 ATR 1h (đúng quy tắc của bộ skill)."]
+        extra += [f"Lưu ý: {w}." for w in row["warnings"]]
+        cancel = {"price": box.get("bottom") if long_ else box.get("top"), "text": f"đóng cửa {inv_w} {sf.fp(pair, box.get('bottom') if long_ else box.get('top'))} (thủng hộp test lại)"} \
+            if box else None
+        if bl:
+            row["stage"] = "BLOCKED"
+            row["reason"] = row["waiting"] = f"TPS: {base}, nhưng không vào được: " + "; ".join(bl)
+        elif not ahead:
+            row["stage"] = "BLOCKED"
+            row["reason"] = row["waiting"] = (f"TPS: {base}, nhưng giá đã {word} đỉnh neo {sf.fp(pair, target)}: không còn cản phía trước theo cấu trúc 15m; "
+                                              f"mục tiêu theo extension của chu kỳ cần dựng riêng (chart-fib-extension)")
+        elif not usable:
+            row["stage"] = "BLOCKED"
+            row["reason"] = row["waiting"] = f"TPS: {base}, nhưng RR tới đỉnh neo chưa đạt 1 sau phí với mọi dừng lỗ: bỏ qua, chờ nhịp hồi kế tiếp"
+        elif not ok:
+            row["stage"] = "BLOCKED"
+            row["reason"] = row["waiting"] = (f"TPS: {base}, nhưng mọi dừng lỗ cho RR ≥ 1 đều cách điểm vào dưới {min_stop_atr:g} ATR khung 1h (dễ bị quét theo quy tắc của "
+                                              f"bộ skill); đặt --min-stop-atr 0 nếu bạn chủ ý dùng dừng lỗ ngắn kiểu TPS")
+            row["info"] = [f"dừng lỗ {o['name']} {sf.fp(pair, o['stop'])} ({o['atr']} ATR 1h) → đỉnh neo {sf.fp(pair, target)}, RR ≈ {o['rr']}" for o in usable]
+        else:
+            row["stage"] = "READY"
+            row["waiting"] = f"TPS: {base}; RR đạt chuẩn"
+            row["plan"] = {"entry": entry_px, "options": [{"name": o["name"], "stop": o["stop"], "atr": o["atr"], "target": target, "rr": o["rr"],
+                                                         "basis": "đỉnh neo (điểm cuối C1 của nhịp 15m)", "ok_atr": o["ok_atr"]} for o in usable]}
+        if row["stage"] == "READY":
+            spec, why = build_spec(pair, t, "READY", entry_px, "close", opts, target, ahead, tz, extra, cancel)
+            spec["banner"] = f"KHUNG 15m: CÓ TPS {act} · nến kích hoạt đã đóng cửa · RR đạt chuẩn sau phí · hiếm, chưa có thống kê"
+            row["chart_plan"] = spec
+        row["headline"] = f"KẾT LUẬN: TPS {act} · " + {"READY": "CÓ KẾ HOẠCH", "BLOCKED": "KHÔNG VÀO ĐƯỢC"}[row["stage"]]
+        return row
+    # TESTING, BROKEN, LINE: chưa kích hoạt, điểm vào tham khảo là mốc kích hoạt (điểm vào tốt nhất có thể; nến kích hoạt đóng cửa càng xa mốc thì RR càng kém)
+    ref = (t.get("levels") or {}).get("entry_ref")
+    stage = "NEAR" if st == "TESTING" else "WATCH"
+    zone_s = f"{sf.fp(pair, box.get('bottom'))}–{sf.fp(pair, box.get('top'))}" if box else "?"
+    dow_s = sf.fp(pair, t.get("dow_level"))
+    if st == "TESTING":
+        row["waiting"] = (f"TPS: đã phá đường ({n_touch} điểm chạm) và EMA34 lúc {close_local(br['t'], tz)}, đang test lại hộp {zone_s}; chờ một nến 15m đóng cửa "
+                          f"{word} mức Dow {dow_s}; hủy nếu đóng cửa {inv_w} {sf.fp(pair, box.get('bottom') if long_ else box.get('top'))} (thủng hộp)")
+    elif st == "BROKEN":
+        row["waiting"] = (f"TPS: đã phá đường ({n_touch} điểm chạm) và EMA34 lúc {close_local(br['t'], tz)}; chờ giá quay lại hộp {zone_s} và giữ được, "
+                          f"rồi một nến 15m đóng cửa {word} mức Dow {dow_s}")
+    else:
+        row["waiting"] = (f"TPS: đường xu hướng {'giảm' if long_ else 'tăng'} có {n_touch} điểm chạm, giá đã về vùng giá trị (EMA34) và hội tụ với đường; chờ một nến 15m "
+                          f"đóng cửa {side_w} cả đường lẫn EMA34 (khoảng {sf.fp(pair, ref)}), rồi test lại và hình thành Dow")
+    row["stage"] = stage
+    if res and ref is not None:
+        opts, target, ahead = plan_options(t, ref, atr_p, cost_of(res, pair, ref), min_stop_atr)
+        if bl:
+            row["chart_skip"] = "hiện đang bị chặn bởi: " + "; ".join(bl)
+            row["waiting"] += " · hiện đang bị chặn bởi: " + "; ".join(bl)
+        else:
+            usable = [o for o in opts if o["rr"] is not None and o["rr"] >= 1.0]
+            extra = [f"Mục tiêu 1 là {'đỉnh' if long_ else 'đáy'} neo {sf.fp(pair, target)}; vượt nó mới kéo Fibo extension (chart-fib-extension). "
+                     f"RR trên hình là RR tối đa (nến kích hoạt đóng cửa càng xa mốc vào thì RR càng kém)."]
+            if usable and not any(o["ok_atr"] for o in usable):
+                extra.append(f"Chưa dừng lỗ nào từ {min_stop_atr:g} ATR 1h cho RR ≥ 1: nếu kích hoạt đúng mốc này thì bị chặn theo quy tắc của bộ skill.")
+            extra += [f"Lưu ý: {w}." for w in row["warnings"]]
+            cancel = ({"price": box.get("bottom") if long_ else box.get("top"), "text": f"đóng cửa {inv_w} {sf.fp(pair, box.get('bottom') if long_ else box.get('top'))} (thủng hộp test lại)"}
+                      if box else {"price": cor.get("extreme"), "text": f"đóng cửa {inv_w} {sf.fp(pair, cor.get('extreme'))} (cực trị nhịp hồi: đường mất ý nghĩa)"})
+            spec, why = build_spec(pair, t, stage, ref, "ref", opts, target, ahead, tz, extra, cancel)
+            if spec:
+                row["chart_plan"] = spec
+            else:
+                row["chart_skip"] = "dù nến kích hoạt đóng cửa đúng mốc (điểm vào tốt nhất có thể) cũng không có kế hoạch vẽ được: " + why
+    row["headline"] = f"KẾT LUẬN: TPS {act} · " + {"NEAR": "SẮP KÍCH HOẠT", "WATCH": "THEO DÕI"}[stage] + " · CHỜ"
     return row
 
 
 # ---------------------------------------------------------------- báo cáo
 
-def _side(r):
-    return tps.side_text(r["side"])
+def _plan_lines(pair: str, plan: dict):
+    out = [f"giá hiện tại (đóng cửa nến 15m cuối) ≈ {sf.fp(pair, plan['entry'])}; vào ở giá đóng cửa của nến kích hoạt hoặc giá mở cửa nến kế"]
+    for o in plan["options"]:
+        out.append(f"dừng lỗ {o['name']} {sf.fp(pair, o['stop'])} ({o['atr']} ATR 1h" + ("" if o["ok_atr"] else ", dưới 1 ATR: kiểu TPS ngắn, dễ bị quét")
+                   + f") → mục tiêu 1 {sf.fp(pair, o['target'])} ({o['basis']}), RR ≈ {o['rr']} sau phí giả định")
+    return out
 
 
-def _miss(r):
-    return tps.missing_text(r["cond"])
+def _ref_lines(pair: str, cp: dict):
+    e = cp["entry"]
+    out = ["mốc vào ≈ " + sf.fp(pair, e["price"]) + " (mốc kích hoạt, chưa phải điểm vào)"]
+    for o in cp["stops"]:
+        if cp["targets"]:
+            t0 = cp["targets"][0]
+            out.append(f"dừng lỗ {o['name']} {sf.fp(pair, o['price'])} ({o['atr']} ATR 1h) → mục tiêu 1 {sf.fp(pair, t0['price'])}, RR tối đa ≈ {t0['rr'].get(o['name'])}")
+        else:
+            out.append(f"dừng lỗ {o['name']} {sf.fp(pair, o['price'])} ({o['atr']} ATR 1h)")
+    if not cp["targets"]:
+        out.append(f"chưa có mục tiêu hợp lệ ({cp.get('no_target')}) nên không có RR")
+    return out
 
 
 def build_report(rows, meta) -> str:
-    L = [f"# Rà soát TPS (Thùng Phá Sảnh) · {meta['pairs']} cặp · khung 15m và 1h · nến đã đóng đến {meta['data_until']} ({meta['tz']})",
-         f"Nguồn: Yahoo Finance (nến dựng lại, không có khối lượng, có thể lệch vài pip so với sàn của bạn). Spread giả định: {meta['spread_text']}. "
-         f"Thời điểm quét: {meta['generated']}.",
-         "Luật: bắt buộc giá cùng phía EMA34/89 ở 15m, 1h, 4h; EMA34 cùng phía EMA89 ở khung vào; phá Dow. Điều kiện phụ: phá trend, hồi về VGT, "
-         f"test lại (đưa ra khi đạt từ {meta['min_optional']}/3). Bạn tự quyết có vào hay không; cờ chỉ để cân nhắc."]
+    L = []
+    n = len(rows)
+    L.append(f"# Rà soát TPS (Thùng Phá Sảnh) · {n} cặp · nến đã đóng đến {meta['data_until']} ({meta['tz']}) · 4h lọc xu hướng, 15m dò mẫu")
+    L.append(f"Nguồn: Yahoo Finance (nến dựng lại, không có khối lượng, có thể lệch vài pip so với sàn của bạn). Spread giả định: {meta['spread_text']}. "
+             f"Thời điểm quét: {meta['generated']}. Dừng lỗ từ {meta['min_stop_atr']:g} ATR khung 1h.")
     cnt = {k: sum(1 for r in rows if r["stage"] == k) for k in STAGE_ORDER}
-    L += ["", "**Tóm tắt:** " + " · ".join(f"{STAGE_VI[k]} {cnt[k]}" for k in STAGE_ORDER if cnt[k] or k != "ERROR") + " (mỗi cặp tính riêng từng khung)"]
-    if meta.get("history") is not None:
+    L.append("")
+    L.append("**Tóm tắt:** " + " · ".join(f"{STAGE_VI[k]} {cnt[k]}" for k in STAGE_ORDER if cnt[k] or k not in ("ERROR",)))
+    if meta.get("history"):
         h = meta["history"]
-        L.append(f"Trong {h['days']} ngày có nến đã tải: {h['events']} ca phá Dow đạt luật trên {h['pairs']} cặp.")
+        L.append("")
+        L.append(f"**Mức hiếm của TPS (cùng bộ dò, chỉ dùng dữ liệu tới từng nến):** {h['events']} lần kích hoạt trong {h['days']} ngày dữ liệu 15m của {h['pairs']} cặp "
+                 f"(khoảng {h['per_pair_month']:.1f} lần mỗi cặp mỗi tháng). Vì vậy \"không cặp nào có TPS\" là kết quả bình thường, và ca nào có cũng chưa có thống kê "
+                 f"cho thấy nó thắng nhiều hơn vào ngẫu nhiên.")
     if meta.get("stale"):
-        L += ["", f"> **DỮ LIỆU CŨ:** nến 15m cuối của {meta['stale']} cặp đóng cửa cách đây hơn {sf.STALE_HOURS:g} giờ (thường là cuối tuần hoặc ngày "
-              "nghỉ). Không nói \"vào ngay\"; quét lại khi thị trường mở."]
+        L.append("")
+        L.append(f"> **DỮ LIỆU CŨ:** nến 15m cuối của {meta['stale']} cặp đóng cửa cách đây hơn {sf.STALE_HOURS:g} giờ (thường là thị trường đóng cửa cuối tuần, hoặc nguồn "
+                 f"dữ liệu chậm). Kết quả chỉ phản ánh lần đóng cửa gần nhất: quét lại khi thị trường mở và trước khi quyết định.")
     if sf.lag_line(rows):
         L += ["", sf.lag_line(rows)]
     by = {k: [r for r in rows if r["stage"] == k] for k in STAGE_ORDER}
-    for key in ("READY", "NEAR"):
+
+    def head(r):
+        return f"- **{r['name']} · {'MUA' if r['side'] == 'LONG' else 'BÁN'}** · {r['trend']}"
+    if by["READY"]:
+        L.append("")
+        L.append(f"## {STAGE_VI['READY']} ({len(by['READY'])})")
+        for r in by["READY"]:
+            L.append(head(r))
+            L.append(f"  - {r['waiting']}")
+            for ln in _plan_lines(r["pair"], r["plan"]):
+                L.append(f"  - {ln}")
+            if r.get("plan_image"):
+                L.append(f"  - hình kế hoạch (đường xu hướng, hộp test lại, mức Dow, điểm vào, dừng lỗ, mục tiêu): {r['plan_image']}")
+            for w in r["warnings"]:
+                L.append(f"  - lưu ý: {w}")
+            if r.get("age_hours") is not None and r["age_hours"] > sf.STALE_HOURS:
+                L.append(f"  - lưu ý: nến cuối đóng cửa cách đây {r['age_hours']:.1f} giờ (dữ liệu cũ)")
+    for key, intro in (("NEAR", "**Kế hoạch tham khảo** (mốc kích hoạt là điểm vào tốt nhất có thể: nến kích hoạt đóng cửa càng xa mốc thì RR càng kém; chưa phải điểm vào, "
+                                "chỉ vào khi nến đã đóng cửa kích hoạt):"),
+                       ("WATCH", "**Kế hoạch tham khảo của nhóm THEO DÕI** (còn nhiều bước chờ nên mốc vào và dừng lỗ dịch theo giá và EMA; không phải điểm vào):")):
         if not by[key]:
             continue
-        L += ["", f"## {STAGE_VI[key]} ({len(by[key])})"]
-        if key == "READY":
-            L += ["| Cặp | Khung | Hướng | Điều kiện phụ | Vào | SL sát | SL rộng | Đỉnh/đáy neo (RR) | 2R |", "|---|---|---|---|---|---|---|---|---|"]
-            for r in by[key]:
-                f = lambda v, p=r["pair"]: sf.fp(p, v)
-                L.append(f"| {r['name']} | {r['tf']} | {_side(r)} | {_miss(r)} | {f(r['entry'])} | {f(r['stop'])} ({r['risk_pips']:g} pip) | {f(r['stop_wide'])} | "
-                         f"{f(r['target'])} ({r['rr']}R) | {f(r['r2'])} |")
-        else:
-            L += ["| Cặp | Khung | Hướng | Điều kiện phụ | Chờ | SL sát | SL rộng |", "|---|---|---|---|---|---|---|"]
-            for r in by[key]:
-                f = lambda v, p=r["pair"]: sf.fp(p, v)
-                L.append(f"| {r['name']} | {r['tf']} | {_side(r)} | {_miss(r)} | {r['waiting']} | {f(r['stop'])} | {f(r['stop_wide'])} |")
         L.append("")
+        L.append(f"## {STAGE_VI[key]} ({len(by[key])})")
+        L.append("| Cặp | Hướng | Xu hướng 4h | Đang chờ |")
+        L.append("|---|---|---|---|")
         for r in by[key]:
-            notes = [f"cờ: {w}" for w in r["flags"]] + ([f"hình: {r['plan_image']}"] if r.get("plan_image") else [])
-            if notes:
-                L.append(f"- {r['name']} {r['tf']}: " + " · ".join(notes))
+            L.append(f"| {r['name']} | {'MUA' if r['side'] == 'LONG' else 'BÁN'} | {r['trend']} | {r['waiting']} |")
+        L.append("")
+        L.append(intro)
+        for r in by[key]:
+            h = f"- {r['name']} · {'MUA' if r['side'] == 'LONG' else 'BÁN'}: "
+            if r.get("chart_plan"):
+                L.append(h + "; ".join(_ref_lines(r["pair"], r["chart_plan"])) + (f" · hình: {r['plan_image']}" if r.get("plan_image") else ""))
+            else:
+                L.append(h + "không vẽ kế hoạch vì " + (r.get("chart_skip") or "không dựng được kế hoạch"))
+            for w in r["warnings"]:
+                L.append(f"  - lưu ý: {w}")
+    if by["BLOCKED"]:
+        L.append("")
+        L.append(f"## {STAGE_VI['BLOCKED']} ({len(by['BLOCKED'])})")
+        for r in by["BLOCKED"]:
+            L.append(head(r))
+            L.append(f"  - {r['reason'] or r['waiting']}")
+            for ln in r.get("info") or []:
+                L.append(f"  - tham khảo: {ln}")
+            for w in r["warnings"]:
+                L.append(f"  - lưu ý: {w}")
     if by["PASSED"]:
-        L += ["", f"## {STAGE_VI['PASSED']} ({len(by['PASSED'])})"]
+        L.append("")
+        L.append(f"## {STAGE_VI['PASSED']} ({len(by['PASSED'])})")
         for r in by["PASSED"]:
-            L.append(f"- {r['name']} {r['tf']} {_side(r)} · {_miss(r)} · {r['waiting']}" + (f" · hình: {r['plan_image']}" if r.get("plan_image") else ""))
+            L.append(head(r) + f": {r['waiting']}")
+    h1_rows = [r for r in rows if r.get("h1_tps")]
+    if h1_rows:
+        L.append("")
+        L.append(f"## TPS trên khung 1h ({len(h1_rows)}): chỉ nêu trạng thái, chưa dựng kế hoạch hay hình")
+        L.extend(f"- {r['h1_tps']}" for r in h1_rows)
     if by["ERROR"]:
-        L += ["", f"## {STAGE_VI['ERROR']} ({len(by['ERROR'])})"]
-        L += [f"- {r['name']}: {r['reason']}" for r in by["ERROR"]]
-        L.append("Cặp lỗi chưa được đọc: tải lại, hoặc nhờ người dùng xuất CSV nến 15m, 1h, 4h của cặp đó.")
+        L.append("")
+        L.append(f"## {STAGE_VI['ERROR']} ({len(by['ERROR'])})")
+        for r in by["ERROR"]:
+            L.append(f"- {r['name']}: {r['reason']}")
+        L.append("Cặp lỗi chưa được đọc: tải lại, hoặc nhờ người dùng xuất CSV nến 15m, 1h, 4h của cặp đó từ nền tảng của họ.")
     if by["OUT"]:
-        L += ["", f"## {STAGE_VI['OUT']} ({len(by['OUT'])} khung)"]
+        L.append("")
+        L.append(f"## {STAGE_VI['OUT']} ({len(by['OUT'])})")
         groups = {}
         for r in by["OUT"]:
-            groups.setdefault(r["reason"], []).append(f"{r['name']} {r['tf']}")
-        L += [f"- {why}: {', '.join(names)}" for why, names in sorted(groups.items(), key=lambda kv: -len(kv[1]))]
-    ex = sf.exposure_lines([r for r in rows if r["stage"] in ("READY", "NEAR")])
+            key = "4h giữa hai EMA (không xét)" if (r.get("tps") is None and "giữa hai EMA" in r["trend"]) else (r["reason"] or "không có đường nào đủ điều kiện")
+            groups.setdefault(key, []).append(r["name"])
+        for key, names in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+            L.append(f"- {key}: {', '.join(names)}")
+    ex = sf.exposure_lines([dict(r, stage=r["stage"]) for r in rows if r["stage"] in ("READY", "NEAR")])
     if ex:
-        L += ["", "## Trùng đồng tiền (CÓ TPS và CHỜ PHÁ DOW)"] + [f"- {e}" for e in ex]
-        L.append("Các cặp chung một đồng tiền cùng hướng là gần như một ý tưởng: đừng cộng rủi ro vượt hạn mức (`chart-risk-plan`).")
-    L += ["", "## Lưu ý",
-          "- Đây là kịch bản có điều kiện, không phải lời khuyên đầu tư và không phải lệnh. Cách đo từng điều kiện là [ADD]; xem `chart-setup-tps`.",
-          f"- {EVIDENCE}",
-          "- Quét nhiều cặp cùng lúc càng dễ gặp ca do ngẫu nhiên. Vì sao một cặp có hay không: `python tps.py explain --dir THƯ_MỤC_CẶP [--tf 1h]`."]
+        L.append("")
+        L.append("## Trùng đồng tiền (CÓ TPS và TPS SẮP KÍCH HOẠT)")
+        for e in ex:
+            L.append(f"- {e}")
+        L.append("Các cặp chung một đồng tiền cùng hướng là gần như một ý tưởng: đừng cộng rủi ro từng lệnh vượt hạn mức ngày/tháng (`chart-risk-plan`).")
+    L.append("")
+    L.append("## Lưu ý")
+    L.append("- Mỗi nhóm là KỊCH BẢN có điều kiện, không phải lời khuyên đầu tư và không phải lệnh. Định nghĩa TPS và mọi ngưỡng là [ADD], suy từ mô tả bằng lời và tám ảnh ví "
+             "dụ của người dùng (chưa có tài liệu viết, chưa hiệu chỉnh, chưa backtest); xem `chart-setup-tps`. Muốn biết vì sao một cặp không có TPS: `python tps.py explain --dir THƯ_MỤC_CẶP`.")
+    L.append("- Quét nhiều cặp cùng lúc càng dễ gặp tín hiệu do ngẫu nhiên. Backtest cơ học của bộ quy tắc chính chưa thấy lợi thế (`chart-playbook/references/backtest-summary.md`).")
     if any(r["pair"] not in sf.CALIBRATED for r in rows):
-        L.append("- Dấu * = cặp chéo ngoài mẫu hiệu chỉnh của hồ sơ FX.")
-    L.append("- RR đã trừ spread giả định; cặp chéo thường có spread rộng hơn, đặt spread thật (`--spread-pips`, `--spread-map`). Chưa xét tin tức, "
-             "swap, trượt giá, ký quỹ. Cặp vừa dính 3 lệnh dừng lỗ liên tiếp thì nghỉ (`chart-risk-plan`).")
+        L.append("- Dấu * = cặp chéo ngoài mẫu hiệu chỉnh của hồ sơ FX (9 cặp: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF, NZD/USD, EUR/JPY, GBP/JPY).")
+    L.append("- RR đã trừ spread giả định; cặp chéo thường có spread rộng hơn, hãy đặt spread thật của sàn (`--spread-pips`, `--spread-map`) rồi quét lại trước khi tin RR. "
+             "Mục tiêu 1 là đỉnh neo; chưa có mục tiêu xa hơn vì Fibo extension chỉ kéo sau khi giá phá đỉnh neo.")
+    L.append("- Chưa xét: lịch tin tức và quyết định lãi suất, swap, trượt giá, ký quỹ. Nếu một cặp vừa dính 3 lệnh dừng lỗ liên tiếp thì bỏ qua cặp đó (nghỉ) dù bảng ghi gì (`chart-risk-plan`).")
     return "\n".join(L)
 
 
-def backtest_report(signals, meta) -> str:
-    L = [f"# TPS: xem lại quá khứ · {meta['pairs']} cặp · nến {meta['first']} đến {meta['last']} ({meta['tz']})",
-         f"Nguồn Yahoo Finance, spread giả định {meta['spread_pips']:g} pip. {len(signals)} ca phá Dow đạt từ {meta['min_optional']}/3 điều kiện phụ "
-         "(không nhìn trước).", "", "| " + " | ".join(tps_chart.STATS_HEAD) + " |", "|" + "---|" * len(tps_chart.STATS_HEAD)]
-    L += ["| " + " | ".join(tps_chart.stats_cells(r)) + " |" for r in tps_chart.stats_rows(signals)]
-    L += ["", "Cách đọc: 1R, 2R là chốt lời ở 1 lần, 2 lần khoảng cách tới dừng lỗ sát; kết quả đã trừ spread. \"Vào ngẫu nhiên\" là vào ở những nến "
-          "bất kỳ cũng thỏa điều kiện EMA, cùng dừng lỗ và chốt lời: ca TPS chỉ đáng gì khi hơn cột đó rõ ràng và trên đủ nhiều ca.",
-          "Mẫu ngắn (nến 15m chỉ có 60 ngày), một giai đoạn thị trường, cặp chung đồng tiền không độc lập: đừng coi là bằng chứng lợi thế."]
-    if meta.get("pending"):
-        L += ["", "## Đang chờ phá Dow ở nến cuối"] + [f"- {tps.describe(x, meta['tz_h'], x['pair'])}" for x in meta["pending"]]
-    if meta.get("errors"):
-        L += ["", "## Cặp lỗi (không tính)"] + [f"- {p}: {e}" for p, e in meta["errors"]]
-    return "\n".join(L)
+# ---------------------------------------------------------------- chạy cả lượt quét
 
-
-CSV_HEAD = ["cặp", "khung", "phía", "nến đóng (giờ địa phương)", "điều kiện phụ (trên 3)", "thiếu", "giá vào", "SL sát", "SL rộng", "đỉnh/đáy neo",
-            "rủi ro pip", "kết quả 1R", "kết quả 2R", "kết quả tới neo", "hình"]
-
-
-def write_csv(path, signals, tz, images):
-    with open(path, "w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(CSV_HEAD)
-        for x in sorted(signals, key=lambda x: (x["t_close"], x["pair"]), reverse=True):
-            dec = 3 if c.pip_size(x["pair"]) >= 0.009 else 5
-            miss = "; ".join(n for k, n in tps.CONDITIONS if not x["cond"][k])
-            w.writerow([x["pair"], x["tf"], tps.side_text(x["side"]), local_time(x["t_close"], tz), x["have"], miss, round(x["entry"], dec),
-                        round(x["stop"], dec), round(x["stop_wide"], dec), round(x["target"], dec), round(x["risk_pips"], 1),
-                        tps_chart.OUTCOME[x["res_r1"]], tps_chart.OUTCOME[x["res_r2"]], tps_chart.OUTCOME[x["res_anchor"]],
-                        images.get((x["pair"], x["tf"], x["side"], x["t"]), "")])
-
-
-# ---------------------------------------------------------------- tải, vẽ
-
-def fetch_full(pair: str, out_dir: str, timeout: int = 600):
-    """Tải trọn dữ liệu cho --backtest: mọi nến 15m (59 ngày) và BACKTEST_DAYS ngày nến 1h; 4h dựng từ 1h."""
-    d = os.path.join(out_dir, pair)
-    os.makedirs(d, exist_ok=True)
-    cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "fetch_fx.py"), pair, "--out-dir", d, "--days", str(BACKTEST_DAYS), "--limit", "0"]
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return False, "quá thời gian chờ khi tải"
-    lines = [ln for ln in (r.stdout or "").strip().splitlines() if ln.strip()]
-    return r.returncode == 0, (lines[-1] if lines else (r.stderr or "").strip()[-200:])
-
-
-def fetch_all(pairs, out_dir, one, workers, log):
-    log(f"Tải nến {len(pairs)} cặp từ Yahoo Finance (GET công khai, {workers} luồng)...")
-    msgs = {}
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        for pair, (ok, msg) in zip(pairs, pool.map(lambda p: one(p, out_dir), pairs)):
-            msgs[pair] = (ok, msg)
-            if not ok:
-                log(f"  {pair}: LỖI tải: {msg}")
-    return msgs
-
-
-def draw_job(job: dict, out_dir: str, log=print):
-    """Vẽ bằng tps_chart. Python đang dùng thiếu matplotlib thì gọi Python khác có (như render_chart). Trả về danh sách đã vẽ, None nếu không vẽ được."""
-    if not job["items"]:
-        return []
-    if tps_chart.have_matplotlib():
-        return tps_chart.run_job(job, log=log)
-    python = rc.drawing_python()
-    if not python:
-        log("Không vẽ được hình: không có Python nào có matplotlib (python -m pip install matplotlib, nên dùng môi trường ảo).")
+def history_stats(frames_by_pair, P):
+    """Số lần TPS kích hoạt (nến kích hoạt đầu tiên, chỉ dùng dữ liệu tới nến đó) trong toàn bộ nến 15m đã tải của các cặp."""
+    events, first, last = 0, None, None
+    pairs = 0
+    for pair, (m15, h4) in frames_by_pair.items():
+        ev, _seen = tps.history(m15, h4, P)
+        events += len(ev)
+        pairs += 1
+        ts = m15["time"]
+        if ts:
+            first = ts[0] if first is None or ts[0] < first else first
+            last = ts[-1] if last is None or ts[-1] > last else last
+    if not pairs or first is None:
         return None
-    path = os.path.join(out_dir, "tps-ve.json")
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(job, fh, ensure_ascii=False, default=str)
-    r = subprocess.run([python, "-B", "-I", os.path.join(HERE, "tps_chart.py"), path], capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", timeout=3600)
-    os.remove(path)
-    if r.returncode != 0:
-        log(f"Lỗi vẽ hình (mã {r.returncode}): {(r.stderr or '').strip()[-300:]}")
-        return None
-    return [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip().lower().endswith(".png")]
+    days = max(1, (last - first).days)
+    return {"events": events, "days": days, "pairs": pairs, "per_pair_month": events / pairs / days * 30.0}
 
 
-def render_rows(rows, out_dir, tz, spread_pips, keep=None, log=print):
-    """Hình cho ca CÓ TPS, CHỜ PHÁ DOW, ĐÃ QUA vào nhận định/<MÃ>/ (tên có đuôi _tps, mỗi cặp giữ bộ mới nhất như render_chart)."""
-    items, stamps = [], {}
-    for r in rows:
-        if r["stage"] not in ("READY", "NEAR", "PASSED") or r.get("signal") is None:
-            continue
-        stamp = stamps[r["pair"]] = r["stamp"]
-        path = os.path.join(rc.default_out_dir(r["pair"]), f"{rc.safe_symbol(r['pair'])}_{stamp}_{r['tf']}_tps.png")
-        items.append({"pair": r["pair"], "signal": r["signal"], "path": path, "row": r})
-    done = draw_job({"data_dir": out_dir, "tz": tz, "spread_pips": spread_pips,
-                     "items": [{k: it[k] for k in ("pair", "signal", "path")} for it in items]}, out_dir, log)
-    if done is None:
-        return
-    for it in items:
-        it["row"]["plan_image"] = it["path"]
-        log(f"  {it['row']['name']} {it['row']['tf']}: {it['path']}")
-    keep = rc.DEFAULT_KEEP if keep is None else keep
-    for pair, stamp in stamps.items():
-        rc.prune_old_sets(rc.default_out_dir(pair), pair, keep, protect=stamp)
-
-
-# ---------------------------------------------------------------- hai chế độ chạy
-
-def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, keep=None, params=None,
-             now=None, log=print):
-    """Quét trạng thái hiện tại: trả về (rows, meta, báo cáo) và ghi tps.md, tps.json, tps-ke-hoach.json."""
+def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, spread_map=None, workers=3, render=False, full=False, now=None, log=print,
+             keep=None, params=None, min_stop_atr=MIN_STOP_ATR, history=True):
     os.makedirs(out_dir, exist_ok=True)
     spread_map = spread_map or {}
     now = now or datetime.now(timezone.utc)
     P = tps.merged_params(params)
-    msgs = fetch_all(pairs, out_dir, sf.fetch_pair, workers, log) if fetch else {}
-    rows, events, days = [], 0, set()
+    fetch_msgs = {}
+    if fetch:
+        log(f"Tải nến {len(pairs)} cặp từ Yahoo Finance (GET công khai, {workers} luồng)...")
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            for pair, (ok, msg) in zip(pairs, pool.map(lambda p: sf.fetch_pair(p, out_dir), pairs)):
+                fetch_msgs[pair] = (ok, msg)
+                if not ok:
+                    log(f"  {pair}: LỖI tải: {msg}")
+    rows, frames_by_pair = [], {}
     for pair in pairs:
         pdir = os.path.join(out_dir, pair)
-        err = {"pair": pair, "name": sf.display(pair), "tf": "-", "stage": "ERROR", "side": None, "flags": [], "signal": None}
+        err = {"pair": pair, "name": sf.display(pair), "stage": "ERROR", "side": None, "waiting": "", "trend": "", "blockers": [], "warnings": [], "plan": None}
         try:
             sf.drop_old_plan(pdir, "tps-ke-hoach.json")
-            if fetch and not msgs.get(pair, (False, ""))[0]:
-                rows.append(dict(err, reason="không tải được nến: " + msgs[pair][1]))
+            if fetch and not fetch_msgs.get(pair, (False, ""))[0]:
+                rows.append(dict(err, reason="không tải được nến: " + fetch_msgs[pair][1]))
                 continue
-            m15, h1, h4 = tps.load_pair_frames(pdir)
-            D = tps.directions(m15, h1, h4)
-            frames = tps.detect_pair(m15, h1, h4, P, D)
-            sp = spread_map.get(pair, spread)
-            sp = SPREAD_DEFAULT if sp is None else sp
+            m15, h4 = tps.load_pair_frames(pdir)
+            frames_by_pair[pair] = (m15, h4)
+            t = tps.detect_pair(m15, h4, P)
             res = None
-            if any(f["signal"] is not None for f in frames):
-                res, _note, _fr = sf.analyze_pair(pair, pdir, market, tz, {"spread_pips": sp})
-                with open(os.path.join(pdir, "a.json"), "w", encoding="utf-8") as fh:
+            ov = {}
+            sp = spread_map.get(pair, spread)
+            if sp is not None:
+                ov["spread_pips"] = sp
+            if t["state"] not in ("NONE",):
+                res, note, _frames = sf.analyze_pair(pair, pdir, market, tz, ov)
+                a_json = os.path.join(pdir, "a.json")
+                with open(a_json, "w", encoding="utf-8") as fh:
                     json.dump(res, fh, ensure_ascii=False, indent=1, default=str)
                 with open(os.path.join(pdir, "bao-cao.txt"), "w", encoding="utf-8") as fh:
                     fh.write(c.format_report(res) + "\n")
-            atr_1h = D["LONG"]["1h"]["atr"][-1]
-            last = m15["time"][-1] + timedelta(minutes=15)
-            lag = "; ".join(g["text"] for g in tps.pair_lags(m15, h1, h4, tz))
-            found = []
-            for f in frames:
-                row = classify(pair, f, atr_1h, res, sp, P, tz)
-                row.update(stamp=(last + timedelta(hours=tz)).strftime("%Y%m%d-%H%M"), last_time=(last + timedelta(hours=tz)).strftime("%Y-%m-%d %H:%M"),
-                           age_hours=round((now - last).total_seconds() / 3600.0, 2), frame_lag=lag if f["tf"] == "15m" else "")
-                rows.append(row)
-                if row["signal"] is not None:
-                    found.append({k: row[k] for k in ("tf", "stage", "side", "signal", "flags")})
-            if found:
-                with open(os.path.join(pdir, "tps-ke-hoach.json"), "w", encoding="utf-8") as fh:
-                    json.dump({"version": VERSION, "pair": pair, "items": found}, fh, ensure_ascii=False, indent=1, default=str)
-            hist = tps.history(pair, m15, h1, h4, P, sp, D=D)
-            events += len(hist)
-            days |= {t.date() for t in m15["time"]}
+            row = classify_tps(pair, t, res, now, min_stop_atr, tz)
+            if row["last_time"] is None:                      # cặp không cần phân tích (không có TPS): lấy giờ nến cuối từ chính dữ liệu 15m
+                last = m15["time"][-1] + timedelta(minutes=BAR_MIN)
+                row["last_time"] = (last + timedelta(hours=tz)).strftime("%Y-%m-%d %H:%M")
+                row["age_hours"] = round((now - last).total_seconds() / 3600.0, 2)
+            row["frame_lag"] = "; ".join(g["text"] for g in tps.pair_lags(m15, h4, tz))
+            if os.path.isfile(os.path.join(pdir, "h1.csv")):        # TPS ngay trên 1h (vào ở 1h: không xét 15m)
+                h1, _h4 = tps.load_pair_frames(pdir, "h1")
+                t1 = tps.detect_pair(h1, h4, P)
+                if t1["state"] in ("TRIGGER", "TESTING", "BROKEN", "LINE"):
+                    row["h1_tps"] = tps.describe(t1, tz, row["name"])
+            row["files"] = {"dir": pdir}
+            if res is not None:
+                row["files"].update(analysis=os.path.join(pdir, "a.json"), report=os.path.join(pdir, "bao-cao.txt"))
+            if row.get("chart_plan"):
+                row["files"]["plan"] = os.path.join(pdir, "tps-ke-hoach.json")
+                with open(row["files"]["plan"], "w", encoding="utf-8") as fh:
+                    json.dump(row["chart_plan"], fh, ensure_ascii=False, indent=1, default=str)
         except Exception as exc:                              # noqa: BLE001  - một cặp lỗi không được làm sập cả lượt quét
-            rows.append(dict(err, reason=f"không phân tích được: {type(exc).__name__}: {exc}"))
-    ok = [r for r in rows if r["stage"] != "ERROR"]
-    times = sorted(r["last_time"] for r in ok)
+            row = dict(err, reason=f"không phân tích được: {type(exc).__name__}: {exc}")
+        rows.append(row)
+    ok_rows = [r for r in rows if r["stage"] != "ERROR"]
+    times = sorted(r["last_time"] for r in ok_rows if r.get("last_time"))
+    stale = sum(1 for r in ok_rows if r.get("age_hours") is not None and r["age_hours"] > sf.STALE_HOURS)
     sp_used = sorted({spread_map.get(p, spread) for p in pairs}, key=lambda x: (x is None, x))
-    meta = {"pairs": len(pairs), "data_until": times[-1] if times else "?", "tz": f"UTC{tz:+g}", "market": market, "min_optional": P["min_optional"],
-            "stale": len({r["pair"] for r in ok if r.get("age_hours", 0) > sf.STALE_HOURS}),
-            "spread_text": ", ".join(f"{SPREAD_DEFAULT:g} pip mặc định" if s is None else f"{s:g} pip" for s in sp_used) + " khứ hồi",
-            "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M"),
-            "downloaded": sorted(sf.downloaded_pairs(out_dir) | {p for p, (good, _m) in msgs.items() if good}),
-            "history": {"events": events, "days": len(days), "pairs": len({r["pair"] for r in ok})} if ok else None}
-    rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"]), r["tf"]))
+    spread_text = ", ".join("2 pip mặc định" if s is None else f"{s:g} pip" for s in sp_used) + " khứ hồi"
+    meta = {"data_until": times[-1] if times else "?", "tz": f"UTC{tz:+g}", "market": market, "stale": stale, "spread_text": spread_text,
+            "generated": now.astimezone(timezone(timedelta(hours=tz))).strftime("%Y-%m-%d %H:%M"), "min_stop_atr": min_stop_atr,
+            "downloaded": sorted(sf.downloaded_pairs(out_dir) | {p for p, (ok, _msg) in fetch_msgs.items() if ok}),
+            "history": history_stats(frames_by_pair, P) if history else None}
+    rows.sort(key=lambda r: (STAGE_ORDER[r["stage"]], pairs.index(r["pair"])))
     if render:
-        render_rows(rows, out_dir, tz, spread_map.get("*", spread if spread is not None else SPREAD_DEFAULT), keep, log)
+        render_rows(rows, out_dir, log, full, keep)
     report = build_report(rows, meta)
     with open(os.path.join(out_dir, "tps.md"), "w", encoding="utf-8") as fh:
         fh.write(report + "\n")
@@ -372,62 +560,48 @@ def run_scan(pairs, out_dir, fetch=True, market="margin", tz=7.0, spread=None, s
     return rows, meta, report
 
 
-def run_backtest(pairs, out_dir, fetch=True, tz=7.0, spread=None, spread_map=None, workers=3, params=None, random_n=RANDOM_N, log=print):
-    """Tìm lại mọi ca trong dữ liệu (~60 ngày), ghi tps.md, tps.json, tin-hieu.csv; có matplotlib thì thêm hinh/ và index.html."""
-    os.makedirs(out_dir, exist_ok=True)
-    spread_map = spread_map or {}
-    P = tps.merged_params(params)
-    msgs = fetch_all(pairs, out_dir, fetch_full, workers, log) if fetch else {}
-    signals, pending, errors, firsts, lasts, days = [], [], [], [], [], set()
-    for pair in pairs:
-        pdir = os.path.join(out_dir, pair)
-        try:
-            if fetch and not msgs.get(pair, (False, ""))[0]:
-                errors.append((pair, "không tải được nến: " + msgs[pair][1]))
-                continue
-            m15, h1, h4 = tps.load_pair_frames(pdir)
-            D = tps.directions(m15, h1, h4)
-            sp = spread_map.get(pair, spread)
-            sp = SPREAD_DEFAULT if sp is None else sp
-            hist = tps.history(pair, m15, h1, h4, P, sp, random_n, D)
-            signals += hist
-            pending += [dict(f["signal"], pair=pair) for f in tps.detect_pair(m15, h1, h4, P, D) if f["state"] == "PENDING"]
-            start = tps.warm_start(m15["time"])
-            firsts.append(start)
-            lasts.append(m15["time"][-1])
-            days |= {t.date() for t in m15["time"] if t >= start}
-            log(f"  {pair}: {len(hist)} ca")
-        except Exception as exc:                              # noqa: BLE001
-            errors.append((pair, f"{type(exc).__name__}: {exc}"))
-    local = lambda t: (t + timedelta(hours=tz)).strftime("%d/%m/%Y")
-    meta = {"pairs": len(pairs) - len(errors), "first": local(min(firsts)) if firsts else "?", "last": local(max(lasts)) if lasts else "?",
-            "days": len(days), "tz": f"UTC{tz:+g}", "tz_h": tz, "spread_pips": SPREAD_DEFAULT if spread is None else spread,
-            "min_optional": P["min_optional"], "pending": pending, "errors": errors}
-    items, images = [], {}
-    for x in signals + pending:
-        stamp = (datetime.strptime(x["t"], "%Y-%m-%d %H:%M") + timedelta(hours=tz)).strftime("%Y%m%d-%H%M")
-        tail = "cho" if x.get("pending") else f"du{x['have']}"
-        rel = f"hinh/{x['pair']}_{stamp}_{x['tf']}_{x['side']}_{tail}.png"
-        items.append({"pair": x["pair"], "signal": x, "path": os.path.join(out_dir, rel)})
-        if not x.get("pending"):
-            images[(x["pair"], x["tf"], x["side"], x["t"])] = rel
-    drawn = draw_job({"data_dir": out_dir, "tz": tz, "spread_pips": meta["spread_pips"], "items": items}, out_dir, log) if items else []
-    if drawn is None:
-        images = {}
-    write_csv(os.path.join(out_dir, "tin-hieu.csv"), signals, tz, images)
-    if drawn is not None and items:
-        tps_chart.gallery(os.path.join(out_dir, "index.html"), items, signals, meta, tz)
-    report = backtest_report(signals, meta)
-    with open(os.path.join(out_dir, "tps.md"), "w", encoding="utf-8") as fh:
-        fh.write(report + "\n")
-    with open(os.path.join(out_dir, "tps.json"), "w", encoding="utf-8") as fh:
-        json.dump({"version": VERSION, "mode": "backtest", "meta": meta, "params": P, "signals": signals}, fh, ensure_ascii=False, default=str)
-    return signals, meta, report
+def render_rows(rows, out_dir, log=print, full=False, keep=None):
+    """Vẽ bằng render_chart.py (cần matplotlib): hình kế hoạch TPS cho cặp CÓ TPS, SẮP KÍCH HOẠT và THEO DÕI có kế hoạch vẽ được; --full thêm ba hình khung
+    của bộ skill cho cặp CÓ TPS."""
+    for r in rows:
+        if r["stage"] not in ("READY", "NEAR", "WATCH") or "files" not in r or not r.get("chart_plan"):
+            continue
+        cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "render_chart.py"), "plan", "--spec", r["files"]["plan"],
+               "--analysis", r["files"]["analysis"], "--dir", r["files"]["dir"], *sf.keep_args(keep)]
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        if p.returncode == 3:
+            log("Không vẽ được hình: Python đang dùng không có matplotlib (python -m pip install matplotlib, nên dùng môi trường ảo).")
+            return
+        pngs = [ln.strip() for ln in (p.stdout or "").splitlines() if ln.strip().lower().endswith(".png")]
+        r["plan_image"] = pngs[0] if (p.returncode == 0 and pngs) else None
+        log(f"  {r['name']}: " + ("hình kế hoạch TPS" if r["plan_image"] else f"lỗi vẽ hình kế hoạch (mã {p.returncode}): {(p.stderr or '').strip()[-160:]}"))
+        if full and r["stage"] == "READY":
+            cmd = [sys.executable, "-B", "-I", os.path.join(HERE, "render_chart.py"), "auto", "--analysis", r["files"]["analysis"],
+                   "--dir", r["files"]["dir"], "--headline", r["headline"], *sf.keep_args(keep)]
+            p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+            r["images"] = [ln.strip() for ln in (p.stdout or "").splitlines() if ln.strip().lower().endswith(".png")]
+            log(f"  {r['name']}: " + (f"{len(r['images'])} hình khung" if p.returncode == 0 else f"lỗi vẽ hình khung (mã {p.returncode})"))
 
 
 # ---------------------------------------------------------------- tự kiểm tra (không cần mạng)
 
+def _fake_res_for(t: dict, atr_1h: float = 0.20, **kw) -> dict:
+    """Kết quả analyze tối thiểu cho classify_tps (dựa trên sf._fake_res): khung chính 1h có ATR atr_1h, khung vào 15m có giá đóng cửa cuối là giá nến kích hoạt."""
+    res = sf._fake_res()
+    res["frames"]["primary"].update(atr14=atr_1h)
+    if t.get("side") == "SHORT":                              # 1h cùng chiều với TPS, như dữ liệu thật khi cả ba khung đồng thuận
+        res["bias"]["trend_frames"].update(primary_state="DOWN")
+    last = (t.get("levels") or {}).get("entry") or (t.get("levels") or {}).get("entry_ref") or 1.0
+    res["frames"]["entry"].update(last_close=last, last_close_time="2026-11-03 15:00", atr14=0.07)
+    res["costs"] = {"fee_pct_side": 0.0, "spread_pips": 2.0, "pip": 0.01}
+    res["tz"] = "UTC+7"
+    for k, v in kw.items():
+        res[k] = v
+    return res
+
+
 def selftest() -> int:
+    import shutil
     fails = 0
 
     def check(name, cond, extra=""):
@@ -437,84 +611,163 @@ def selftest() -> int:
 
     fx = os.path.normpath(tps.FIXTURE)
     if not os.path.isfile(os.path.join(fx, "m15.csv")):
-        print("BỎ QUA: không thấy dữ liệu mẫu chart-setup-tps/evals/gbpchf-tps-user-example/files, không chạy selftest của scan_tps.")
+        print("BỎ QUA: không thấy dữ liệu mẫu chart-setup-tps/evals/eurjpy-tps-from-real-candles/files, không chạy selftest của scan_tps.")
         return 0
-    m15, h1, h4 = tps.load_pair_frames(fx)
-    t_close = datetime(2026, 12, 23, 16, 0, tzinfo=timezone.utc)          # nến 1h mở 15:00 UTC (22:00 giờ VN) đóng cửa
-    now = t_close + timedelta(minutes=1)
-    at = lambda h: tps.cut_at(m15, h1, h4, t_close + timedelta(hours=h))  # noqa: E731
-    frame_1h = lambda frames, P=None: next(f for f in tps.detect_pair(*frames, P) if f["tf"] == "1h")
-    ready, near, passed = frame_1h(at(0)), frame_1h(at(-1)), frame_1h(at(0), tps.merged_params({"ready_age": -1}))
-    atr = tps.directions(*at(0))["LONG"]["1h"]["atr"][-1]
-    r = classify("GBPCHF", ready, atr, None, 1.5)
-    check("nến phá Dow vừa đóng: CÓ TPS, đủ 3/3, giờ 23:00 (UTC+7)", r["stage"] == "READY" and r["have"] == 3 and r["t_signal"] == "23/12 23:00", str(r["stage"]))
-    check("cờ: đỉnh neo gần (dưới 1R) được nêu nhưng ca vẫn đưa ra", any("đỉnh neo" in w for w in r["flags"]) and r["rr"] < 1, str(r["flags"]))
-    n = classify("GBPCHF", near, atr, None, 1.5)
-    check("một nến trước: CHỜ PHÁ DOW, nêu mức phải thủng", n["stage"] == "NEAR" and "thủng đáy 1.10411" in n["waiting"], n["waiting"])
-    p = classify("GBPCHF", passed, atr, None, 1.5)
-    check("ca đã quá tuổi CÓ TPS: ĐÃ QUA, dặn không đuổi", p["stage"] == "PASSED" and "không đuổi" in p["waiting"], p["waiting"])
-    out = classify("GBPCHF", {"tf": "15m", "state": "NONE", "side": None, "signal": None, "why": "thử lý do"})
-    check("không có ca: KHÔNG CÓ TPS kèm lý do", out["stage"] == "OUT" and out["reason"] == "thử lý do" and out["name"].endswith("*"))
-    res = {"bias": {"side": None}, "frames": {"primary": {"divergences": [{"type": "bullish_convergence", "status": "STANDING"}]}}}
-    fl = classify("GBPCHF", ready, atr, res, 1.5)["flags"]
-    check("cờ từ analyze: phân kỳ ngược hướng (bán) và bộ skill chính đứng ngoài", any("phân kỳ" in w for w in fl) and any("đứng ngoài" in w for w in fl), str(fl))
-    meta = {"pairs": 1, "data_until": "2026-12-23 23:00", "tz": "UTC+7", "min_optional": 1, "stale": 0, "spread_text": "1.5 pip khứ hồi",
-            "generated": "2026-12-23 23:01", "history": {"events": 3, "days": 10, "pairs": 1}}
-    rep = build_report([r, n, p, out], meta)
-    check("báo cáo đủ nhóm, ghi người dùng tự quyết và mức bằng chứng",
-          all(s in rep for s in ("## CÓ TPS (1)", "## CHỜ PHÁ DOW (1)", "## ĐÃ QUA (không đuổi) (1)", "## KHÔNG CÓ TPS (1 khung)", "Bạn tự quyết", "Backtest")),
-          rep[:200])
+    import render_chart as rc
+    m15, h4 = tps.load_pair_frames(fx)
+    P = tps.merged_params()
+    i0 = tps.FIXTURE_TRIGGER
+    now = datetime(2026, 11, 3, 8, 1, tzinfo=timezone.utc)                 # 15:01 UTC+7, một phút sau nến kích hoạt đóng cửa (15:00)
+    at = lambda k: tps.detect_pair(m15, h4, P, i_now=i0 + k)              # noqa: E731
+    t_trig, t_test, t_line = at(0), at(-1), at(-4)
+    t_pass = dict(t_trig, state="PASSED", trigger=dict(t_trig["trigger"], age_bars=3))      # dữ liệu mẫu kết thúc ở nến kích hoạt: TPS "đã qua" dựng bằng cách đổi tuổi
+    t_short = tps.detect_pair(tps.mirror_frame(m15), tps.mirror_frame(h4), P, i_now=i0)
+    check("dữ liệu mẫu cho đủ các trạng thái", [t["state"] for t in (t_trig, t_test, t_line, t_short)] == ["TRIGGER", "TESTING", "LINE", "TRIGGER"],
+          str([t["state"] for t in (t_trig, t_test, t_line, t_short)]))
+    # --- CÓ TPS · CÓ KẾ HOẠCH
+    r = classify_tps("EURJPY", t_trig, _fake_res_for(t_trig), now)
+    pl = r["plan"] or {}
+    names = [o["name"] for o in pl.get("options", [])]
+    cost = 0.02
+    entry = pl.get("entry")
+    rr_w = c.risk_reward(entry, t_trig["levels"]["stop_wide"], t_trig["line"]["anchor"]["price"], cost)
+    check("nến kích hoạt, dừng lỗ rộng từ 1 ATR 1h, RR tới đỉnh neo ≥ 1 sau spread -> CÓ TPS · CÓ KẾ HOẠCH",
+          r["stage"] == "READY" and "rộng" in names and abs([o for o in pl["options"] if o["name"] == "rộng"][0]["rr"] - rr_w) < 0.006 and rr_w >= 1.0, f"{r['stage']} {names} {rr_w}")
+    check("dừng lỗ sát dưới 1 ATR 1h vẫn nêu (kiểu TPS) nhưng đánh dấu không đạt chuẩn của bộ skill", any(o["name"] == "sát" and not o["ok_atr"] for o in pl["options"])
+          and "dễ bị quét" in " ".join(_plan_lines("EURJPY", pl)), str(pl))
+    cp = r["chart_plan"] or {}
+    check("kế hoạch vẽ: setup TPS, khung 15m, lớp phủ tps, hợp lệ với render_chart.validate_plan",
+          cp.get("setup") == "TPS" and cp.get("frame") == "entry" and cp.get("tps", {}).get("line") and rc.validate_plan(cp) == [], str(rc.validate_plan(cp)))
+    check("hình TPS: mục tiêu 1 là đỉnh neo, mọi dừng lỗ nằm dưới điểm vào (MUA)", cp["targets"][0]["price"] == t_trig["line"]["anchor"]["price"]
+          and all(s["price"] < cp["entry"]["price"] for s in cp["stops"]) and cp["entry"]["kind"] == "close")
+    check("tuổi nến kích hoạt được nêu (1 phút)", "cách đây 1 phút" in r["waiting"], r["waiting"])
+    check("bộ skill chính cùng hướng thì không có cảnh báo ngược hướng", not any("ĐỨNG NGOÀI" in w or "ngược với TPS" in w for w in r["warnings"]), str(r["warnings"]))
+    rr_stand = _fake_res_for(t_trig)
+    rr_stand["bias"].update(bias="STAND_ASIDE", side=None)
+    rr_stand["bias"]["trend_frames"].update(agreement="CONFLICT", context_state="DOWN")
+    r2 = classify_tps("EURJPY", t_trig, rr_stand, now)
+    check("bộ skill chính đứng ngoài: vẫn CÓ TPS nhưng có cảnh báo 'ĐỨNG NGOÀI' (TPS chỉ đòi 4h)", r2["stage"] == "READY" and any("ĐỨNG NGOÀI" in w for w in r2["warnings"]), str(r2["warnings"]))
+    # --- bị chặn
+    gx = _fake_res_for(t_trig)
+    gx["frames"]["entry"]["distance"] = {"d34_atr": 4.5, "d89_atr": 6.5, "extended": True, "side": "ABOVE"}
+    rb = classify_tps("EURJPY", t_trig, gx, now)
+    check("quá xa EMA cùng phía lệnh MUA -> KHÔNG VÀO ĐƯỢC, không vẽ kế hoạch", rb["stage"] == "BLOCKED" and "quá xa EMA" in rb["reason"] and rb["chart_plan"] is None, rb["reason"])
+    gx["frames"]["entry"]["distance"] = {"d34_atr": -4.5, "d89_atr": -6.5, "extended": True, "side": "BELOW"}
+    check("quá xa EMA ở phía ngược lệnh thì không chặn", classify_tps("EURJPY", t_trig, gx, now)["stage"] == "READY")
+    gd = _fake_res_for(t_trig)
+    gd["frames"]["primary"]["divergences"] = [{"type": "bearish_divergence", "status": "STANDING"}]
+    stage_standing = classify_tps("EURJPY", t_trig, gd, now)["stage"]
+    gd["frames"]["primary"]["divergences"] = [{"type": "bearish_divergence", "status": "FAILED"}]
+    check("phân kỳ giảm còn hiệu lực chặn lệnh MUA; đã thất bại thì không chặn", stage_standing == "BLOCKED" and classify_tps("EURJPY", t_trig, gd, now)["stage"] == "READY",
+          stage_standing)
+    gc = _fake_res_for(t_trig)
+    gc["frames"]["primary"]["depth_robustness"] = {"class_used": "REVERSAL_RISK"}
+    check("điều kiện C2 hồi quá 76.4% của scan_fx KHÔNG áp cho TPS (hướng TPS chỉ lấy từ 4h)", classify_tps("EURJPY", t_trig, gc, now)["stage"] == "READY")
+    rt = classify_tps("EURJPY", t_trig, _fake_res_for(t_trig, atr_1h=1.0), now)
+    check("mọi dừng lỗ dưới 1 ATR 1h -> KHÔNG VÀO ĐƯỢC, vẫn nêu RR của dừng lỗ ngắn để tham khảo", rt["stage"] == "BLOCKED" and "dưới 1 ATR" in rt["reason"] and len(rt["info"]) >= 1, rt["reason"])
+    check("--min-stop-atr 0 chấp nhận dừng lỗ ngắn kiểu TPS", classify_tps("EURJPY", t_trig, _fake_res_for(t_trig, atr_1h=1.0), now, min_stop_atr=0.0)["stage"] == "READY")
+    far = dict(t_trig, levels=dict(t_trig["levels"], stop_tight=t_trig["levels"]["entry"] - 0.5, stop_wide=t_trig["levels"]["entry"] - 0.5))
+    check("RR tới đỉnh neo < 1 sau phí với mọi dừng lỗ -> KHÔNG VÀO ĐƯỢC", classify_tps("EURJPY", far, _fake_res_for(far), now)["stage"] == "BLOCKED"
+          and "RR" in classify_tps("EURJPY", far, _fake_res_for(far), now)["reason"])
+    over = dict(t_trig, line=dict(t_trig["line"], anchor=dict(t_trig["line"]["anchor"], price=t_trig["levels"]["entry"] - 0.05)))
+    check("giá đã vượt đỉnh neo -> KHÔNG VÀO ĐƯỢC (chưa dựng extension cho tới khi có kế hoạch riêng)", classify_tps("EURJPY", over, _fake_res_for(over), now)["stage"] == "BLOCKED"
+          and "đỉnh neo" in classify_tps("EURJPY", over, _fake_res_for(over), now)["reason"])
+    # --- SHORT (gương)
+    rsx = classify_tps("EURJPY", t_short, _fake_res_for(t_short), now)
+    cps = rsx["chart_plan"] or {}
+    check("lật gương: CÓ TPS phía BÁN, dừng lỗ nằm trên điểm vào, mục tiêu là đáy neo phía dưới, kế hoạch vẽ hợp lệ",
+          rsx["stage"] == "READY" and cps and all(s["price"] > cps["entry"]["price"] for s in cps["stops"]) and cps["targets"][0]["price"] < cps["entry"]["price"]
+          and rc.validate_plan(cps) == [] and cps["side"] == "SHORT", str(rsx["stage"]) + str(rc.validate_plan(cps) if cps else ""))
+    # --- chưa kích hoạt
+    rn = classify_tps("EURJPY", t_test, _fake_res_for(t_test), now)
+    cpn = rn["chart_plan"] or {}
+    check("đang test lại hộp -> TPS SẮP KÍCH HOẠT, kế hoạch tham khảo tại mức Dow (kind ref), mốc hủy là đáy hộp",
+          rn["stage"] == "NEAR" and cpn.get("entry", {}).get("kind") == "ref" and cpn["entry"]["price"] == t_test["dow_level"] and rc.validate_plan(cpn) == []
+          and cpn["cancel"]["price"] == t_test["box"]["bottom"] and "mức Dow" in rn["waiting"], rn["waiting"])
+    gt = _fake_res_for(t_test)
+    gt["frames"]["entry"]["distance"] = {"d34_atr": 4.5, "d89_atr": 6.5, "extended": True, "side": "ABOVE"}
+    check("SẮP KÍCH HOẠT nhưng lúc này kích hoạt cũng bị chặn -> không vẽ, nêu lý do", classify_tps("EURJPY", t_test, gt, now)["chart_skip"].startswith("hiện đang bị chặn"))
+    rw = classify_tps("EURJPY", t_line, _fake_res_for(t_line), now)
+    cpw = rw["chart_plan"] or {}
+    check("đường đủ điểm chạm, giá đã về VGT, chưa phá -> THEO DÕI, có kế hoạch vẽ hợp lệ, chờ nến đóng cửa trên cả đường lẫn EMA34",
+          rw["stage"] == "WATCH" and cpw and rc.validate_plan(cpw) == [] and "EMA34" in rw["waiting"], str(rw["stage"]) + str(rc.validate_plan(cpw) if cpw else ""))
+    wk = classify_tps("EURJPY", t_line, _fake_res_for(t_line, atr_1h=0.2), now, min_stop_atr=1.0)
+    spec_nt, why_nt = build_spec("EURJPY", t_line, "WATCH", t_line["levels"]["entry_ref"], "ref", [{"name": "rộng", "stop": t_line["levels"]["stop_wide"], "atr": 1.2, "rr": 0.4, "ok_atr": True}],
+                                 t_line["line"]["anchor"]["price"], True, 7.0, [], None)
+    check("THEO DÕI mà RR chưa tới 1: vẫn vẽ dừng lỗ và hướng đi, KHÔNG mục tiêu, nêu lý do (đúng quy tắc extension)",
+          spec_nt and spec_nt["targets"] == [] and "no_target" in spec_nt and rc.validate_plan(spec_nt) == [])
+    spec_n2, why_n2 = build_spec("EURJPY", t_test, "NEAR", t_test["dow_level"], "ref", [{"name": "rộng", "stop": t_test["levels"]["stop_wide"], "atr": 1.2, "rr": 0.4, "ok_atr": True}],
+                                 t_test["line"]["anchor"]["price"], True, 7.0, [], None)
+    check("SẮP KÍCH HOẠT mà không dừng lỗ nào cho RR ≥ 1: không vẽ, nêu lý do", spec_n2 is None and "RR" in why_n2, str(why_n2))
+    rp = classify_tps("EURJPY", t_pass, _fake_res_for(t_pass), now + timedelta(minutes=30))
+    check("TPS đã kích hoạt cách đây 3 nến -> ĐÃ QUA (không đuổi), không kế hoạch vẽ", rp["stage"] == "PASSED" and rp["chart_plan"] is None and "không đuổi" in rp["waiting"], rp["waiting"])
+    old = dict(t_pass, trigger=dict(t_pass["trigger"], age_bars=PASSED_SHOW_BARS + 1))
+    check("TPS đã qua hơn 4 giờ thì không nêu nữa (KHÔNG CÓ TPS)", classify_tps("EURJPY", old, None, now)["stage"] == "OUT")
+    t_none = tps.detect_pair(m15, h4, P, i_now=120)
+    rnone = classify_tps("EURJPY", dict(t_none, state="NONE", why="4h giữa hai EMA"), None, now)
+    check("không có TPS -> KHÔNG CÓ TPS kèm lý do", rnone["stage"] == "OUT" and "giữa hai EMA" in rnone["reason"])
+    check("cặp chéo ngoài mẫu hiệu chỉnh có dấu *", classify_tps("GBPNZD", dict(t_none, state="NONE", why="x"), None)["name"] == "GBP/NZD*")
+    # --- báo cáo
+    rows = [r, rb, rn, rw, rp, rnone]
+    for x in rows:
+        x["files"] = {}
+    meta = {"data_until": "2026-11-03 15:00", "tz": "UTC+7", "market": "margin", "stale": 0, "spread_text": "2 pip mặc định khứ hồi", "generated": "2026-11-03 15:01",
+            "min_stop_atr": 1.0, "history": {"events": 6, "days": 60, "pairs": 24, "per_pair_month": 0.1}}
+    rep = build_report(sorted(rows, key=lambda x: STAGE_ORDER[x["stage"]]), meta)
+    check("báo cáo có đủ các mục theo nhóm và nêu mức hiếm của TPS",
+          all(h in rep for h in ("## CÓ TPS · CÓ KẾ HOẠCH (1)", "## TPS SẮP KÍCH HOẠT (1)", "## THEO DÕI (1)", "## KÍCH HOẠT NHƯNG KHÔNG VÀO ĐƯỢC (1)", "## ĐÃ QUA (không đuổi) (1)", "## KHÔNG CÓ TPS (1)",
+                                                                            "Mức hiếm của TPS", "chart-setup-tps")), rep[:300])
+    # --- đầu cuối: cắt dữ liệu mẫu ở nến kích hoạt, chạy run_scan như thật (không tải), vẽ hình nếu có matplotlib
     tmp = tempfile.mkdtemp(prefix="scan_tps_")
     cwd = os.getcwd()
     try:
-        pdir = os.path.join(tmp, "nguon", "GBPCHF")
+        pdir = os.path.join(tmp, "scan", "EURJPY")
         os.makedirs(pdir)
-        until_ms = int(t_close.timestamp() * 1000)
+        until_ms = int((m15["time"][i0] + timedelta(minutes=BAR_MIN)).timestamp() * 1000)
         for name, step in (("m15", 900), ("h1", 3600), ("h4", 14400)):
             sf.cut_csv(os.path.join(fx, name + ".csv"), os.path.join(pdir, name + ".csv"), until_ms, step)
-        os.chdir(tmp)                                                       # hình vẽ vào nhận định/ trong thư mục tạm
-        can_draw = tps_chart.have_matplotlib() or rc.drawing_python()
-        shutil.copytree(os.path.join(tmp, "nguon"), os.path.join(tmp, "quet"))
-        rows, m, text = run_scan(["GBPCHF"], os.path.join(tmp, "quet"), fetch=False, spread=1.5, now=now, render=bool(can_draw), log=lambda *a: None)
-        h = next(x for x in rows if x["tf"] == "1h")
-        check("đầu cuối trên nến thật cắt ở nến phá Dow: GBP/CHF 1h CÓ TPS; ghi tps.md, tps.json, tps-ke-hoach.json",
-              h["stage"] == "READY" and all(os.path.isfile(os.path.join(tmp, "quet", x)) for x in ("tps.md", "tps.json"))
-              and os.path.isfile(os.path.join(tmp, "quet", "GBPCHF", "tps-ke-hoach.json")) and "CÓ TPS" in text, str(h.get("stage")))
-        check("đầu cuối: đếm số ca trong dữ liệu đã tải", (m["history"] or {}).get("events", 0) >= 1, str(m["history"]))
-        if can_draw:
-            img = h.get("plan_image") or ""
-            check("đầu cuối: hình _1h_tps.png nằm trong nhận định/GBPCHF, tên khớp mẫu dọn hình", bool(img) and os.path.isfile(img) and os.path.getsize(img) > 30_000
-                  and rc.IMG_RE.match(os.path.basename(img)) is not None, img)
+        os.chdir(tmp)                                                       # hình vẽ vào nhận định/ trong thư mục tạm, không đụng thư mục làm việc
+        rows_e, meta_e, rep_e = run_scan(["EURJPY"], os.path.join(tmp, "scan"), fetch=False, now=now, render=rc.HAVE_MPL, log=lambda *a: None)
+        re_ = rows_e[0]
+        check("đầu cuối trên nến thật cắt ở nến kích hoạt: EUR/JPY CÓ TPS · CÓ KẾ HOẠCH, ghi tps.md, tps.json, tps-ke-hoach.json",
+              re_["stage"] == "READY" and all(os.path.isfile(os.path.join(tmp, "scan", x)) for x in ("tps.md", "tps.json")) and os.path.isfile(re_["files"]["plan"]), re_.get("reason") or re_["stage"])
+        check("đầu cuối: mức hiếm tính từ chính dữ liệu đã tải (có ít nhất 1 lần)", (meta_e["history"] or {}).get("events", 0) >= 1, str(meta_e["history"]))
+        if rc.HAVE_MPL:
+            img = re_.get("plan_image")
+            check("đầu cuối: hình kế hoạch TPS _tps.png nằm trong nhận định/EURJPY và có nội dung", bool(img) and img.endswith("_15m_tps.png") and os.path.getsize(os.path.join(tmp, img)) > 50_000, str(img))
         else:
             print("BỎ QUA: không có matplotlib nên không kiểm phần vẽ hình.")
+        with open(os.path.join(tmp, "scan", "tps.json"), encoding="utf-8") as fh:
+            check("tps.json đọc lại được và ghi tham số đã dùng", json.load(fh)["params"]["min_touches"] == 2)
+        # chạy main() thật hai lượt liên tiếp, chỉ thay hàm tải bằng nến mẫu: lượt cũ rút về tóm tắt (v1.12.3)
         def fake_fetch(pair, out_dir, timeout=300):
-            shutil.copytree(os.path.join(tmp, "nguon", pair), os.path.join(out_dir, pair), dirs_exist_ok=True)
+            shutil.copytree(pdir, os.path.join(out_dir, pair), dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.json", "*.txt"))
             return True, ""
         real_fetch, sf.fetch_pair = sf.fetch_pair, fake_fetch
         try:
-            for name in ("20261223-2300", "20261223-2315"):
+            for name in ("20261103-1500", "20261103-1515"):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    main(["--pairs", "GBPCHF", "--out-dir", os.path.join(tmp, "luot", name)])
+                    main(["--pairs", "EURJPY", "--no-history", "--out-dir", os.path.join(tmp, "luot", name)])
         finally:
             sf.fetch_pair = real_fetch
-        old_ = sorted(os.listdir(os.path.join(tmp, "luot", "20261223-2300", "GBPCHF")))
-        new_ = sorted(os.listdir(os.path.join(tmp, "luot", "20261223-2315", "GBPCHF")))
-        check("hai lượt quét liên tiếp: lượt cũ chỉ còn tóm tắt và kế hoạch", {"m15.csv", "h1.csv", "h4.csv", "a.json"} <= set(new_)
-              and not set(old_) - {"tps-ke-hoach.json"}, f"{old_} {new_}")
-        shutil.copytree(os.path.join(tmp, "nguon"), os.path.join(tmp, "loi"))
-        os.remove(os.path.join(tmp, "loi", "GBPCHF", "h1.csv"))
-        rows_x = run_scan(["GBPCHF"], os.path.join(tmp, "loi"), fetch=False, now=now, log=lambda *a: None)[0]
-        check("thiếu nến của một cặp: LỖI DỮ LIỆU, không làm sập lượt quét", rows_x[0]["stage"] == "ERROR" and "h1.csv" in rows_x[0]["reason"])
-        shutil.copytree(os.path.join(tmp, "nguon"), os.path.join(tmp, "bt"))
-        sigs, bm, brep = run_backtest(["GBPCHF"], os.path.join(tmp, "bt"), fetch=False, spread=1.5, random_n=5, log=lambda *a: None)
-        check("--backtest: ghi tps.md có bảng thống kê, tin-hieu.csv đủ số ca", len(sigs) >= 1 and "| 1h · 3/3 |" in brep
-              and sum(1 for _ in open(os.path.join(tmp, "bt", "tin-hieu.csv"), encoding="utf-8-sig")) == len(sigs) + 1, str(len(sigs)))
-        if can_draw:
-            page = os.path.join(tmp, "bt", "index.html")
-            html_ = open(page, encoding="utf-8").read() if os.path.isfile(page) else ""
-            pngs = os.listdir(os.path.join(tmp, "bt", "hinh")) if os.path.isdir(os.path.join(tmp, "bt", "hinh")) else []
-            check("--backtest: index.html có bộ lọc và popup phóng to, mỗi ca một hình", 'id="lb"' in html_ and "id='m'" in html_
-                  and len(pngs) == len(sigs) + len(bm["pending"]) and html_.count("<figure") == len(pngs), f"{len(pngs)} {len(sigs)}")
+        old_, new_ = (sorted(os.listdir(os.path.join(tmp, "luot", n, "EURJPY"))) if os.path.isdir(os.path.join(tmp, "luot", n, "EURJPY")) else []
+                      for n in ("20261103-1500", "20261103-1515"))
+        check("hai lượt quét TPS liên tiếp: lượt mới đủ nến và kết quả, lượt trước không còn nến hay kết quả chi tiết, vẫn còn tps.md và tps.json",
+              {"m15.csv", "h1.csv", "h4.csv", "a.json", "bao-cao.txt"} <= set(new_) and not set(old_) - {"tps-ke-hoach.json"}
+              and all(os.path.isfile(os.path.join(tmp, "luot", "20261103-1500", x)) for x in ("tps.md", "tps.json")), f"{old_} {new_}")
+        for name in ("loi", "lech"):                                       # quét lại vào thư mục đã có kế hoạch cũ; khung 4h cũ (v1.12.2)
+            shutil.copytree(pdir, os.path.join(tmp, name, "EURJPY"))
+        os.remove(os.path.join(tmp, "loi", "EURJPY", "m15.csv"))
+        with open(os.path.join(pdir, "h4.csv"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        with open(os.path.join(tmp, "lech", "EURJPY", "h4.csv"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines[:-12]) + "\n")
+        rows_x = run_scan(["EURJPY"], os.path.join(tmp, "loi"), fetch=False, now=now, log=lambda *a: None, history=False)[0]
+        check("quét lại mà cặp lỗi dữ liệu: tps-ke-hoach.json của lượt trước bị xóa",
+              rows_x[0]["stage"] == "ERROR" and os.path.isfile(re_["files"]["plan"]) and not os.path.isfile(os.path.join(tmp, "loi", "EURJPY", "tps-ke-hoach.json")))
+        rep_l = run_scan(["EURJPY"], os.path.join(tmp, "lech"), fetch=False, now=now, log=lambda *a: None, history=False)[2]
+        check("khung 4h cũ hơn 12 nến: báo cáo TPS nói rõ dữ liệu lệch thời điểm; lượt quét bình thường thì không",
+              "DỮ LIỆU LỆCH THỜI ĐIỂM" in rep_l and "khung bối cảnh H4 dừng ở" in rep_l and "LỆCH THỜI ĐIỂM" not in rep_e)
     finally:
         os.chdir(cwd)
         shutil.rmtree(tmp, ignore_errors=True)
@@ -532,19 +785,24 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["selftest"]:
         return selftest()
-    ap = argparse.ArgumentParser(description="Rà soát danh sách cặp FOREX tìm mẫu TPS (Thùng Phá Sảnh), khung 15m và 1h.")
+    ap = argparse.ArgumentParser(description="Rà soát danh sách cặp FOREX để tìm mẫu TPS (Thùng Phá Sảnh) theo bộ skill chart-*.")
     ap.add_argument("--pairs", help="danh sách cặp, cách nhau bởi dấu phẩy hoặc khoảng trắng (mặc định: 24 cặp của người dùng)")
-    ap.add_argument("--out-dir", required=True, help="thư mục cho lượt quét này")
-    ap.add_argument("--backtest", action="store_true", help="tìm lại mọi ca trong quá khứ (nến 15m 59 ngày), ghi trang xem hình index.html và tin-hieu.csv")
+    ap.add_argument("--out-dir", required=True, help="thư mục cho lượt quét này (CSV, a.json, bao-cao.txt từng cặp, tps.md, tps.json)")
     ap.add_argument("--no-fetch", action="store_true", help="không tải; dùng nến đã có trong --out-dir/<CẶP>/ (m15.csv, h1.csv, h4.csv)")
+    ap.add_argument("--market", choices=("margin", "spot"), default="margin", help="margin: bán khống được (mặc định, đúng với FX)")
     ap.add_argument("--tz", type=float, default=7.0, help="múi giờ hiển thị so với UTC (mặc định 7)")
-    ap.add_argument("--spread-pips", type=float, help=f"spread khứ hồi (pip) cho mọi cặp (mặc định {SPREAD_DEFAULT:g})")
+    ap.add_argument("--spread-pips", type=float, help="spread khứ hồi (pip) cho mọi cặp; mặc định của bộ skill là 2")
     ap.add_argument("--spread-map", default="", help="spread riêng từng cặp, ví dụ GBPNZD=4,EURNZD=3.5 (thắng --spread-pips)")
     ap.add_argument("--workers", type=int, default=3, help="số luồng tải song song (mặc định 3)")
-    ap.add_argument("--params", default="", help="ghi đè ngưỡng, ví dụ min_optional=2 (xem PARAMS trong tps.py)")
-    ap.add_argument("--render", action="store_true", help="quét hiện tại: vẽ hình cho ca CÓ TPS, CHỜ PHÁ DOW, ĐÃ QUA vào nhận định/<MÃ>/ (cần matplotlib)")
+    ap.add_argument("--params", default="", help="ghi đè ngưỡng dò TPS, ví dụ min_touches=2,leave_atr=0.3 (xem PARAMS trong tps.py)")
+    ap.add_argument("--min-stop-atr", type=float, default=MIN_STOP_ATR, help="dừng lỗ tối thiểu theo ATR khung 1h để tính là đạt chuẩn (mặc định 1, quy tắc "
+                                                                           "của bộ skill; 0 chấp nhận cả dừng lỗ ngắn kiểu TPS)")
+    ap.add_argument("--render", action="store_true", help="vẽ hình kế hoạch TPS cho cặp CÓ TPS, SẮP KÍCH HOẠT và THEO DÕI có kế hoạch (cần matplotlib), lưu vào nhận định/<MÃ>/")
+    ap.add_argument("--full", action="store_true", help="với --render: cặp CÓ TPS vẽ thêm ba hình khung của bộ skill (1h, 15m, 4h)")
     ap.add_argument("--keep", type=int, default=None, help="số bộ hình mới nhất giữ lại cho mỗi cặp ở nhận định/<MÃ>/ (mặc định 1; 0 là không dọn)")
-    ap.add_argument("--keep-scans", type=int, default=sf.KEEP_SCANS, help="số lượt quét mới nhất còn giữ nến và kết quả chi tiết (mặc định 1; 0 là không dọn)")
+    ap.add_argument("--keep-scans", type=int, default=sf.KEEP_SCANS, help="số lượt quét mới nhất còn giữ nến và kết quả chi tiết của mỗi cặp (mặc định 1: các lượt "
+                                                                          "cũ hơn cạnh --out-dir chỉ còn tóm tắt và kế hoạch; 0 là không dọn)")
+    ap.add_argument("--no-history", action="store_true", help="bỏ phần đếm số lần TPS trong dữ liệu đã tải (mặc định có, vài giây)")
     ap.add_argument("--json", action="store_true", help="in kết quả JSON thay vì báo cáo văn bản")
     a = ap.parse_args(argv)
     try:
@@ -552,24 +810,17 @@ def main(argv=None) -> int:
         spread_map = sf.parse_spread_map(a.spread_map)
         params = tps.parse_params(a.params)
         tps.merged_params(params)
-        if (a.spread_pips is not None and a.spread_pips < 0) or (a.keep is not None and a.keep < 0) or a.keep_scans < 0:
-            raise ValueError("--spread-pips, --keep và --keep-scans không được âm")
+        if (a.spread_pips is not None and a.spread_pips < 0) or (a.keep is not None and a.keep < 0) or a.min_stop_atr < 0 or a.keep_scans < 0:
+            raise ValueError("--spread-pips, --keep, --keep-scans và --min-stop-atr không được âm")
     except ValueError as exc:
         print("Lỗi:", exc)
         return 2
-    err = lambda *x: print(*x, file=sys.stderr)
-    if a.backtest:
-        signals, meta, report = run_backtest(pairs, a.out_dir, fetch=not a.no_fetch, tz=a.tz, spread=a.spread_pips, spread_map=spread_map,
-                                             workers=a.workers, params=params, log=err)
-        print(json.dumps({"version": VERSION, "meta": meta, "signals": signals}, ensure_ascii=False, default=str) if a.json else report)
-        page = os.path.join(a.out_dir, "index.html")
-        err(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: tps.md, tps.json, tin-hieu.csv" + (", index.html (mở để xem hình)" if os.path.isfile(page) else ""))
-        return 0 if meta["pairs"] else 1
-    rows, meta, report = run_scan(pairs, a.out_dir, fetch=not a.no_fetch, tz=a.tz, spread=a.spread_pips, spread_map=spread_map, workers=a.workers,
-                                  render=a.render, keep=a.keep, params=params, log=err)
+    rows, meta, report = run_scan(pairs, a.out_dir, fetch=not a.no_fetch, market=a.market, tz=a.tz, spread=a.spread_pips, spread_map=spread_map,
+                                  workers=a.workers, render=a.render, full=a.full, keep=a.keep, params=params, min_stop_atr=a.min_stop_atr,
+                                  history=not a.no_history, log=lambda *x: print(*x, file=sys.stderr))
     print(json.dumps({"version": VERSION, "meta": meta, "rows": rows}, ensure_ascii=False, indent=1, default=str) if a.json else report)
-    err(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: tps.md, tps.json và thư mục từng cặp.")
-    sf.tidy_old_scans(a.out_dir, sorted({r["pair"] for r in rows if r["stage"] != "ERROR"}), a.keep_scans, log=err)
+    print(f"\nĐã ghi vào {os.path.abspath(a.out_dir)}: tps.md, tps.json và thư mục từng cặp (a.json, bao-cao.txt, CSV).", file=sys.stderr)
+    sf.tidy_old_scans(a.out_dir, [r["pair"] for r in rows if r["stage"] != "ERROR"], a.keep_scans, log=lambda *x: print(*x, file=sys.stderr))
     return 0 if any(r["stage"] != "ERROR" for r in rows) else 1
 
 

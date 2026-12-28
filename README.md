@@ -1,6 +1,6 @@
 # Build Skill Detect Chart — Bộ skill đọc biểu đồ (`chart-*`)
 
-> **Phiên bản bộ skill:** `v1.13.0` (cập nhật 25/12/2026)  
+> **Phiên bản bộ skill:** `v1.12.4` (cập nhật 24/12/2026)  
 > Bộ **13 skill Markdown** theo định dạng mở `SKILL.md` hướng dẫn AI agent đọc biểu đồ giá **crypto**, **ngoại hối (FX)** và (từ v1.11) **vàng XAUUSD** theo hướng top-down: cấu trúc Dow, bộ lọc xu hướng EMA 34/89, Fibonacci thoái lui & mở rộng, phân kỳ MACD, vùng gom/xả, kế hoạch quản lý vốn cố định, và (từ v1.10) mẫu **TPS (Thùng Phá Sảnh)** do người dùng đặt tên.
 
 Nội dung được tóm lược bằng lời riêng từ tài liệu *Jesse Livermore Fibo* (76 trang, khóa học Telegram tháng 5–6/2018), có gắn nhãn nguồn rõ ràng để phân biệt quy tắc gốc và phần bổ sung.
@@ -20,7 +20,7 @@ Build-Skill-Detect-Chart/
 │   ├── vi-du-hinh/                # Ảnh PNG minh họa mẫu (LINKUSDT, USDJPY)
 │   ├── chart-playbook/            # Skill điều phối trung tâm, references/, scripts/, evals/
 │   ├── chart-fx-scan/             # Quét 24 cặp tiền FX và vàng XAUUSD
-│   ├── chart-setup-tps/           # Mẫu TPS (Thùng Phá Sảnh): luật của người dùng, bộ dò tps.py
+│   ├── chart-setup-tps/           # Mẫu TPS (Thùng Phá Sảnh): định nghĩa, trạng thái, bộ dò tps.py
 │   ├── chart-tps-scan/            # Quét 24 cặp FX tìm mẫu TPS (scan_tps.py)
 │   ├── chart-trendline/           # Cách vẽ và kiểm đường xu hướng, khi nào coi là bị phá
 │   ├── chart-dow-structure/       # Điểm xoay, C1/C2, trạng thái cấu trúc
@@ -45,9 +45,9 @@ Build-Skill-Detect-Chart/
 |---|---|---|
 | `chart-playbook` | Quy trình 6 bước, thời điểm vào lệnh (kèm 12 ví dụ ảnh), bảng tình huống, script & evals | Điểm vào chung cho mọi yêu cầu đọc biểu đồ / lập kế hoạch |
 | `chart-fx-scan` | Quét 24 cặp FX và vàng XAUUSD, xếp nhóm (Có kế hoạch / Sắp kích hoạt / Theo dõi / Không vào được / Đứng ngoài) và vẽ hình kế hoạch | "Rà soát forex", "quét các cặp", "cặp nào vào lệnh được" |
-| `chart-setup-tps` | **Mẫu TPS (Thùng Phá Sảnh)** theo luật của người dùng, nến 15m hoặc 1h: giá cùng phía EMA34/89 ở 15m, 1h, 4h; EMA34 đúng phía EMA89 ở khung vào; phá Dow 1-2-3; phụ: phá trend, hồi về VGT, test lại (đạt 1/3 trở lên thì đưa ra, người dùng tự quyết); bộ dò `tps.py` (cách đo là `[ADD]`) | "TPS", "Thùng Phá Sảnh", "có TPS không" |
-| `chart-tps-scan` | Quét 24 cặp FX tìm TPS (Có TPS / Chờ phá Dow / Đã qua / Không có), hình từng ca; `--backtest` tìm lại quá khứ với trang xem lọc và phóng to hình | "Rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không", "backtest TPS" |
-| `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (2 đỉnh hoặc 2 đáy, không đâm xuyên qua nến) và khi nào coi là bị phá | "Vẽ trendline thế nào", "phá trendline chưa" |
+| `chart-setup-tps` | **Mẫu TPS (Thùng Phá Sảnh)** của người dùng: 4h giá trên (dưới) cả EMA34 và EMA89, 15m có đường xu hướng của nhịp hồi, nến phá đường và vượt EMA34, test lại hộp, hình thành Dow; bộ dò `tps.py` (mọi ngưỡng là `[ADD]`, chưa có thống kê) | "TPS", "Thùng Phá Sảnh", "có TPS không" |
+| `chart-tps-scan` | Quét 24 cặp FX tìm TPS và xếp nhóm (Có TPS / Sắp kích hoạt / Theo dõi / Không vào được / Đã qua / Không có), vẽ hình có đường xu hướng, hộp và mức Dow, báo mức hiếm | "Rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không" |
+| `chart-trendline` | Cách vẽ và kiểm đường xu hướng của nhịp hồi (từ 3 điểm chạm, cắt râu bất thường) và khi nào coi là bị phá | "Vẽ trendline thế nào", "phá trendline chưa" |
 | `chart-dow-structure` | Xác định điểm xoay, sóng C1/C2 và trạng thái cấu trúc | Xác định xu hướng, kiểm tra nhịp hồi xong chưa |
 | `chart-trend-filter` | Lọc xu hướng chính bằng EMA 34/89 trên hai khung (chỉ mua / chỉ bán / đứng ngoài) | Hỏi xu hướng chính, trước mọi setup |
 | `chart-fib-retracement` | Đo độ hồi C2 so với C1 (nông / sâu / rủi ro đảo chiều) | Đánh giá sức mạnh nhịp hồi |
@@ -96,8 +96,6 @@ Xu hướng chính được đọc từ **hai khung** (bối cảnh + chính); n
   > Dùng skill `chart-fx-scan` rà soát các cặp forex để tìm cơ hội vào lệnh. Vốn 10.000 USD, lỗ tối đa 0,5% mỗi lệnh, spread mặc định 1,5 pip.
 - **Quét mẫu TPS (Thùng Phá Sảnh) trên 24 cặp FX:**
   > Hãy rà soát tất cả các cặp FOREX xem có cặp nào theo mô hình TPS không?
-- **Tìm mẫu TPS trong quá khứ (backtest):**
-  > Dùng skill `chart-tps-scan` backtest mẫu TPS trên 24 cặp FOREX và gửi mình trang xem hình.
 
 ### 3. Script Python tùy chọn & kiểm tra
 Python 3 (thư viện chuẩn) là đủ cho phân tích và tải dữ liệu; chỉ `render_chart.py` cần thêm `matplotlib`:
@@ -136,12 +134,11 @@ Theo báo cáo [backtest/BAO-CAO.md](backtest/BAO-CAO.md) (chạy trên nến đ
 - **Phạm vi không bao gồm:** mẫu nến đảo chiều, phân tích khối lượng giao dịch, tin tức vĩ mô, chính sách ngân hàng trung ương, swap, funding fee và trượt giá.
 - **FX là phần mở rộng `[ADD]`:** không nằm trong tài liệu gốc và 15 cặp chéo trong danh sách quét 24 cặp nằm ngoài mẫu hiệu chỉnh ban đầu.
 - **Vàng XAUUSD là phần mở rộng `[ADD]`:** đo trên khoảng một năm giá chỉ số (không phải giá sàn), chưa backtest riêng.
-- **TPS (luật của người dùng, 25/12/2026):** thử trên nến 27/10 đến 24/12/2026 (24 cặp, chốt 2R): ca đủ 3/3 ở 15m trung bình `−0,08R`, không hơn vào ngẫu nhiên; ở 1h `+0,17R` trên 105 ca, chưa đủ để kết luận. Chi tiết: `bo-skill-doc-bieu-do/chart-setup-tps/SKILL.md`.
 
 ---
 
 ## Tài liệu tham khảo thêm
 
-- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.13.0`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
+- Tài liệu chi tiết & lịch sử phiên bản (`v1.0` → `v1.12.4`): [bo-skill-doc-bieu-do/README.md](bo-skill-doc-bieu-do/README.md)
 - Chỉ dẫn gọn cho AI agent: [bo-skill-doc-bieu-do/AGENTS.md](bo-skill-doc-bieu-do/AGENTS.md)
 - Báo cáo kiểm thử quá khứ: [backtest/BAO-CAO.md](backtest/BAO-CAO.md)

@@ -1,8 +1,8 @@
 # Hình ví dụ
 
-Tám hình PNG để người đọc thấy định dạng đầu ra của bộ skill: ba hình crypto (LINKUSDT, bộ khung 1d, 4h, 1h) và ba hình ngoại hối (USDJPY, hồ sơ FX, bộ khung 4h, 1h, 15m) do `chart-playbook/scripts/render_chart.py` vẽ, và hai hình mẫu TPS (GBPCHF 1h bán, USDJPY 15m mua) do `scripts/tps_chart.py` vẽ (từ 1.13).
+Tám hình PNG do `chart-playbook/scripts/render_chart.py` vẽ, để người đọc thấy định dạng đầu ra của bộ skill: ba hình crypto (LINKUSDT, bộ khung 1d, 4h, 1h), ba hình ngoại hối (USDJPY, hồ sơ FX, bộ khung 4h, 1h, 15m) và hai hình kế hoạch của mẫu TPS (EURJPY mua, AUDUSD bán, từ 1.10).
 
-Sáu hình crypto và ngoại hối vẽ bằng bản 1.6.2 (chân hình ghi v1.6.2) và không vẽ lại cho bản 1.7. Bản 1.7 chỉ đổi cách vẽ thẻ RR của setup A khi nến kích hoạt đã đóng cửa vượt điểm cuối C1; các hình ở đây không thuộc trường hợp đó (hình LINKUSDT 1h có điểm cuối C1 còn phía trước, hình USDJPY 15m chưa kích hoạt). Ảnh chụp biểu đồ thật làm ví dụ cho thời điểm vào lệnh (không phải hình do script vẽ) nằm ở `chart-playbook/references/examples/`, giải thích ở `chart-playbook/references/entry-timing.md`.
+Sáu hình này vẽ bằng bản 1.6.2 (chân hình ghi v1.6.2) và không vẽ lại cho bản 1.7. Bản 1.7 chỉ đổi cách vẽ thẻ RR của setup A khi nến kích hoạt đã đóng cửa vượt điểm cuối C1; các hình ở đây không thuộc trường hợp đó (hình LINKUSDT 1h có điểm cuối C1 còn phía trước, hình USDJPY 15m chưa kích hoạt). Ảnh chụp biểu đồ thật làm ví dụ cho thời điểm vào lệnh (không phải hình do script vẽ) nằm ở `chart-playbook/references/examples/`, giải thích ở `chart-playbook/references/entry-timing.md`.
 
 ## Ngoại hối: USDJPY (`USDJPY_20261217-1000_*.png`), bộ khung FX: 4h bối cảnh, 1h chính, 15m vào lệnh
 
@@ -20,14 +20,14 @@ python chart-playbook/scripts/render_chart.py auto --analysis a.json --dir du_li
 
 (Bản 1.3 vẽ USDJPY bằng bộ khung crypto 4h, 1h, 1d; ví dụ đó nay ở `worked-examples.md` mục 13b để so sánh. Nến 15m của Yahoo chỉ có 60 ngày gần nhất nên lệnh trên cho dữ liệu hiện tại, không tái tạo được đúng thời điểm của hình này.)
 
-## Mẫu TPS (luật mới, v1.13): hai hình `..._tps.png`
+## Mẫu TPS (v1.10): hai hình kế hoạch `..._15m_tps.png`
 
-Hai hình do `chart-playbook/scripts/tps_chart.py` vẽ từ nến thật đã lưu, **cắt đúng ở nến phá Dow** (chỉ dùng nến đã đóng tới đó). Hình vẽ đỉnh neo và điểm 1-2-3, mức Dow (đường tím nét đứt), đường xu hướng qua 2 đỉnh (hoặc 2 đáy) và nến phá trend (vòng tròn), điểm vào, dừng lỗ sát và rộng, đỉnh neo, 2R và danh sách điều kiện. TPS không có trong tài liệu gốc; hai ca là ví dụ minh họa đủ 3/3 điều kiện phụ, không phải bằng chứng.
+Hai hình do `chart-playbook/scripts/scan_tps.py --render` (lệnh `render_chart.py plan` với khóa `tps`) vẽ từ nến 15m thật đã lưu, **cắt đúng ở nến kích hoạt** (chỉ dùng nến đã đóng tới đó). Cả hai là ca CÓ TPS · CÓ KẾ HOẠCH; hình vẽ đường xu hướng và các điểm chạm (chấm đỏ), nến phá (tam giác), hộp test lại (vùng xám), cực trị test (chấm xanh đậm), mức Dow (đường tím nét đứt), nến kích hoạt (dải tím), điểm vào (1), mục tiêu 1 = đỉnh neo (2), hai dừng lỗ sát và rộng (3) kèm ATR khung 1h. Thẻ chú thích đặt ngược phía thường lệ (mua: ở dưới; bán: ở trên) để không che đường xu hướng. TPS không có trong tài liệu gốc: định nghĩa và mọi ngưỡng là [ADD], chưa có thống kê; hai ca là ví dụ minh họa chọn sau khi biết chúng thỏa mẫu, không phải bằng chứng.
 
-- **`GBPCHF_20261223-2200_1h_tps.png` (BÁN):** ca người dùng vẽ: giá dưới cả hai EMA ở 15m, 1h, 4h; đường tăng qua các đáy của nhịp hồi bị phá rồi test lại; nến 1h đóng cửa 23:00 ngày 23/12 thủng đáy 2 (1.10411), vào 1.10372; dừng lỗ sát 1.10618, rộng 1.10785; đáy neo 1.10337 rất gần (dưới 0.1R). Dữ liệu: `chart-setup-tps/evals/gbpchf-tps-user-example/files/`.
-- **`USDJPY_20261224-1145_15m_tps.png` (MUA):** giá trên cả hai EMA; nến 15m đóng cửa 12:00 ngày 24/12 vượt đỉnh 2, vào 161.829, dừng lỗ sát 161.739 (khoảng 9 pip), đỉnh neo 161.949.
+- **`EURJPY_20261103-1500_15m_tps.png` (MUA):** 4h trên cả hai EMA; đường giảm từ đỉnh neo 177.26 qua hai đỉnh thấp dần (3 điểm chạm); nến phá và vượt EMA34 đóng cửa 14:30, test hộp 14:45, nến đóng cửa 15:00 vượt mức Dow 176.763. Vào ≈ 176.776; dừng lỗ sát 176.664 (0.7 ATR 1h: dưới quy tắc 1 ATR của bộ skill, ghi rõ trên hình) và rộng 176.494 (1.7 ATR 1h); mục tiêu 1 là đỉnh neo 177.258, RR ≈ 3.5 và 1.5 sau spread 2 pip. Cờ: nhịp hồi trước TPS sâu 81% đợt đi trước. Dữ liệu: `chart-setup-tps/evals/eurjpy-tps-from-real-candles/files/`.
+- **`AUDUSD_20261210-1430_15m_tps.png` (BÁN):** 4h dưới cả hai EMA; đường tăng qua ba đáy cao dần; nến kích hoạt đóng cửa 14:30 thủng mức Dow 0.65872. Vào ≈ 0.65841; dừng lỗ sát 0.65948 (1.0 ATR 1h) và rộng 0.66061 (2.1 ATR 1h); mục tiêu 1 là đáy neo 0.65548, RR ≈ 2.15 và 1.14. Cờ: bộ skill chính (4h + 1h) đứng ngoài cặp này vì 1h chưa rõ hướng (TPS chỉ đòi 4h), nhịp hồi trước TPS sâu 85%.
 
-Vẽ lại với dữ liệu của bạn: `python chart-playbook/scripts/scan_tps.py --out-dir quet-tps/x --render`.
+Chân hai hình ghi bản 1.10.0 của bộ skill. Vẽ lại với dữ liệu của bạn: `python chart-playbook/scripts/scan_tps.py --out-dir quet-tps/x --render`.
 
 ## Crypto: LINKUSDT (`LINKUSDT_20261216-1400_*.png`)
 

@@ -3,9 +3,8 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.13.0"
+version: "1.12.4"
 language: "vi"
-changes_in_1_13_0: "mẫu TPS theo luật người dùng chốt ngày 25/12/2026 (bắt buộc EMA 15m/1h/4h, EMA34 đúng phía EMA89 ở khung vào, phá Dow 1-2-3; phụ: phá trend, VGT, test lại; khung 15m và 1h); scripts/tps.py, scan_tps.py viết lại, thêm tps_chart.py và --backtest; đường xu hướng cần 2 đỉnh và không cắt nến; không đổi quy tắc hay tham số của setup A, B, C, scan_fx.py, crypto, vàng"
 changes_in_1_12_4: "mọi nhận định về một mã đều kèm hình, kể cả câu hỏi hẹp, theo yêu cầu của người dùng; render_chart.py tự chuyển sang Python có matplotlib; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_2: "sửa lỗi sau rà soát mã: tên mã có đuôi sàn (EURUSDm) dùng hồ sơ fx; bảng quét nhắc C2 hồi sâu và phân kỳ ngược hướng ở khung 4h; báo khi các khung lệch thời điểm; kiểm vốn và mức lỗ; CSV hỏng, trùng dòng; kế hoạch cũ còn sót; không đổi quy tắc hay tham số vào lệnh"
@@ -63,7 +62,7 @@ timeframes:
     crypto: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD"}
     fx: {value: {context: "H4", primary: "H1", entry: "M15", entry_alt: "H1 (ngay trên khung chính)"}, src: "ADD"}
     gold: {value: {context: "D1", primary: "H4", entry: "H1", entry_alt: "H4 (ngay trên khung chính)"}, src: "ADD; theo yêu cầu vàng của người dùng 23/12/2026; --asset-class fx hoặc analyze_gold.py --frame-set fx cho bộ khung 4h + 1h + 15m"}
-  main_trend: {value: "xu hướng chính = trạng thái UP/DOWN/UNCLEAR của khung bối cảnh và khung chính, cùng một quy tắc: cùng hướng thì rõ; UP và DOWN ngược nhau thì BIAS = STAND_ASIDE (xung đột tầng 1); khung bối cảnh UNCLEAR thì giữ BIAS của khung chính và ghi 'mới một khung xác nhận'; thiếu khung bối cảnh thì chạy bằng một khung và có cờ", src: "ADD"}
+  main_trend: {value: "xu hướng chính = trạng thái UP/DOWN/UNCLEAR của khung bối cảnh và khung chính, cùng một quy tắc: cùng hướng thì rõ; UP và DOWN ngược nhau thì BIAS = STAND_ASIDE (xung đột tầng 1); khung bối cảnh UNCLEAR thì BIAS = STAND_ASIDE (từ 26/12/2026); thiếu khung bối cảnh thì chạy bằng một khung và có cờ", src: "ADD"}
   context_gate: {value: true, src: "ADD; analyze --context-warn-only (PARAMS context_gate = false) đưa về cách của 1.3: khung bối cảnh ngược chỉ cảnh báo"}
   entry_on_primary: {value: "truyền cùng tệp cho --primary và --entry-frame (hoặc analyze --dir --entry-on-primary); BIAS chỉ có hướng khi một nến khung chính đã đóng lại phía thuận xu thế; hình vào lệnh có đuôi _vao-lenh", src: "ADD"}
   mismatch_flag: {value: "khung truyền vào khác bộ khung của hồ sơ (hoặc khung bối cảnh không lớn hơn khung chính, khung vào lớn hơn khung chính) thì analyze vẫn chạy nhưng có cờ; frame_set.matches = false", src: "ADD"}
@@ -199,6 +198,7 @@ extension:
   use_as_reversal_signal: {value: false, src: "DOC tr.18"}
 
 setups:
+  a_confluence: {value: "điểm cộng 0-2 cho setup A, đo trên khung chính: +1 C2 hồi 38.2-50% C1 (hai thang lấy mức sâu hơn); +1 đỉnh/đáy cũ đã bị đóng cửa phá nằm cách điểm hồi xa nhất không quá 0.5 ATR; chỉ ghi chú, không đổi điều kiện vào, dừng lỗ, mục tiêu, khối lượng, nhóm", src: "ADD; người dùng đồng ý 27/12/2026; chưa backtest"}
   ema_value_zone:
     trigger: {value: "nến khung vào đóng cửa trên cả EMA34 và EMA89 sau khi đã có nến đóng cửa dưới một trong hai", src: "DOC tr.40; chi tiết: ADD"}
     stop: {value: "dưới đáy nhịp hồi (hỗ trợ gần nhất)", src: "DOC tr.37"}
@@ -325,38 +325,44 @@ illustration:
   non_default_param_note: {value: "chân hình ghi hồ sơ fx (màu xám) khi asset_class.profile là fx, và dòng 'Tham số ghi đè' (màu cảnh báo) khi người chạy ghi đè tham số bằng --flat-atr, --flat-pct hoặc --cap-pct; kết quả analyze cũ chưa có asset_class thì vẫn ghi khi params.flat_pct khác 1", src: "ADD"}
   default_source_label: {value: "Binance với hồ sơ crypto, Yahoo Finance với hồ sơ fx; dữ liệu nơi khác thì truyền --exchange", src: "ADD"}
   intermediate_extension_label: {value: "mức extension đạt chuẩn RR nhưng không phải TP1 hoặc TP2 được vẽ kèm nhãn 'mức trung gian'", src: "ADD"}
-  tps_plan_chart: {value: "hình TPS do scripts/tps_chart.py vẽ (1920x960): tệp MÃ_THỜIĐIỂM_15m_tps.png hoặc _1h_tps.png: đỉnh neo, điểm 1-2-3, mức Dow, đường xu hướng và nến phá, điểm vào, dừng lỗ sát và rộng, đỉnh neo, 2R, danh sách điều kiện; tệp _tps thuộc cùng bộ hình khi dọn", src: "ADD (v1.13)"}
+  tps_plan_chart: {value: "hình kế hoạch TPS: tệp MÃ_THỜIĐIỂM_15m_tps.png (setup TPS của render_chart.py plan, khóa tps trong tệp kế hoạch): đường xu hướng và điểm chạm, nến phá, hộp test lại, cực trị test, mức Dow, nến kích hoạt; thẻ chú thích đặt ngược phía thường lệ để không che đường; tệp _tps thuộc cùng bộ hình khi dọn", src: "ADD (v1.10)"}
 
-# Mẫu TPS (Thùng Phá Sảnh) của người dùng: chart-playbook/scripts/tps.py (PARAMS), scan_tps.py, tps_chart.py. KHÔNG có trong tài liệu gốc: tên và điều kiện là của người dùng
-# (lời nói, 8 ảnh ví dụ 22/12/2026, luật chốt 25/12/2026 sau khi xem hình dò ra); số đo là ADD. Đơn vị ATR là ATR(14) của khung đang dò. Mua; bán là ảnh gương.
+# Mẫu TPS (Thùng Phá Sảnh) của người dùng, v1.10: chart-playbook/scripts/tps.py (PARAMS) và scan_tps.py. KHÔNG có trong tài liệu gốc: tên và ý là của người dùng (lời nói và 8 ảnh ví dụ, 22/12/2026),
+# mọi ngưỡng là ADD, chưa hiệu chỉnh trên dữ liệu, chưa backtest. Tài liệu chỉ liệt kê ba cách vào lệnh riêng lẻ (phá cản Dow, phá trendline, vùng giá trị EMA: DOC tr.25, 37, 40).
+# Đơn vị ATR là ATR(14) của khung 15m trừ khi ghi khác. Mua; bán là ảnh gương.
 tps:
-  entry_frames: {value: "15m và 1h", src: "ADD; người dùng chốt 25/12/2026"}
-  required_price_ema: {value: "giá đóng cửa nến vào trên cả EMA34 và EMA89 ở 15m, 1h, 4h (hai khung kia lấy nến đã đóng gần nhất, giá vào cũng trên hai EMA của chúng)", src: "ADD; người dùng chốt 25/12/2026"}
-  required_ema_order: {value: "EMA34 trên EMA89 ở khung vào", src: "ADD; người dùng chốt 25/12/2026"}
-  required_dow_123: {value: "đáy hồi (1), đỉnh (2), đáy cao hơn (3), nến đóng cửa vượt đỉnh (2) lần đầu; nến đó là nến vào", src: "ADD; người dùng: giá luôn phá Dow mới kích hoạt"}
-  optional_conditions: {value: "phá trend, hồi về VGT, test lại; đưa ra khi đạt từ min_optional", src: "ADD; người dùng: thiếu 1 đến 2 điều kiện vẫn đưa ra"}
-  min_optional: {value: 1, src: "ADD"}
-  zz_atr: {value: 1.0, src: "ADD; điểm xoay nhỏ (đỉnh 2, đáy 3): đảo chiều từ mức này"}
-  lookback_bars: {value: 96, src: "ADD; đỉnh neo cách nến vào không quá chừng này nến"}
-  max_p1_age_bars: {value: 48, src: "ADD"}
-  min_drop_atr: {value: 2.0, src: "ADD; nhịp hồi giảm từ đỉnh neo ít nhất mức này"}
-  max_wait_bars: {value: 16, src: "ADD; phá đỉnh 2 trong chừng này nến sau đáy 3"}
-  min_gap_bars: {value: 8, src: "ADD; hai ca cùng phía, cùng khung cách nhau ít nhất"}
-  line_points: {value: 2, src: "ADD; người dùng chốt 25/12/2026: 2 đỉnh là kẻ được"}
-  line_min_span_bars: {value: 6, src: "ADD"}
-  line_min_drop_atr: {value: 0.4, src: "ADD; khớp đường người dùng vẽ trên GBP/CHF (0.8 ATR)"}
-  touch_tol_atr: {value: 0.35, src: "ADD; chỉ để chọn đường nhiều điểm chạm"}
-  break_buf_atr: {value: 0.05, src: "ADD"}
-  wick_tol_atr: {value: 0.2, src: "ADD; trước nến phá râu chỉ lố tối đa mức này"}
-  body_tol_atr: {value: 0.05, src: "ADD; người dùng: đường không được đâm xuyên qua giá"}
-  break_window_bars: {value: 16, src: "ADD; cú phá trend không cách nến vào quá"}
-  fail_tol_atr: {value: 0.5, src: "ADD; sau khi phá, đóng cửa quay hẳn về phía cũ là phá hụt"}
-  vgt_tol_atr: {value: 0.3, src: "ADD; hồi về VGT và test lại"}
-  stop_buf_atr: {value: 0.25, src: "ADD; dừng lỗ sát sau điểm 3, rộng sau điểm 1"}
-  targets: {value: "đỉnh neo và 2R (tham khảo); chưa phá đỉnh neo thì chưa có Fibo extension", src: "ADD; DOC tr.10, 15, 21"}
-  ready_age_bars: {value: 2, src: "ADD; còn là CÓ TPS"}
-  passed_bars: {value: 16, src: "ADD; ĐÃ QUA được nêu trong chừng này nến"}
-  flags_not_filters: {value: "đỉnh neo dưới 1R; dừng lỗ sát dưới 1 ATR 1h; giá quá xa EMA (4 ATR EMA34, 6 ATR EMA89); nến phá Dow dài trên spike_atr = 3 ATR; phân kỳ ngược hướng ở 1h; bộ skill chính đứng ngoài hoặc ngược hướng", src: "ADD; người dùng chốt: không loại, tự quyết"}
-  spike_atr: {value: 3.0, src: "ADD"}
-  spread_default_pips: {value: 2.0, src: "ADD; như analyze"}
-  evidence_level: {value: "backtest 25/12/2026 (24 cặp, nến 27/10 đến 24/12, spread 1.5 pip, chốt 2R): đủ 3/3 ở 15m 33% và -0.08R (ngẫu nhiên -0.06R, không hơn); ở 1h 41% và +0.17R (ngẫu nhiên +0.02R, 105 ca, chưa đủ để kết luận)", src: "ADD"}
+  trend_filter: {value: "nến 4h đã đóng gần nhất có giá đóng cửa trên cả EMA34 và EMA89 (mua) hoặc dưới cả hai (bán); giữa hai EMA thì không xét; vào ở 1h chỉ đòi 4h; vào ở 15m đòi thêm 1h cùng chiều (từ 26/12/2026)", src: "ADD; lời người dùng: H4 giá trên EMA 34 và 89"}
+  entry_frame: {value: "15m; ảnh 5 phút của người dùng là cùng mẫu ở khung nhỏ hơn, bộ dò chỉ chạy 15m", src: "ADD"}
+  lookback_bars: {value: 160, src: "ADD; khoảng 40 giờ giao dịch"}
+  pivot_atr: {value: 1.5, src: "ADD; ngưỡng đảo chiều của zigzag khi tìm đỉnh xoay của nhịp hồi"}
+  anchors_top: {value: 4, src: "ADD; chỉ thử 4 đỉnh cao nhất làm đỉnh neo"}
+  min_touches: {value: 2, src: "ADD; kể cả đỉnh neo; người dùng 26/12/2026: TPS không bắt buộc 3 điểm"}
+  touch_tol_atr: {value: 0.35, src: "ADD"}
+  min_span_bars: {value: 4, src: "ADD"}
+  min_drop_atr: {value: 2.0, src: "ADD; đường phải hạ ít nhất chừng này ATR từ đỉnh neo tới điểm chạm cuối"}
+  close_tol_atr: {value: 0.10, src: "ADD; trước khi phá không nến nào đóng cửa trên đường quá mức này"}
+  higher_high_atr: {value: 0.25, src: "ADD; không đỉnh nào cao hơn đỉnh neo quá mức này trước khi phá"}
+  max_gap_bars: {value: 24, src: "ADD; điểm chạm cuối cách nến phá (hoặc hiện tại) tối đa chừng này nến"}
+  wick_cap_atr: {value: 1.0, src: "ADD; râu dài hơn mức này quá thân nến bị cắt khi dựng đường và đo Dow; tài liệu dặn bỏ qua râu bất thường khi kéo Fibo: DOC tr.21, 31"}
+  break_buf_atr: {value: 0.05, src: "ADD; nến phá đóng cửa trên đường ít nhất mức này"}
+  vgt_tol_atr: {value: 0.30, src: "ADD; nhịp hồi về VGT nếu đáy nến chạm EMA34 cộng mức này"}
+  cross_window_bars: {value: 8, src: "ADD; có nến đóng cửa dưới hoặc bằng EMA34 trong chừng này nến trước nến phá"}
+  conf_hard_atr: {value: 0.8, src: "ADD; lúc phá đường và EMA34 cách nhau tối đa mức này (hai mức trùng nhau)"}
+  require_ema_order: {value: 1, src: "ADD; lúc phá EMA34 không thấp hơn EMA89 quá ema_order_tol_atr (xu hướng mạnh ở cả 15m); 0 là bỏ điều kiện"}
+  ema_order_tol_atr: {value: 0.3, src: "ADD"}
+  box_top_atr: {value: 0.30, src: "ADD (test_tol_atr); đỉnh hộp = cao nhất của mức đường tại nến phá và EMA34, cộng mức này"}
+  box_bottom_atr: {value: 0.25, src: "ADD (hold_atr); đáy hộp = thấp nhất của đường tại nến phá, EMA34 và EMA89, trừ mức này (VGT); đóng cửa dưới đáy hộp là phá hụt"}
+  leave_atr: {value: 0.5, src: "ADD; trước khi quay lại test giá phải rời đỉnh hộp ít nhất mức này"}
+  dow_after_test_bars: {value: 1, src: "ADD; nến hình thành Dow đến sau nến test ít nhất chừng này nến"}
+  max_wait_test_bars: {value: 16, src: "ADD; chờ quay lại test tối đa 4 giờ kể từ nến phá"}
+  max_test_bars: {value: 12, src: "ADD; chờ hình thành Dow tối đa 3 giờ kể từ lần test đầu"}
+  runaway_atr: {value: 3.0, src: "ADD; đã phá mà giá chạy xa hộp quá mức này chưa test thì bỏ (không đuổi)"}
+  ready_age_bars: {value: 2, src: "ADD; TRIGGER còn là CÓ TPS nếu nến kích hoạt cách nến cuối không quá 2 nến, RR tính lại ở giá hiện tại"}
+  passed_show_bars: {value: 16, src: "ADD (scan_tps.PASSED_SHOW_BARS); TPS đã kích hoạt cách đây quá 16 nến (4 giờ) thì không nêu"}
+  stop_buf_atr: {value: 0.25, src: "ADD; dừng lỗ sát = sau cực trị lần test, dừng lỗ rộng = sau cực trị nhịp hồi, cùng đệm này"}
+  first_target: {value: "đỉnh neo (điểm cuối C1 của nhịp 15m); chưa phá thì chưa có Fibo extension", src: "ADD; theo quy tắc chung của bộ skill, DOC tr.10, 15, 21"}
+  min_stop_atr_primary: {value: 1.0, src: "ADD; dừng lỗ từ 1 ATR khung 1h cho CÓ TPS, như scan_fx.py; --min-stop-atr 0 chấp nhận dừng lỗ ngắn kiểu TPS (người dùng nói thưởng thêm nếu SL ngắn)"}
+  blockers: {value: "giá quá xa EMA ở phía thuận (4 ATR EMA34, 6 ATR EMA89) ở khung 1h hoặc 15m; phân kỳ MACD ngược hướng còn hiệu lực ở khung 1h; RR tới đỉnh neo < 1 sau spread; giá đã vượt đỉnh neo; KHÔNG áp điều kiện C2 hồi quá 76.4% của scan_fx.py", src: "ADD; DOC tr.23, 32-33, 36"}
+  pullback_shape: {value: "loại (không báo, không theo dõi) khi nhịp hồi lấy lại hơn max_retr = 0.618 đợt đẩy, hoặc dài hơn max_time = 3 lần số nến của đợt đẩy, hoặc hơn max_wrong_ema = 0.5 số nến đóng cửa ngược phía cả EMA34 lẫn EMA89; đợt đẩy đo từ điểm đảo chiều leg_atr = 4 ATR gần nhất trước đỉnh neo (tìm trong leg_lookback = 300 nến); 0 là tắt", src: "ADD; ba điều kiện người dùng đồng ý 27/12/2026, con số do người soạn đặt"}
+  flags_info_only: {value: "nến phá dài hơn spike_atr = 3 ATR (thường là tin tức); bộ skill chính (4h + 1h) đứng ngoài hoặc ngược hướng", src: "ADD"}
+  evidence_level: {value: "không có thống kê và chưa backtest; 8 ảnh ví dụ chọn sau khi biết kết quả; bộ dò tìm thấy 6 lần kích hoạt trong 686 ngày-cặp nến 15m đã lưu (9 cặp chính 59 ngày, 15 cặp chéo khoảng 10 ngày), cỡ 0.26 lần mỗi cặp mỗi tháng (22/12/2026)", src: "ADD"}

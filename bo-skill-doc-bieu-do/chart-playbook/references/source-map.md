@@ -70,7 +70,7 @@ Mục đích: cho phép kiểm tra từng quy tắc về đúng trang gốc, bi�
 
 | Vấn đề | Trong nguồn | Cách xử lý |
 |---|---|---|
-| Hướng kéo Fibo retracement | Lời văn (tr.5): C1 tăng kéo từ trên xuống, C1 giảm kéo từ dưới lên. Hình (tr.4, 5, 7): kéo xuôi chiều xu thế | Quy mọi thứ về `depth %`; xem bảng quy đổi ở `chart-fib-retracement` |
+| Hướng kéo Fibo retracement | Lời văn (tr.5): C1 tăng kéo từ trên xuống, C1 giảm kéo từ dưới lên. Hình (tr.4, 5, 7): nhãn 0 ở đầu C1. MT4 và TradingView đặt nhãn 0 ở điểm thả chuột thì lời và hình khớp nhau | Quy mọi thứ về `depth %`; xem bảng quy đổi ở `chart-fib-retracement` |
 | 76.4 hay 78.6 | Văn bản ghi 76.4; hình TradingView dùng 0.786 | Chọn một mức và giữ nguyên |
 | "Xác suất chiến thắng > 1" | Số lệnh thắng/thua > 1 với RR ≥ 1:1; nhưng bảng tr.58 cho thấy RR 1:2 chỉ cần thắng ~4/10 | Theo dõi cả tỷ lệ thắng, RR và kỳ vọng mỗi lệnh |
 | Không đánh ngược EMA H4 và mua gom vùng 71 | Hai chế độ cùng tồn tại | Tách thành A/B (thuận EMA) và C (an toàn hoặc sớm) |
@@ -130,14 +130,15 @@ Mục đích: cho phép kiểm tra từng quy tắc về đúng trang gốc, bi�
 - **Khác tài liệu gốc về công cụ:** các ví dụ gốc có đếm sóng Elliott (không đưa vào, vì người giảng nói đã bỏ Elliott: tr.72, tr.45), dùng khung M5–M30 và vàng, ngoài vùng đã hiệu chỉnh.
 - **Chọn lọc:** chọn sau khi biết kết quả, không có thống kê; backtest cơ học của bộ skill ở `backtest-summary.md`.
 
-## 8. TPS (Thùng Phá Sảnh) và đường xu hướng (v1.10, luật mới từ 1.13)
+## 8. TPS (Thùng Phá Sảnh) và đường xu hướng (v1.10)
 
-`chart-setup-tps`, `chart-trendline`, `chart-tps-scan`, `scripts/tps.py`, `scripts/scan_tps.py` và `scripts/tps_chart.py` **không có trong tài liệu gốc**.
+`chart-setup-tps`, `chart-trendline`, `chart-tps-scan`, `scripts/tps.py` và `scripts/scan_tps.py` **không có trong tài liệu gốc**.
 
-- **Nguồn thật của TPS:** lời của người dùng bộ skill (22/12/2026), tám ảnh ví dụ trong thư mục `TPS/` của họ (EURUSD, USDJPY, AUDUSD ở khung M5; GBPAUD, GBPJPY, XAUUSD ở M15; năm 2020), các hình họ vẽ khi bàn (USDJPY đánh dấu đáy, đỉnh, đáy cao hơn; GBP/CHF 1h bán) và luật họ chốt ngày 25/12/2026 sau khi xem hình bộ dò tìm ra. Họ giải thích: TPS là Thùng Phá Sảnh; nền: xu hướng mạnh, lệnh theo xu hướng chính; dấu hiệu: phá Dow, phá trend, VGT. Luật chốt: bắt buộc giá cùng phía EMA34/89 ở 15m, 1h, 4h; EMA34 cùng phía EMA89 ở khung vào; phá Dow; đường xu hướng cần 2 đỉnh và không đâm xuyên qua giá; điều kiện khác thiếu 1 đến 2 vẫn đưa ra, họ tự quyết.
-- **Phần của tài liệu gốc:** ba cách vào lệnh riêng lẻ (phá cản Dow, phá trendline, hành vi giá và vùng giá trị EMA) [DOC tr.25, 37, 40]; đóng cửa xác nhận, Fibo extension chỉ sau khi phá [DOC tr.6, 10, 15, 21, 40]. Tài liệu **không** dạy cách vẽ trendline, không nhắc TPS.
-- **Phần do người soạn đo (mọi số là [ADD]):** zigzag 1 ATR cho điểm 1-2-3, đỉnh neo trong 96 nến, độ hồi tối thiểu 2 ATR, dung sai đường và nến phá, "hồi về VGT", "test lại", hai dừng lỗ, mục tiêu tham khảo đỉnh neo và 2R, các cờ. Tham số đầy đủ ở mục `tps` của `rules-spec.yaml`.
-- **Mức bằng chứng:** backtest 25/12/2026 trên 24 cặp, 60 ngày: 15m không hơn vào ngẫu nhiên; 1h đủ 3/3 nhỉnh hơn nhưng mẫu nhỏ (`backtest-summary.md`). Một số ngưỡng được chọn khi xem chính các ca trong dữ liệu này (ví dụ độ dốc đường lấy theo hình GBP/CHF người dùng vẽ; ca đó làm dữ liệu mẫu `chart-setup-tps/evals/gbpchf-tps-user-example/files/`): coi là hiệu chỉnh trong mẫu.
+- **Nguồn thật của TPS:** lời của người dùng bộ skill (22/12/2026) và tám ảnh ví dụ trong thư mục `TPS/` của họ (EURUSD, USDJPY, AUDUSD ở khung M5; GBPAUD, GBPJPY, XAUUSD ở M15; năm 2020). Họ giải thích: TPS là Thùng Phá Sảnh (bài mạnh nhất của poker, rất hiếm); nền: thị trường có xu hướng mạnh, vào lệnh theo xu hướng chính, thưởng thêm nếu dừng lỗ ngắn; điều kiện: phá Dow, phá trend (trendline), VGT (vùng giá trị EMA); mô tả bằng lời kiểu Sonic R kết hợp trendline với Dow: H4 giá trên EMA 34 và 89, M15 giá vượt EMA34 rồi quay lại test và hình thành Dow, đồng thời giá vừa phá trend, quay lại test và hình thành Dow. Không có tài liệu viết.
+- **Phần của tài liệu gốc:** ba cách vào lệnh riêng lẻ (phá cản Dow, phá trendline, hành vi giá và vùng giá trị EMA) [DOC tr.25, 37, 40]; quy tắc đóng cửa xác nhận, râu bất thường, không đánh ngược xu thế 4h, không đuổi giá xa EMA, RR ≥ 1, Fibo extension chỉ sau khi phá [DOC tr.6, 10, 15, 21, 23, 36, 40]. Tài liệu **không** dạy cách vẽ trendline (mục 6 ở trên), không nhắc "hộp" hay TPS.
+- **Phần do người soạn đo (mọi ngưỡng là [ADD]):** số điểm chạm, dung sai, độ dốc, cắt râu, hộp test lại (đỉnh, đáy, rời hộp rồi quay lại), hạn chờ, nến hình thành Dow, hai dừng lỗ, mục tiêu 1 là đỉnh neo, các điều kiện không vào, các cờ. Tham số đầy đủ ở mục `tps` của `rules-spec.yaml`.
+- **Mức bằng chứng:** tám ảnh chọn sau khi biết kết quả, không có thống kê; bộ dò chưa backtest (dữ liệu nến 15m chỉ có 60 ngày) và tìm thấy 6 lần kích hoạt trong 686 ngày-cặp nến 15m đã lưu (cỡ 0.26 lần mỗi cặp mỗi tháng); backtest cơ học của bộ quy tắc chính chưa thấy lợi thế (`backtest-summary.md`). Bộ dò đã được xem bằng mắt trên các ca tìm thấy (một ca dùng làm dữ liệu mẫu: `chart-setup-tps/evals/eurjpy-tps-from-real-candles/files/`), nên việc chọn ngưỡng đã chịu ảnh hưởng của chính các ca đó: coi là hiệu chỉnh trong mẫu.
+- **Điểm bộ skill xử lý khác lời người dùng, chờ họ xác nhận:** dừng lỗ ngắn (thưởng thêm của TPS) xung đột với quy tắc dừng lỗ từ 1 ATR khung chính, nên mặc định giữ quy tắc của bộ skill và để `--min-stop-atr 0` cho người dùng; "vượt EMA34" đọc là nến đóng cửa trên EMA34; "hình thành Dow" đọc là đáy cao hơn rồi nến đóng cửa vượt đỉnh lập sau cú phá; ngày 26/12/2026 người dùng chốt: khung 4h, 1h phải đồng thuận (bối cảnh chưa rõ thì bỏ qua), kích hoạt ở 1h thì không xét 15m, vào ở 15m thì cả ba khung đồng thuận, trendline và Dow đo trên khung vào lệnh, TPS không bắt buộc 3 điểm chạm, forex dùng 4h/1h/15m (1d để sau), crypto 1d/4h/1h. Các quy tắc này chưa được backtest.
 
 ## 9. Vàng XAUUSD (v1.11)
 

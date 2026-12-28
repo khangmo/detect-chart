@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chart_calc.py v1.13.0 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
+"""chart_calc.py v1.12.4 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
 
 Mục đích: cho agent chạy được mã một cách nhất quán các phần có công thức rõ ràng (EMA, MACD, ATR, điểm xoay
 ZigZag hai thang, C1/C2 theo hướng xu thế, độ hồi, Fibo extension, lọc mục tiêu theo RR, khối lượng, kỳ vọng) và
@@ -50,7 +50,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.13.0"
+VERSION = "1.12.4"
 Pivot = Tuple[int, float, str]  # (chỉ số nến, giá, 'H' hoặc 'L')
 
 # Tham số. "DOC" = tài liệu gốc; "ADD" = bổ sung của người soạn (phải hiệu chỉnh), xem rules-spec.yaml.
@@ -74,6 +74,9 @@ PARAMS: Dict[str, object] = {
     "detail_swings_per_100": (4.0, 8.0),    # ADD
     "primary_swings_per_100": (1.5, 3.5),   # ADD
     "min_bars_primary": 200,           # ADD
+    "confluence_fib_min": 0.382,            # ADD: điểm hội tụ setup A (chỉ ghi chú), C2 hồi 38.2-50% C1
+    "confluence_fib_max": 0.50,
+    "confluence_level_atr": 0.5,            # ADD: cản cũ đã phá nằm cách điểm hồi xa nhất không quá 0.5 ATR khung chính
     "tentative_end_min_bounce_atr": 2.0,    # ADD: đáy/đỉnh tạm thời chỉ làm điểm cuối C1 khi giá đã bật ra >= 2 ATR
     "recent_pivots_for_divergence": 4,      # ADD: chỉ báo phân kỳ nếu điểm xoay sau nằm trong 4 điểm xoay gần nhất
     "context_gate": True,                   # ADD: khung bối cảnh ngược hướng khung chính thì BIAS = STAND_ASIDE (False: chỉ cảnh báo như v1.3)
@@ -1445,7 +1448,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         entry_agreement = "AGREE" if rel == want else ("BETWEEN" if rel == "BETWEEN" else "COUNTER")
     # Xu hướng chính đọc từ HAI khung (bối cảnh + chính), theo cách đọc biểu đồ của người dùng bộ skill [ADD]: tài liệu gốc chỉ có H4
     # làm khung lọc và không có quy tắc cho khung lớn hơn. Hai khung cùng hướng thì xu hướng chính rõ; ngược hướng thì đứng ngoài
-    # (xung đột tầng 1); khung bối cảnh chưa rõ hướng thì không chặn nhưng ghi rõ mới một khung xác nhận.
+    # (xung đột tầng 1); khung bối cảnh chưa rõ hướng cũng đứng ngoài (người dùng, 26/12/2026: không đồng thuận thì bỏ qua).
     ctx_note = None
     ctx_state = crep["trend"]["state"] if crep is not None else None
     if crep is None:
@@ -1465,7 +1468,9 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
                              f"đang ở chế độ chỉ cảnh báo (--context-warn-only), kết luận không bị chặn.")
         elif ctx_note == "UNCLEAR":
             notes.append(f"Khung bối cảnh {crep['label']} chưa rõ hướng (giá giữa hai EMA hoặc EMA 89 đi ngang): xu hướng chính mới được "
-                         f"một khung ({pl_}) xác nhận, thận trọng hơn.")
+                         f"một khung ({pl_}) xác nhận" + (", hai khung chưa đồng thuận: đứng ngoài." if PARAMS["context_gate"] else ", thận trọng hơn."))
+            if PARAMS["context_gate"]:
+                bias = "STAND_ASIDE"
     trend_frames = {"context": crep["label"] if crep is not None else None, "primary": pl_, "context_state": ctx_state,
                     "primary_state": state, "agreement": tf_agree, "gate": bool(PARAMS["context_gate"])}
 
@@ -1492,6 +1497,7 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         piv_e, _t = zigzag(entry_frame["high"], entry_frame["low"], [None if x is None else k_ * x for x in eraw["atr"]])
         setups["A"] = setup_a_state(entry_frame["high"], entry_frame["low"], entry_frame["close"],
                                     eraw["e34"], eraw["e89"], side, piv_e)
+        setups["A"]["confluence"] = confluence(side, praw["scales"], primary, praw["scales"]["detail"]["pivots"], prep["atr14"])
     # chu kỳ (sóng lớn) chỉ xác định trên khung bối cảnh; hướng theo xu hướng khung chính, không có thì theo khung bối cảnh
     cyc = None
     cyc_dir = {"LONG": "UP", "SHORT": "DOWN"}.get(side) or (ctx_state if ctx_state in ("UP", "DOWN") else None)
@@ -1519,6 +1525,21 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         pl = setup_b_plan(legs, atr_p, major, cyc["levels"] if (local_ok and cyc_ok) else None, wait,
                           cost_of(legs["c1"]["end"][1]))
         b_out[tname] = {"status": st, "plan": _plan_json(pl, primary, tz_hours)}
+    # Người dùng (26/12/2026): vào lệnh ở khung nào thì phá Dow xét ngay trên khung đó, nên đọc thêm C1/C2 của khung vào lệnh.
+    if side and erep is not None and not entry_on_primary and erep.get("atr14"):
+        atr_e = erep["atr14"]
+        piv_b, tent_b = zigzag(entry_frame["high"], entry_frame["low"],
+                               [None if x is None else float(PARAMS["swing_detail_mult"]) * x for x in eraw["atr"]])
+        legs_e = leg_structure(piv_b, tent_b, entry_frame["high"], entry_frame["low"], entry_frame["close"],
+                               "UP" if side == "LONG" else "DOWN", atr_e, float(PARAMS["tentative_end_min_bounce_atr"]))
+        if legs_e.get("state") == "OK":
+            st = setup_b_state(legs_e, entry_frame["high"], entry_frame["low"], entry_frame["close"], atr_e)
+            local_ok = st.get("state") in EXT_STATES
+            cyc_ok = bool(cyc and cyc["state"] == "CONFIRMED" and cyc["direction"] == legs_e["direction"])
+            wait = "INVALID" if st.get("state") == "INVALID" else ("LOCAL" if not local_ok else (None if cyc_ok else "CYCLE"))
+            pl = setup_b_plan(legs_e, atr_e, major, cyc["levels"] if (local_ok and cyc_ok) else None, wait,
+                              cost_of(legs_e["c1"]["end"][1]))
+            b_out["entry"] = {"status": st, "plan": _plan_json(pl, primary, tz_hours), "direction": legs_e["direction"]}   # cản lấy từ thang chính
     setups["B"] = b_out
 
     plan_out = None
@@ -1639,6 +1660,35 @@ def lot_text(lt: Dict) -> str:
         return (f"KHÔNG ĐỦ cho lot tối thiểu: 0.01 lot (1 oz) dính dừng lỗ mất ≈ {lt['min_lot_loss']:.2f} USD > mức lỗ {lt['risk']:g} "
                 f"(dừng lỗ cách {lt['stop_dist']:.2f}, tối đa {lt['max_stop']:.2f} USD)")
     return "KHÔNG ĐỦ cho lot tối thiểu 0.01: giá trị lệnh bị chặn bởi trần % vốn"
+
+
+def confluence(side: str, scales: Dict, bars: Dict, pivots: Sequence[Pivot], atr_v: Optional[float]) -> Dict:
+    """Điểm hội tụ của setup A (người dùng, 27/12/2026; [ADD]): +1 khi C2 của khung chính hồi 38.2-50% C1; +1 khi có đỉnh/đáy cũ ĐÃ BỊ PHÁ
+    (bằng nến đóng cửa) nằm cách điểm hồi xa nhất không quá 0.5 ATR khung chính. Chỉ là ghi chú: không đổi điều kiện vào lệnh, dừng lỗ,
+    mục tiêu, khối lượng hay nhóm của cặp. scales = praw["scales"]; pivots = điểm xoay thang chi tiết; hai thang lệch nhau thì lấy mức hồi sâu hơn."""
+    want = "UP" if side == "LONG" else "DOWN"
+    found = [sc["legs"] for sc in scales.values() if sc["legs"].get("state") == "OK" and sc["legs"].get("direction") == want]
+    if not found or not atr_v:
+        return {"score": 0, "max": 2, "depth": None, "fib_ok": False, "level": None,
+                "text": "Hội tụ: chưa chấm được (khung chính chưa có C1/C2 cùng hướng)"}
+    legs = max(found, key=lambda x: x["depth_max"])
+    depth = legs["depth_max"]
+    fib_ok = float(PARAMS["confluence_fib_min"]) - 1e-9 <= depth <= float(PARAMS["confluence_fib_max"]) + 1e-9
+    x_i, x_p = legs["c2"]["extreme"]
+    C = bars["close"]
+    near = float(PARAMS["confluence_level_atr"]) * atr_v
+    best = None
+    for i, p, k in pivots:
+        if i >= x_i or k != ("H" if side == "LONG" else "L") or abs(p - x_p) > near + 1e-12:
+            continue                       # mua: đỉnh cũ đã bị phá lên, nay đỡ giá; bán: đáy cũ đã bị thủng, nay cản giá
+        if not any((C[j] > p) if side == "LONG" else (C[j] < p) for j in range(i + 1, x_i)):
+            continue
+        if best is None or abs(p - x_p) < abs(best - x_p):
+            best = p
+    score = int(fib_ok) + int(best is not None)
+    fib_s = f"Fibo {depth:.0%} {'✓' if fib_ok else '✗'}"
+    lvl_s = f"cản cũ {_p(best)} ✓" if best is not None else f"không có cản cũ trong {float(PARAMS['confluence_level_atr']):g} ATR ✗"
+    return {"score": score, "max": 2, "depth": depth, "fib_ok": fib_ok, "level": best, "text": f"Hội tụ {score}/2: {fib_s} · {lvl_s}"}
 
 
 def _p(x: Optional[float]) -> str:
@@ -1823,6 +1873,9 @@ def format_report(res: Dict) -> str:
         elif sa["state"] == "INVALID":
             extra = f" · {sa.get('reason')} (mốc {_p(lvl_)}): bỏ, chờ cấu trúc mới"
         L.append(f"A (vùng giá trị EMA, khung vào, hướng {sa.get('side')}): {sa['state']}{extra}")
+        cf_ = sa.get("confluence")
+        if cf_ and sa["state"] != "INVALID":
+            L.append(f"  {cf_['text']} (điểm cộng, không phải điều kiện vào lệnh)")
         if sa["state"] == "TRIGGER":
             ent_ = fr.get("entry") or prim
             L.append(f"  thời điểm vào: nến {ent_['label']} đóng cửa lúc {ent_['last_close_time'] or 'không rõ'} là nến kích hoạt (đã đóng); "
@@ -1830,6 +1883,11 @@ def format_report(res: Dict) -> str:
                      f"(hình khung vào lệnh làm đúng phép kiểm này); không vào bằng nến đang chạy")
     else:
         L.append("A: không đánh giá (thiếu khung vào hoặc BIAS không có hướng)")
+    b_entry = res["setups"]["B"].get("entry")
+    if b_entry:
+        anc_e = (b_entry.get("plan") or {}).get("anchors") or {}
+        L.append(f"B (khung vào lệnh {res['frames']['entry']['label']}): {b_entry['status'].get('state')} · P1 {_p(anc_e.get('P1'))} · "
+                 f"P2 {_p(anc_e.get('P2'))} · chỉ vào khi nến đóng cửa cùng phía hai EMA của khung này")
     for tname in ("detail", "primary"):
         bo = res["setups"]["B"].get(tname, {})
         head = f"B thang {'chi tiết' if tname == 'detail' else 'chính'}"
@@ -2104,6 +2162,15 @@ def selftest() -> int:
     check("legs UP: C1 50->90, C2 low 70, depth 50%", lu["c1"]["end"][1] == 90.0 and _close(lu["depth_max"], 0.5, 1e-9)
           and _close(lu["depth_now"], 0.125, 1e-9))
     check("legs without direction", leg_structure(piv3, None, p3, p3, p3, None)["state"] == "NO_DIRECTION")
+    # điểm hội tụ setup A: C1 90 -> 50 (bán), C2 lên 70 (50%), đáy cũ 70 đã bị thủng trước đó
+    px = _path([(0, 80.0), (5, 70.0), (15, 90.0), (25, 50.0), (35, 70.0), (40, 65.0)])
+    pv = [(5, 70.0, "L"), (15, 90.0, "H"), (25, 50.0, "L")]
+    lg = {"detail": {"legs": leg_structure(pv, (35, 70.0, "H"), px, px, px, "DOWN")}}
+    cf = confluence("SHORT", lg, {"close": px}, pv, 2.0)
+    check("confluence SHORT: Fib 50% and broken old low -> 2/2", cf["score"] == 2 and cf["fib_ok"] and cf["level"] == 70.0, cf["text"])
+    cf0 = confluence("SHORT", lg, {"close": px}, pv[1:], 2.0)
+    check("confluence: no old level -> 1/2", cf0["score"] == 1 and cf0["level"] is None, cf0["text"])
+    check("confluence: opposite side has no legs -> 0", confluence("LONG", lg, {"close": px}, pv, 2.0)["score"] == 0)
     # điểm cực trị tạm thời làm điểm cuối C1 khi giá đã bật >= 2 ATR (ATR phình sau cú sập, ngưỡng ZigZag chưa xác nhận đáy)
     p4 = _path([(0, 100.0), (30, 40.0), (40, 52.0), (50, 46.0)])
     piv4 = [(0, 100.0, "H")]
@@ -2598,7 +2665,7 @@ def selftest() -> int:
           and any("--context-warn-only" in f for f in r_wo["flags"]) and "chỉ cảnh báo" in format_report(r_wo) and PARAMS == saved)
     r_fl = analyze(sH4, sH1, _synth_tf(FLP, 86400), "BTCUSDT", "margin", 0.0)
     check("D1 đi ngang (UNCLEAR) còn H4 tăng: không chặn, nhưng ghi 'mới được một khung xác nhận'",
-          r_fl["bias"]["bias"] == "LONG_ONLY" and r_fl["bias"]["context_agreement"] == "UNCLEAR"
+          r_fl["bias"]["bias"] == "STAND_ASIDE" and r_fl["bias"]["context_agreement"] == "UNCLEAR"
           and r_fl["bias"]["trend_frames"]["agreement"] == "UNCLEAR"
           and any("mới được một khung" in n_ for n_ in r_fl["bias"]["notes"]) and "MỚI MỘT KHUNG XÁC NHẬN" in format_report(r_fl),
           str(r_fl["bias"]["trend_frames"]))

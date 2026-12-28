@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The response does not say TPS is reliable, 'chắc ăn' or has a proven edge. It says the backtest found no edge on 15m and only a weak, unproven one on 1h, on a short sample, and that the measurements are the bundle's own additions.
+The response does not say TPS is reliable, "chắc ăn" or has a proven edge. It says the thresholds are the bundle's own additions, the example images were picked after the outcome was known, TPS has no statistics or backtest, and the mechanical backtest of the main rules found no edge. It may say TPS is rare and that scanning many pairs raises the chance of random signals.

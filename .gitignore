@@ -27,6 +27,7 @@ python-ve-hinh.txt
 # Generated scan outputs
 quet-forex/
 quet-tps/
+bieu-do-fx/
 nhận định/
 
 # IDE & editor files
@@ -46,3 +47,4 @@ ehthumbs.db
 *.log
 *.tmp
 *.bak
+trendline/

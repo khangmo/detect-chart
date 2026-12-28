@@ -40,7 +40,7 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | Kèo | Ý tưởng giao dịch, setup |
 | H4, H1, M15, D1 | Khung 4 giờ, 1 giờ, 15 phút, 1 ngày |
 | Khung bối cảnh, khung chính, khung vào lệnh | Context frame, primary frame, entry frame. Crypto: 1d, 4h, 1h (hoặc ngay trên 4h). FX: 4h, 1h, 15m (hoặc ngay trên 1h). Xu hướng chính đọc từ khung bối cảnh + khung chính |
-| Xu hướng chính (hai khung) | Main trend read from two frames: cùng hướng thì rõ, ngược hướng thì `STAND_ASIDE` (xung đột tầng 1), khung bối cảnh chưa rõ thì mới một khung xác nhận |
+| Xu hướng chính (hai khung) | Main trend read from two frames: cùng hướng thì rõ, ngược hướng thì `STAND_ASIDE` (xung đột tầng 1), khung bối cảnh chưa rõ thì chưa đồng thuận, cũng đứng ngoài |
 | Vào lệnh ngay trên khung chính | Entry on the primary frame (kiểu swing): truyền cùng tệp cho `--primary` và `--entry-frame`; dừng lỗ xa hơn, khối lượng nhỏ hơn |
 | EMA 34, EMA 89 | Exponential moving average chu kỳ 34 và 89 (số Fibonacci) |
 | Râu nến | Wick / shadow |
@@ -80,9 +80,9 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | Mốc kích hoạt tham khảo (v1.9) | Reference trigger level: điểm vào tốt nhất có thể của cặp SẮP KÍCH HOẠT (A: EMA xa giá hơn trong hai EMA khung vào; B: P1); nến kích hoạt đóng cửa càng xa mốc thì RR càng kém |
 | Kế hoạch chưa có mục tiêu (v1.9.1) | No-target plan: hình kế hoạch của cặp THEO DÕI chưa phá P1: có dừng lỗ và mũi tên chỉ hướng, không có mục tiêu hay RR vì Fibo extension chỉ có sau khi giá phá đỉnh hoặc đáy C1 |
 | Bộ hình (v1.9.2) | Image set: mọi hình cùng mã và cùng mốc nến của một lần nhận định (ba hình khung, hình kế hoạch); thư mục `nhận định/<MÃ>/` mặc định chỉ giữ bộ mới nhất của mã, `--keep N` đổi số bộ giữ lại |
-| TPS, Thùng Phá Sảnh (v1.10, luật mới 1.13) | Straight flush (poker): tên người dùng đặt. Bắt buộc: giá cùng phía EMA34/89 ở 15m, 1h, 4h; EMA34 cùng phía EMA89 ở khung vào; phá Dow 1-2-3. Phụ: phá trend, hồi về VGT, test lại; xem `chart-setup-tps` |
-| VGT (v1.10) | Vùng giá trị: vùng giữa EMA34 và EMA89 (cách gọi của người dùng); trong TPS, "hồi về VGT" là đáy hồi chạm vùng EMA34 |
-| Điểm 1-2-3 (v1.13) | Phá Dow trong TPS: (1) đáy của nhịp hồi, (2) đỉnh, (3) đáy cao hơn (1); nến đóng cửa vượt (2) lần đầu là nến vào. Bán là ảnh gương |
-| Đỉnh neo (v1.10) | Anchor: đỉnh cao nhất trước nhịp hồi (đáy thấp nhất khi bán); mục tiêu tham khảo đầu của TPS, thường gần điểm vào |
-| Mức Dow (v1.13) | Dow level: giá của đỉnh (2) (đáy (2) khi bán) mà nến phải đóng cửa vượt (thủng) |
-| Trendline, đường xu hướng (v1.10, luật mới 1.13) | Đường qua 2 đỉnh của nhịp hồi trong xu hướng tăng (2 đáy khi bán), không đâm xuyên qua nến nào cho tới nến phá; xem `chart-trendline` |
+| TPS, Thùng Phá Sảnh (v1.10) | Straight flush (poker): tên người dùng đặt cho ca hiếm khi ba cách vào lệnh trùng nhau (phá Dow, phá trendline, vùng giá trị EMA): 4h giá trên (dưới) cả EMA34 và EMA89; 15m nhịp hồi có đường xu hướng chạm EMA34, một nến phá đường và vượt EMA34, quay lại test hộp rồi hình thành Dow; xem `chart-setup-tps` |
+| VGT (v1.10) | Vùng giá trị: vùng giữa EMA34 và EMA89 (cách gọi của người dùng); trong TPS đáy hộp test là đáy VGT, tức đóng cửa dưới EMA89 và đường là phá hụt |
+| Hộp (v1.10) | Box: vùng test lại ngay dưới điểm phá trong TPS, quanh mức đường tại nến phá và EMA34 (đáy tới EMA89); giá phải rời hộp rồi quay lại chạm hộp và giữ được |
+| Đỉnh neo (v1.10) | Anchor: đỉnh cao nhất trước nhịp hồi (đáy thấp nhất khi bán), điểm đầu của trendline và là mục tiêu 1 của TPS (điểm cuối C1 của nhịp 15m) |
+| Mức Dow (v1.10) | Dow level: đỉnh cao nhất lập sau cú phá (đáy thấp nhất khi bán); nến đóng cửa vượt (thủng) nó sau lần test lại là nến hình thành Dow, tức nến kích hoạt TPS |
+| Trendline, đường xu hướng (v1.10) | Đường nối các đỉnh thấp dần của nhịp hồi trong xu hướng tăng (đáy cao dần khi bán): từ 3 điểm chạm (TPS chấp nhận 2), đủ dốc, không nến nào đóng cửa vượt trước khi phá, râu bất thường bị cắt; xem `chart-trendline` |

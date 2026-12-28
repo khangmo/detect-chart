@@ -1,0 +1,30 @@
+== GIAI ĐOẠN KIỂM (vào lệnh từ 2022), danh mục trần 10 lệnh: số liệu quyết định ==
+Tất cả                               508 lệnh | thắng  31% | R/lệnh -0.125 [-0.250; +0.020] | tổng   -63.5R | không swap -0.049 | trước phí -0.039 | giữ TB  29 ngày
+Vào ngẫu nhiên, 1000 lượt: trung bình -0.077, phân vị 95 +0.001; luật thật -0.125 hơn 15.9% số lượt
+Tiêu chí 1 (R > 0, cận dưới > 0): KHÔNG ĐẠT
+Tiêu chí 2 (hơn phân vị 95 ngẫu nhiên): KHÔNG ĐẠT
+KẾT LUẬN: KHÔNG ĐẬU
+Vốn (0,5%/lệnh, tính trên lệnh đã đóng): -27.9% | sụt sâu nhất -34.1% | còn mở cuối kỳ: 9
+
+== Tách nhỏ, giai đoạn kiểm (chỉ để tham khảo) ==
+forex                                381 lệnh | thắng  29% | R/lệnh -0.198 [-0.320; -0.079] | tổng   -75.6R | không swap -0.114 | trước phí -0.104 | giữ TB  29 ngày
+vàng                                  17 lệnh | thắng  47% | R/lệnh +0.284 [-0.315; +0.961] | tổng    +4.8R | không swap +0.324 | trước phí +0.326 | giữ TB  33 ngày
+crypto                               110 lệnh | thắng  37% | R/lệnh +0.066 [-0.290; +0.522] | tổng    +7.3R | không swap +0.118 | trước phí +0.132 | giữ TB  26 ngày
+mua                                  283 lệnh | thắng  35% | R/lệnh -0.012 [-0.183; +0.197] | tổng    -3.3R | không swap +0.067 | trước phí +0.078 | giữ TB  29 ngày
+bán                                  225 lệnh | thắng  26% | R/lệnh -0.268 [-0.411; -0.116] | tổng   -60.3R | không swap -0.195 | trước phí -0.185 | giữ TB  29 ngày
+2022                                 102 lệnh | thắng  38% | R/lệnh -0.012 [-0.252; +0.208] | tổng    -1.3R | không swap +0.048 | trước phí +0.055 | giữ TB  31 ngày
+2023                                 104 lệnh | thắng  26% | R/lệnh -0.298 [-0.442; -0.180] | tổng   -31.0R | không swap -0.230 | trước phí -0.219 | giữ TB  27 ngày
+2024                                 118 lệnh | thắng  30% | R/lệnh -0.056 [-0.384; +0.433] | tổng    -6.6R | không swap +0.015 | trước phí +0.027 | giữ TB  24 ngày
+2025                                  88 lệnh | thắng  34% | R/lệnh -0.069 [-0.336; +0.247] | tổng    -6.0R | không swap +0.029 | trước phí +0.039 | giữ TB  38 ngày
+2026                                  96 lệnh | thắng  28% | R/lệnh -0.194 [-0.482; +0.132] | tổng   -18.6R | không swap -0.107 | trước phí -0.094 | giữ TB  26 ngày
+5% lệnh lãi nhất (25 lệnh): +81.7R; phần còn lại: -145.3R
+
+== Trước 2022 (tham khảo) ==
+Tất cả                              1575 lệnh | thắng  35% | R/lệnh -0.025 [-0.099; +0.052] | tổng   -40.0R | không swap +0.046 | trước phí +0.054 | giữ TB  31 ngày
+fx                                  1444 lệnh | thắng  34% | R/lệnh -0.076 [-0.154; +0.008] | tổng  -109.6R | không swap -0.001 | trước phí +0.006 | giữ TB  32 ngày
+gold                                  58 lệnh | thắng  48% | R/lệnh +0.472 [+0.113; +0.871] | tổng   +27.4R | không swap +0.522 | trước phí +0.525 | giữ TB  30 ngày
+crypto                                73 lệnh | thắng  45% | R/lệnh +0.578 [+0.123; +1.116] | tổng   +42.2R | không swap +0.612 | trước phí +0.624 | giữ TB  19 ngày
+
+== Mọi tín hiệu, không trần danh mục (tham khảo) ==
+từ 2022                              709 lệnh | thắng  31% | R/lệnh -0.143 [-0.255; -0.026] | tổng  -101.3R | không swap -0.070 | trước phí -0.059 | giữ TB  28 ngày
+trước 2022                          1982 lệnh | thắng  34% | R/lệnh -0.035 [-0.109; +0.043] | tổng   -69.0R | không swap +0.034 | trước phí +0.042 | giữ TB  30 ngày
