@@ -2,7 +2,7 @@
 name: chart-setup-ema-value-zone
 description: "Setup vào lệnh thuận xu hướng tại 'vùng giá trị' EMA 34/89: giá hồi về hoặc thủng nhẹ EMA nhưng không giữ được đà ngược, rồi một nến khung vào lệnh (crypto 1h hoặc 4h; FX 15m hoặc 1h) đóng cửa lại phía thuận xu thế trên cả hai EMA. Gồm máy trạng thái chờ-kích hoạt-vô hiệu, dừng lỗ, chốt lời, điều kiện không dùng (đi ngang, ba lần dính dừng lỗ) và bản gương cho chiều bán. Dùng khi xu hướng chính (hai khung) đã rõ và người dùng hỏi điểm vào, pullback, 'giá về EMA có mua không', 'bật EMA 89', 'canh vào lệnh ở khung nhỏ'. EN: trend-continuation entry when price re-closes beyond EMA 34/89 after a pullback."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 2 và 5 (tr.23-26, 37-42)"
 ---
@@ -23,7 +23,7 @@ Cái giá phải trả: cách chơi này "chết sặc tiết" khi thị trườ
 
 1. `chart-trend-filter` cho `BIAS = LONG_ONLY` (hoặc `SHORT_ONLY` cho bản gương) trên khung chính (crypto 4h, FX 1h), và hai khung xu hướng chính không ngược nhau.
 2. Cấu trúc Dow còn nguyên: nhịp hồi chưa phá đáy swing gần nhất của C1 (`chart-dow-structure`).
-3. (Khuyến nghị) độ hồi C2 ở mức NÔNG hoặc SÂU nhưng chưa quá 76.4% (`chart-fib-retracement`).
+3. (Khuyến nghị) độ hồi C2 ở mức NÔNG hoặc SÂU nhưng chưa quá 76.4% (`chart-fib-retracement`). Từ 80% thì Down đó không còn giá trị (quy ước của người dùng, 28/12/2026): không lấy đỉnh, đáy của nó làm mục tiêu hay dừng lỗ.
 4. Chưa dính 3 dừng lỗ liên tiếp trên mã này.
 
 ## Máy trạng thái (bản mua; bán thì đảo dấu)

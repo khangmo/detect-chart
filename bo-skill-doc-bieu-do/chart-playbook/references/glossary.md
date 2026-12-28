@@ -28,6 +28,7 @@ Tài liệu gốc viết bằng tiếng Việt chat, nhiều từ viết tắt. 
 | C1 tái diễn (phá Dow) | Sau C2, một nến đóng cửa vượt điểm cuối C1 (P1) theo hướng C1; chỉ từ lúc đó mới kéo Fibo extension (tr.10, 15, 21) |
 | Đầu chu kỳ (v1.6) | Điểm bắt đầu của cả sóng lớn: đỉnh cao nhất của xu thế giảm, đáy thấp nhất của xu thế tăng; neo P0 của Fibo extension, vẽ một lần cho cả chu kỳ (tr.16, 21, 22). Cách tìm bằng máy là [ADD], xem `chart-fib-extension` |
 | Neo gần | P0, P1, P2 của nhịp C1/C2 gần nhất ở thang chi tiết: dùng cho điểm vào, vùng test lại, dừng lỗ, không làm mục tiêu |
+| Down hỏng | C2 hồi từ 80% quãng C1: Down đó không còn giá trị, chờ Down mới (quy ước của người dùng, 28/12/2026) |
 | Cá, cá mập | "Whales", người chơi lớn; chỉ là cách diễn giải, không kiểm chứng được |
 | Đu đỉnh | Mua ở đỉnh, kẹt hàng |
 | Múc | Mua vào (tiếng lóng) |

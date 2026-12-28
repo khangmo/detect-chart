@@ -244,6 +244,7 @@ def build_ctx(args):
     det = (setups.get("B") or {}).get("detail") or {}
     c.plan, c.stateB = det.get("plan"), (det.get("status") or {}).get("state")
     c.reasonB = (det.get("status") or {}).get("reason") or ""
+    c.deep = (det.get("status") or {}).get("deep")                 # độ hồi C2 khi từ 80% trở lên: Down thang chi tiết không còn giá trị
     c.costs = a.get("costs")                                       # JSON của bản cũ không có: coi như không tính phí
     c.cycle = a.get("cycle")
     if c.lean <= 0:
@@ -782,6 +783,12 @@ def cycle_confirmed(ctx):
     return cyc.get("state") == "CONFIRMED" and cyc.get("direction") == ("UP" if ctx.dirn > 0 else "DOWN")
 
 
+def cycle_deep(ctx):
+    """Độ hồi C2 đầu chu kỳ khi từ 80% (Down đầu chu kỳ hỏng nên không có extension), không thì None."""
+    cyc = getattr(ctx, "cycle", None) or {}
+    return cyc.get("depth") if cyc.get("state") == "DEEP_C2" else None
+
+
 def plan_rows(ctx, only_visible=True):
     """Các mức extension của kế hoạch (dừng lỗ rộng). Mức cách giá hiện tại quá 20 ATR khung chính bị bỏ khỏi hình
     vì làm nén nến; thông tin đầy đủ vẫn nằm ở kết quả phân tích và ở khung chú thích."""
@@ -887,6 +894,8 @@ def cycle_passed(ctx):
 def no_target_label(ctx, tfp, P1):
     """Nhãn dưới đầu mũi tên 2 khi hình không có mục tiêu extension."""
     tfc = TF_NAME.get((ctx.cycle or {}).get("frame"), "lớn")
+    if cycle_deep(ctx) is not None:
+        return f"chốt theo cản: C2 đầu chu kỳ {tfc}\nhồi từ 80%, không kéo extension"
     if cycle_passed(ctx):
         return f"giá đã qua hết mức chu kỳ {tfc}:\nchốt theo cản"
     if extension_ready(ctx):                       # có mức của chu kỳ nhưng đều nằm ngoài khung hình
@@ -906,10 +915,11 @@ def draw_primary(ctx, outdir):
     plan = ctx.plan
     tfp = tf(ctx, "primary")
     rows, tp1, tp2 = plan_rows(ctx)
+    deep = getattr(ctx, "deep", None)                # C2 hồi từ 80%: chỉ giữ đường nét đứt, không vẽ kế hoạch dựng trên Down này
     # setup A đã hủy (nhịp hồi phá cấu trúc khung vào) thì không vẽ vùng chờ, mũi tên 1 hay ví dụ vào cho nhịp hồi đó
-    zone = value_zone(ctx) if (plan and ctx.setupA and ctx.setupA.get("state") != "INVALID") else None
+    zone = value_zone(ctx) if (plan and deep is None and ctx.setupA and ctx.setupA.get("state") != "INVALID") else None
     prices = [fr["ema34"], fr["ema89"]]
-    if plan and f:
+    if plan and f and deep is None:
         prices += [plan["anchors"]["P1"], plan["anchors"]["P2"]] + [r["price"] for r in rows if r.get("usable")]
         if ctx.stateB != "INVALID" and not (tp1 or tp2):     # chừa chỗ cho đầu mũi tên 2 và nhãn của nó
             prices.append(plan["anchors"]["P1"] + f * (NO_TARGET_ATR + 1.2) * atr)
@@ -925,7 +935,7 @@ def draw_primary(ctx, outdir):
         ax.plot(xs, ys, color=MUTED, lw=1.3, ls=(0, (4, 3)), zorder=5, marker="o", ms=5, mfc="white", mec=MUTED)
     hline(ax, cur, n - 1, xr, INK, ":", 1.2)
     pl.tag(cur, fmt(ctx, cur), DOWN, 3)
-    if plan and f:
+    if plan and f and deep is None:
         P0, P1, P2 = (plan["anchors"][k] for k in ("P0", "P1", "P2"))
         z0, z1 = plan["retest_zone"]
         stop_w = plan["stops"]["wide"]
@@ -1014,7 +1024,9 @@ def draw_primary(ctx, outdir):
         elif not extension_ready(ctx):
             tfc = TF_NAME.get((ctx.cycle or {}).get("frame"), "lớn")
             broke = ctx.stateB in EXT_STATES
-            if broke:
+            if cycle_deep(ctx) is not None:
+                goal = f"Mục tiêu theo cản: C2 đầu chu kỳ {tfc} hồi từ 80%, không kéo extension."
+            elif broke:
                 goal = f"Mục tiêu theo cản: chu kỳ {tfc} chưa phá C1, chưa kéo extension."
             elif cycle_confirmed(ctx):
                 goal = f"Mục tiêu: sau khi phá, theo extension chu kỳ {tfc}."
@@ -1036,14 +1048,22 @@ def draw_primary(ctx, outdir):
             cards.append((NAVY, "2 · PHÁ RỒI TEST LẠI", ["Giá đã đi qua hết các mức của chu kỳ:", "không còn mục tiêu extension, chốt theo cản."]
                           if cycle_passed(ctx) else ["Không còn mục tiêu extension nào đạt RR ≥ 1", "với dừng lỗ đã chọn → kèo chưa đủ chuẩn."]))
         verdictA = entry_verdict(ctx)
-    else:
+    elif not (plan and f):
         cards.append(stand_aside_card(ctx))
         conditional_arrows(ctx, B)
+    if deep is not None:
+        cards.append(invalid_down_card(ctx))
     place_cards(B, ctx, cards, ylim, "primary")
     header(B, ctx, "primary", tfp, ctx.headline or auto_banner(ctx, verdictA))
     path = out_path(ctx, outdir, "primary")
     save(B, path)
     return path
+
+
+def invalid_down_card(ctx):
+    """Người dùng (28/12/2026): C2 hồi từ 80% quãng C1 trở lên thì Down đó không có giá trị (chart_calc.down_too_deep)."""
+    return (RED, "DOWN NÀY KHÔNG CÒN GIÁ TRỊ", [f"C2 (nét đứt) hồi {int(ctx.deep * 100 + 1e-6)}% quãng C1, từ 80% trở lên.",
+                                           "Không vào theo đỉnh, đáy của Down này; chờ Down mới."])
 
 
 def stand_aside_card(ctx):
@@ -1197,10 +1217,11 @@ def draw_entry(ctx, outdir):
     ent = ctx.fr["entry"]
     atr_e, atr_p, cur, f, W = ent["atr14"], ctx.fr["primary"]["atr14"], ctx.cur, ctx.dirn, ctx.W
     state = ctx.setupA.get("state")
-    zone = value_zone(ctx)
-    rr = entry_rr(ctx) if state == "TRIGGER" else None
+    deep = getattr(ctx, "deep", None)                        # Down khung chính không còn giá trị: không vẽ mức, mũi tên của nó
+    zone = value_zone(ctx) if deep is None else None
+    rr = entry_rr(ctx) if (state == "TRIGGER" and deep is None) else None
     pull, ext, flips = pullback_info(ctx) if (f != 0 and state) else ([], None, 0)
-    P1 = ctx.plan["anchors"]["P1"] if ctx.plan else None
+    P1 = ctx.plan["anchors"]["P1"] if (ctx.plan and deep is None) else None
     prices = [ent["ema34"], ent["ema89"]]
     if P1 is not None:
         prices += [P1, ctx.plan["stops"]["wide"]]
@@ -1231,6 +1252,9 @@ def draw_entry(ctx, outdir):
         cards.append((NAVY, f"KHUNG VÀO LỆNH {tfe}", [f"Khung chính cho kết luận {ctx.bias.replace('_', ' ')}:",
                                                       "chưa tìm điểm vào ở khung nhỏ."]))
         banner = f"KHUNG VÀO LỆNH {tfe}: chưa áp dụng vì khung chính {ctx.bias.replace('_', ' ')}"
+    elif deep is not None:
+        cards.append(invalid_down_card(ctx))
+        banner = f"KHUNG VÀO LỆNH {tfe}: Down khung chính không còn giá trị (C2 hồi từ 80%) → chờ cấu trúc mới"
     else:
         pre_break = (f * (cur - P1) < 0) if P1 is not None else True
         sgn = 1 if f < 0 else -1
@@ -1548,6 +1572,8 @@ def draw_context(ctx, outdir):
                                                              for k, v in cyc["levels"].items() if k != "0.618"))
         elif cyc["state"] == "WAIT_BREAK":
             lines.append(f"· Chưa kéo extension: chờ nến {tfc} đóng cửa {'trên' if up_c else 'dưới'} {fmt(ctx, cyc['p1']['price'])}")
+        elif cyc["state"] == "DEEP_C2":
+            lines.append(f"· C2 đầu chu kỳ hồi {int(cyc['depth'] * 100 + 1e-6)}% (từ 80%): Down này không còn giá trị, không kéo extension")
         else:
             lines.append("· C1 đầu chu kỳ chưa hoàn tất: chưa kéo extension")
         if cyc.get("truncated"):
@@ -1560,7 +1586,8 @@ def draw_context(ctx, outdir):
     if key_level is not None and broken and brk and 0 <= brk["i"] - lo < len(win):
         key_txt = f" · nến {dfun(local(win[brk['i'] - lo], ctx.tz))} đóng cửa {word} {fmt(ctx, key_level)}"
     elif cyc:
-        key_txt = {"CONFIRMED": " · Fibo extension theo chu kỳ", "WAIT_BREAK": " · chu kỳ chưa phá C1"}.get(cyc["state"], "")
+        key_txt = {"CONFIRMED": " · Fibo extension theo chu kỳ", "WAIT_BREAK": " · chu kỳ chưa phá C1",
+                   "DEEP_C2": " · không kéo extension (C2 quá sâu)"}.get(cyc["state"], "")
     header(B, ctx, "context", tfc, f"BỐI CẢNH {tfc}: {trend_vi}{key_txt} · {agree}")
     path = out_path(ctx, outdir, "context")
     save(B, path)
@@ -2270,10 +2297,14 @@ def cmd_selftest(_args):
             level = ef["last_close"] + 2.0 * ef["atr14"]
             for tag_, sa_, reason in (("invalid", {"state": "INVALID", "side": "SHORT", "invalid_level": level, "pullback_bars": 3}, "phá hụt: x"),
                                       ("hoi", {"state": "PULLED_BACK", "side": "SHORT", "invalid_level": level, "pullback_bars": 3,
-                                               "pullback_extreme": level}, "đóng cửa vượt P2 ngược xu thế")):
+                                               "pullback_extreme": level}, "đóng cửa vượt P2 ngược xu thế"),
+                                      ("sau", {"state": "TRIGGER", "side": "SHORT", "invalid_level": level, "pullback_bars": 3},
+                                       "C2 hồi 92% quãng C1 (từ 80% trở lên): Down này không còn giá trị")):
                 data = json.loads(json.dumps(base))
                 data["setups"]["A"] = sa_
                 data["setups"]["B"]["detail"]["status"] = {"state": "INVALID", "reason": reason, "bars_since_break": 3}
+                if tag_ == "sau":                                       # C2 từ 80%: hình không dựng kế hoạch trên Down này
+                    data["setups"]["B"]["detail"]["status"] = {"state": "INVALID", "reason": reason, "deep": 0.92}
                 data["setups"]["B"]["detail"]["plan"].update({"extension_ready": False, "extension_basis": None, "wait": "INVALID",
                                                              "levels": {}, "plans": {}})
                 jm = os.path.join(tmp, f"a_{tag_}.json")

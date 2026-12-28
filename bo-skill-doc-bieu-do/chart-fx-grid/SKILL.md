@@ -2,7 +2,7 @@
 name: chart-fx-grid
 description: "Vẽ biểu đồ cho TẤT CẢ các cặp FOREX và vàng XAUUSD rồi gói thành một file HTML dạng lưới: mỗi dòng một cặp, bốn ảnh 1d, 4h, 1h, 15m, bấm vào ảnh để xem toàn màn hình. Hình vẽ theo đúng kiểu của bộ skill chart-* (nến, EMA 34/89, MACD, thẻ nhận định, mũi tên). Dùng khi người dùng nói 'vẽ chart tất cả các cặp forex', 'vẽ biểu đồ cho tất cả cặp', 'bảng chart forex', 'trang html chart forex', 'xem chart các cặp dạng lưới', hoặc muốn xem nhiều khung của nhiều cặp trong một trang. Không dùng khi người dùng chỉ hỏi cặp nào vào lệnh được (dùng chart-fx-scan), tìm TPS (chart-tps-scan), hay một cặp riêng lẻ (chart-playbook). Không đặt lệnh. EN: render all FX pairs as an HTML chart grid."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi"
   source: "Bộ skill chart-*; bố cục lưới do người dùng yêu cầu ngày 2026-12-25"
 ---
@@ -34,6 +34,8 @@ python -B -I THU_MUC_SKILLS/chart-playbook/scripts/grid_fx.py
 | 15m | hình khung vào lệnh | tham khảo |
 
 Khung tham khảo vẽ theo kiểu hình bối cảnh, không kéo chu kỳ Fibo. Giá vàng là chỉ số XAUUSDT của Binance, không phải giá sàn, lệch vài USD: nói rõ và dặn đối chiếu.
+
+Đường nét đứt trên hình khung chính là Down đang đọc (C1, C2). C2 hồi từ 80% quãng C1 (quy ước của người dùng) thì hình ghi thẻ đỏ "Down này không còn giá trị" và không vẽ kế hoạch trên nó.
 
 Đầu mỗi dòng ghi nhóm và kết luận của cặp, giống bảng của `chart-fx-scan`. Bấm vào ảnh để xem toàn màn hình; ← → đổi khung, ↑ ↓ đổi cặp, Esc đóng.
 

@@ -2,7 +2,7 @@
 name: chart-tps-scan
 description: "Rà soát cả danh sách 24 cặp FOREX của người dùng để tìm mẫu TPS (Thùng Phá Sảnh): tải nến công khai, lọc xu hướng 4h, dò trên nến 15m đã đóng (đường xu hướng của nhịp hồi, phá đường và vượt EMA34, test lại hộp, hình thành Dow), xếp loại CÓ TPS, SẮP KÍCH HOẠT, THEO DÕI, KHÔNG VÀO ĐƯỢC, ĐÃ QUA, KHÔNG CÓ TPS, vẽ hình kế hoạch (đường xu hướng, hộp, mức Dow, điểm vào, dừng lỗ, mục tiêu) và lập nhận định có điều kiện. Dùng khi người dùng nói 'rà soát các cặp FOREX xem có cặp nào theo mô hình TPS không', 'quét TPS', 'cặp nào đang có Thùng Phá Sảnh', 'TPS forex hôm nay', kể cả khi không nêu danh sách cặp. Không dùng cho một cặp riêng lẻ (dùng chart-setup-tps), cho tìm cơ hội theo setup A, B (dùng chart-fx-scan), crypto hay vàng. Không đặt lệnh, không bảo đảm lợi nhuận. EN: scan the user's 24 FX pairs for the TPS pattern."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Bộ dò chart-playbook/scripts/tps.py và scan_tps.py; định nghĩa TPS từ lời và ảnh của người dùng [ADD]"
 ---

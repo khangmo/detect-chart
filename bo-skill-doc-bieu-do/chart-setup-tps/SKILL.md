@@ -2,7 +2,7 @@
 name: chart-setup-tps
 description: "Nhận diện mẫu TPS (Thùng Phá Sảnh) mà người dùng đặt tên: khung 4h giá nằm trên cả EMA34 và EMA89 (dưới cả hai khi bán); trên khung 15m nhịp hồi có đường xu hướng nối các đỉnh thấp dần chạm vùng EMA34, một nến đóng cửa phá đường và vượt EMA34, giá quay lại test hộp rồi hình thành Dow (đóng cửa vượt đỉnh vừa lập sau cú phá). Gồm máy trạng thái (đường đang hình thành, đã phá, đang test, kích hoạt, đã qua), dừng lỗ sát và rộng, mục tiêu đầu là đỉnh neo, bộ dò tps.py và lệnh giải thích vì sao một cặp không có TPS. Dùng khi người dùng nhắc 'TPS', 'Thùng Phá Sảnh', 'có TPS không', 'phá trendline rồi test lại EMA34 có Dow', hoặc nhờ kiểm một biểu đồ 15m theo mẫu này. Mẫu hiếm, mọi ngưỡng là [ADD] suy từ lời và ảnh của người dùng, chưa có thống kê. EN: TPS pattern (trendline break plus EMA34 reclaim, retest, Dow formation, filtered by the 4h trend) with a detector."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Lời mô tả và 8 ảnh ví dụ của người dùng (không có tài liệu viết); ba cách vào lệnh riêng lẻ trong Jesse Livermore Fibo.pdf tr.25, 37, 40"
 ---
@@ -30,7 +30,7 @@ metadata:
 
 **Hình của nhịp hồi (người dùng đồng ý 27/12/2026).** Đường và Dow đúng nhưng hình nhịp hồi xấu thì không phải TPS, không báo và cũng không theo dõi:
 
-- **Hồi quá sâu:** lấy lại hơn 61.8% đợt đẩy (`max_retr`).
+- **Hồi quá sâu:** lấy lại hơn 61.8% đợt đẩy (`max_retr`). Chặt hơn mốc chung 80% của người dùng nên giữ nguyên.
 - **Hồi quá lâu:** số nến hồi hơn 3 lần số nến đẩy (`max_time`).
 - **Khung vào lệnh mất xu hướng:** hơn nửa số nến của nhịp hồi đóng cửa ngược phía cả EMA34 lẫn EMA89 (`max_wrong_ema`).
 

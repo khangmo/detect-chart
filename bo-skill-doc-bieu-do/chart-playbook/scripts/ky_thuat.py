@@ -19,7 +19,7 @@ if HERE not in sys.path:
 import chart_calc as c  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.15.1"
+VERSION = "1.16.0"
 P = tps.PARAMS
 FRESH = 8               # một cú phá còn "mới" trong chừng này nến
 FAIL_ATR = 0.5          # sau khi phá đường, đóng cửa lùi quá đường chừng này ATR là phá hụt
@@ -139,19 +139,46 @@ def trend_ok(S, i):
     return bool(e89 is not None and atr is not None and cl > e34 and cl > e89 and e34 >= e89 - P["ema_order_tol_atr"] * atr)
 
 
+def mark_depth(S, i, x, anchor):
+    """Người dùng (28/12/2026): nhịp hồi lấy lại từ 80% đợt đẩy trở lên thì Down (hay đường của nhịp hồi) đó không có giá trị. Ghi độ
+    hồi tới nến phá vào x["depth"] và cờ x["deep"]."""
+    pb = pullback(S, x["b"] if x["b"] is not None else i, anchor)
+    x["depth"] = pb["retr"] if pb else None
+    x["deep"] = c.down_too_deep(x["depth"])
+
+
 def elements(S, i):
-    """Mọi yếu tố của một phía tại nến i."""
+    """Mọi yếu tố của một phía tại nến i. Đường vừa phá sau nhịp hồi quá sâu nằm riêng ở sau_duong, không phải điểm vào."""
     SH, SL = swings(S, i)
-    pha, con = pick_lines(lines(S, i, SH, SL), i)
+    found = lines(S, i, SH, SL)
+    for x in found:
+        if x["b"] is not None and i - x["b"] <= FRESH and x["failed"] is None:
+            mark_depth(S, i, x, x["a"])
+    pha, con = pick_lines([x for x in found if not x.get("deep")], i)
+    sau = pick_lines([x for x in found if x.get("deep")], i)[0]
     d = dow(S, i, SH, SL)
-    line = pha or con
+    if d:
+        mark_depth(S, i, d, d["a"][0])
+    line = pha or sau or con
     anchor = line["a"] if line else (d["a"][0] if d else (max(SH, key=lambda x: x[1])[0] if SH else None))
-    return {"SH": SH, "SL": SL, "pha_duong": pha, "duong": con, "down": d, "hoi": pullback(S, i, anchor), "xu_huong": trend_ok(S, i)}
+    return {"SH": SH, "SL": SL, "pha_duong": pha, "duong": con, "sau_duong": sau, "down": d, "hoi": pullback(S, i, anchor),
+            "xu_huong": trend_ok(S, i)}
 
 
 def down_fresh(el, i):
     d = el["down"]
-    return bool(d and d["b"] is not None and i - d["b"] <= FRESH and not d["failed"])
+    return bool(d and d["b"] is not None and i - d["b"] <= FRESH and not d["failed"] and not d.get("deep"))
+
+
+def rejected(el, i):
+    """Cú phá còn mới nhưng bị bỏ vì nhịp hồi từ 80%: [(tên, độ hồi, nến phá)]."""
+    out = []
+    if el.get("sau_duong"):
+        out.append(("phá đường", el["sau_duong"]["depth"], el["sau_duong"]["b"]))
+    d = el["down"]
+    if d and d.get("deep") and d["b"] is not None and i - d["b"] <= FRESH and not d["failed"]:
+        out.append(("phá Down", d["depth"], d["b"]))
+    return out
 
 
 def entry_plan(S, i, el, spread, kinds=("duong", "down")):
@@ -175,7 +202,9 @@ def entry_plan(S, i, el, spread, kinds=("duong", "down")):
     wide = (min(pb["corr"], low) if pb else low) - buf
     target = pb["top"] if pb and pb["top"] > entry else None
     rr = (target - entry - spread) / (entry - stop + spread) if target is not None and entry > stop else None
-    return {"events": [n for n, _ in events], "b": b, "entry": entry, "stop": stop, "stop_wide": wide, "target": target, "rr": rr}
+    depths = [(el["pha_duong"] if n == "phá đường" else el["down"]).get("depth") for n, _ in events]
+    return {"events": [n for n, _ in events], "b": b, "entry": entry, "stop": stop, "stop_wide": wide, "target": target, "rr": rr,
+            "depth": max((x for x in depths if x is not None), default=None)}
 
 
 # ---------------------------------------------------------------- Fibo mở rộng (khung lớn)

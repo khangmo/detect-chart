@@ -2,14 +2,14 @@
 name: chart-fib-retracement
 description: "Đo độ hồi của xu thế cấp 2 (C2) so với xu thế cấp 1 (C1) bằng Fibonacci retracement để đánh giá sức mạnh phe mua/bán: hồi nông (từ 50% trở xuống) thì xu thế cũ còn khỏe, hồi sâu thì yếu, hồi quá 76.4% thì C2 có thể thành C1 mới. Gồm cách chọn điểm neo, bảng quy đổi nhãn Fibo sang độ hồi %, và vì sao mức Fibo không phải điểm mua tự động. Dùng khi người dùng hỏi về nhịp hồi, 'hồi tới 61.8 có mua được không', 'kéo Fibo thế nào', 'đà giảm/tăng còn mạnh không', 'phe mua/bán yếu hay mạnh', 'cặp nào đang hồi về 50 hay 61.8'. EN: retracement depth as a trend-strength gauge, not an entry trigger."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1A (tr.2-9)"
 ---
 
 # Fibonacci retracement: đo độ hồi của C2
 
-> **EN TL;DR.** Once C1 (primary leg) has a clear pivot, measure how much of it the counter-move C2 has retraced: `depth = |C2_extreme - C1_end| / |C1_start - C1_end|`. Depth up to 50% = SHALLOW (the old trend is still strong); 50-76.4% = DEEP (the old trend continues weakly at best); above 76.4% = REVERSAL RISK (C2 may become the new C1, make no decision). A Fibonacci level is a contested zone, not an automatic buy or sell point. Always report depth in percent, never only the chart label, because the source uses two drawing directions that invert the labels. C1 must run in the direction of the EMA trend (a counter-trend swing is C2, not C1), and the depth is measured on two swing scales; if the labels differ (say shallow on the primary scale and deep on the detail scale), report both numbers and use the more cautious, deeper label.
+> **EN TL;DR.** Once C1 (primary leg) has a clear pivot, measure how much of it the counter-move C2 has retraced: `depth = |C2_extreme - C1_end| / |C1_start - C1_end|`. Depth up to 50% = SHALLOW (the old trend is still strong); 50-76.4% = DEEP (the old trend continues weakly at best); above 76.4% = REVERSAL RISK (C2 may become the new C1, make no decision); from 80% the structure is void (user rule). A Fibonacci level is a contested zone, not an automatic buy or sell point. Always report depth in percent, never only the chart label, because the source uses two drawing directions that invert the labels. C1 must run in the direction of the EMA trend (a counter-trend swing is C2, not C1), and the depth is measured on two swing scales; if the labels differ (say shallow on the primary scale and deep on the detail scale), report both numbers and use the more cautious, deeper label.
 
 **Nhãn nguồn:** [DOC tr.N] tài liệu gốc · [BASE] kiến thức nền · [ADD] bổ sung của người soạn.
 
@@ -43,8 +43,9 @@ depth = |C2_extreme − C1_end| / |C1_start − C1_end|
 | ≤ 50% | NÔNG | C2 yếu; xu thế C1 còn khỏe, đà đi tiếp có thể mạnh [DOC tr.5–6] | Ưu tiên setup A/B cùng hướng C1 |
 | 50–76.4% | SÂU | C2 mạnh hơn; nếu C1 vẫn tiếp diễn thì không đủ lực đi sâu [DOC tr.6] | Giảm khối lượng hoặc đứng ngoài |
 | > 76.4% | RỦI RO ĐẢO CHIỀU | Phe đối lập hưng phấn; C2 có thể thành C1 mới; tài liệu: "không đưa ra quyết định gì" [DOC tr.8] | Chờ cấu trúc Dow mới |
+| từ 80% | RỦI RO ĐẢO CHIỀU, Down hỏng | Quy ước của người dùng (28/12/2026): Down đó không còn giá trị | Bỏ điểm vào, dừng lỗ, mục tiêu dựng trên nó; chờ Down mới |
 
-"Vùng 50 là ranh giới quan trọng" [DOC tr.5]. Ba nhãn NÔNG/SÂU/RỦI RO là cách gọi của người soạn [ADD]; các ngưỡng 50% và 76.4% là của tài liệu.
+"Vùng 50 là ranh giới quan trọng" [DOC tr.5]. Ba nhãn NÔNG/SÂU/RỦI RO là cách gọi của người soạn [ADD]; các ngưỡng 50% và 76.4% là của tài liệu, mốc 80% là của người dùng.
 
 ## Quy đổi nhãn Fibo ↔ độ hồi (rất dễ nhầm)
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """quet_ky_thuat.py - khảo sát các cặp và tìm điểm vào theo từng kỹ thuật (kẻ trendline, phá trendline, phá Down, Fibo hồi, Fibo mở
 rộng), KHÔNG đòi đủ mọi yếu tố như TPS: cú phá nào cũng được báo, đúng xu hướng hay không chỉ ghi chú để người dùng tự quyết.
+Ngoại lệ (người dùng, 28/12/2026): cú phá sau nhịp hồi từ 80% đợt đi trước không phải điểm vào, liệt kê ở bảng riêng.
 Đo bằng ky_thuat.py (cùng cách đo với tps.py). Vẽ hình từng ca và một trang HTML. Không đặt lệnh. Chưa backtest.
 
     python quet_ky_thuat.py                                        # 24 cặp và XAUUSD, khung 1h và 15m, mọi kỹ thuật
@@ -35,10 +36,11 @@ import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.15.1"
+VERSION = "1.16.0"
 KINDS = {"trendline": "Kẻ trendline", "pha-trendline": "Phá trendline", "pha-down": "Phá Down", "fibo-hoi": "Fibo hồi",
          "fibo-mo-rong": "Fibo mở rộng"}
 ENTRY_KINDS = {"pha-trendline": "duong", "pha-down": "down"}
+REJECT_NAME = {"duong": "phá đường", "down": "phá Down"}       # tên sự kiện của ky_thuat.rejected theo loại điểm vào
 FRAMES = ("1h", "15m")
 SIDE_VI = {"LONG": "MUA", "SHORT": "BÁN"}
 ARROW = {"LONG": "↑", "SHORT": "↓"}
@@ -135,7 +137,7 @@ def survey_pair(pair, bars, kinds, frames, spread_pips, tz, raw=None):
         cycle = k.extension(pair, raw or bars, tz)
     except (ValueError, KeyError, ZeroDivisionError) as exc:
         cycle = {"error": str(exc)}
-    out = {"pair": pair, "cycle": cycle, "price": bars["h1"]["close"][-1], "frames": {}, "cases": []}
+    out = {"pair": pair, "cycle": cycle, "price": bars["h1"]["close"][-1], "frames": {}, "cases": [], "rejected": []}
     for frame in frames:
         name = "h1" if frame == "1h" else "m15"
         if name not in bars:
@@ -160,7 +162,11 @@ def survey_pair(pair, bars, kinds, frames, spread_pips, tz, raw=None):
             if plan:
                 out["cases"].append({"kind": "vao", "pair": pair, "frame": frame, "side": side, "plan": plan, "el": el, "i": i,
                                      "aligned": bool(aligned), "age": i - plan["b"]})
-        pick = gate or next((sd for sd in k.SIDES if k.down_fresh(sides[sd]["el"], i) or sides[sd]["el"]["pha_duong"]), None)
+            wanted = {REJECT_NAME[x] for x in entry_kinds}
+            out["rejected"] += [{"pair": pair, "frame": frame, "side": side, "event": name, "depth": depth, "age": i - b,
+                                 "aligned": bool(aligned)} for name, depth, b in k.rejected(el, i) if name in wanted]
+        pick = gate or next((sd for sd in k.SIDES if k.down_fresh(sides[sd]["el"], i) or sides[sd]["el"]["pha_duong"]
+                             or k.rejected(sides[sd]["el"], i)), None)
         out["frames"][frame] = {"i": i, "t_close": t_close, "gate": gate, "pick": pick, "sides": sides, "n": len(data["close"])}
     return out
 
@@ -190,12 +196,18 @@ def context_cases(res, kinds):
 
 # ---------------------------------------------------------------- chữ
 
+def pct(depth):
+    return f"{int(depth * 100 + 1e-6)}%"
+
+
 def line_text(el, side):
     if el["pha_duong"]:
         x = el["pha_duong"]
         return f"phá, {len(x['touches'])} điểm"
     if el["duong"]:
         return f"còn nguyên, {len(el['duong']['touches'])} điểm"
+    if el.get("sau_duong"):
+        return f"phá, bỏ: hồi {pct(el['sau_duong']['depth'])}"
     return "—"
 
 
@@ -203,6 +215,8 @@ def down_text(el, i, dec, side):
     d = el["down"]
     if not d or d["failed"]:
         return "—"
+    if d.get("deep"):
+        return f"bỏ: hồi {pct(d['depth'])}"
     if d["b"] is None:
         return f"chờ phá {k.SIGN[side] * d['h'][1]:.{dec}f}"
     ago = i - d["b"]
@@ -224,6 +238,8 @@ def cycle_text(cy, dec, price):
     """Các mức mở rộng còn ở phía trước giá (đã qua thì không nêu nữa)."""
     if not cy or cy.get("error"):
         return "—"
+    if cy.get("state") == "DEEP_C2":
+        return f"bỏ: C2 đầu chu kỳ hồi {pct(cy['depth'])}"
     if cy.get("state") != "CONFIRMED":
         return "chờ phá đỉnh/đáy cũ"
     up = cy.get("direction") == "UP"
@@ -268,11 +284,8 @@ def case_row(x, dec):
         notes.append("đã qua đỉnh/đáy cũ")
     elif p["rr"] is not None and p["rr"] < 1:
         notes.append("RR dưới 1")
-    pb = x["el"]["hoi"]
-    if pb and pb["retr"] > 1.0:
-        notes.append("đã quá đầu đợt trước: đảo chiều, không phải nhịp hồi")
-    elif pb and pb["retr"] > 0.618:
-        notes.append(f"hồi sâu {pb['retr'] * 100:.0f}%")
+    if p["depth"] is not None and p["depth"] > 0.618:          # từ 80% thì đã bị bỏ trước khi tới đây
+        notes.append(f"hồi sâu {pct(p['depth'])}")
     return [s.display(x["pair"]), x["frame"], SIDE_VI[x["side"]], " + ".join(p["events"]), f"{x['age']} nến",
             "có" if x["aligned"] else "KHÔNG", fmt(sg * p["entry"], dec), fmt(sg * p["stop"], dec),
             fmt(None if p["target"] is None else sg * p["target"], dec), "—" if p["rr"] is None else f"{p['rr']:.2f}",
@@ -340,7 +353,7 @@ def draw(case, res, bars, path, tz, dec):
             b, level, done = case["dow"]
             ax.hlines(sg * level, b - lo, right, colors=rc.NAVY, linestyles=(0, (6, 3)), lw=1.3, zorder=4)
             levels.append((sg * level, "Down (TPS): đã hình thành" if done else f"Down (TPS): chờ đóng cửa {'vượt' if sg > 0 else 'thủng'}", rc.NAVY))
-        if d and not d["failed"]:
+        if d and not d["failed"] and not d.get("deep"):         # nhịp hồi từ 80%: không vẽ như một Down
             low_of, high_of = (l, h) if sg > 0 else (h, l)
             for label, (i, _), series, dy in (("1", d["l1"], low_of, -14), ("2", d["h"], high_of, 8), ("3", d["l2"], low_of, -14)):
                 if i >= lo:
@@ -512,11 +525,24 @@ def table_html(head, rows, off=None):
     return f"<div class=\"wrap\"><table><tr>{th}</tr>{body}</table></div>"
 
 
-def build_page(kinds, note, when, case_rows, off, survey_rows, figures):
+REJECT_HEAD = ["Cặp", "Khung", "Phía", "Sự kiện", "Cách đây", "Thuận xu hướng", "Nhịp hồi"]
+REJECT_TITLE = "Bỏ vì nhịp hồi từ 80% (Down không còn giá trị)"
+
+
+def reject_rows(results):
+    found = sort_cases([x for r in results for x in r["rejected"]])
+    return [[s.display(x["pair"]), x["frame"], SIDE_VI[x["side"]], x["event"], f"{x['age']} nến", "có" if x["aligned"] else "KHÔNG",
+             pct(x["depth"])] for x in found]
+
+
+def build_page(kinds, note, when, case_rows, off, survey_rows, figures, rejected=()):
     esc = html.escape
     figs = "".join(f'<figure><img src="{src}" alt="{esc(cap)}" loading="lazy"><figcaption>{esc(cap)}</figcaption></figure>' for cap, src in figures)
+    cases = table_html(CASE_HEAD, case_rows, off)
+    if rejected:
+        cases += f"<h2>{esc(REJECT_TITLE)} ({len(rejected)})</h2>" + table_html(REJECT_HEAD, list(rejected))
     return PAGE.format(when=esc(when), kinds=esc(", ".join(KINDS[x] for x in kinds)), note=esc(note), n_cases=len(case_rows),
-                       cases=table_html(CASE_HEAD, case_rows, off), survey=table_html(SURVEY_HEAD, survey_rows), n_fig=len(figures),
+                       cases=cases, survey=table_html(SURVEY_HEAD, survey_rows), n_fig=len(figures),
                        figures=figs or "<p>Không có hình.</p>")
 
 
@@ -562,6 +588,11 @@ def selftest() -> int:
     plan = k.entry_plan(A["LONG"], i, el, 0.0)
     cut = k.prepare({x: v[:i - 3] for x, v in bars.items()})["LONG"]
     early, early_full = k.elements(cut, i - 4), k.elements(A["LONG"], i - 4)
+    # cùng hình nhịp hồi nhưng đợt đẩy bắt đầu từ đáy 104: hồi về 108 là lấy lại 85% đợt đẩy
+    deep_bars = series(path([(0, 80), (70, 118), (100, 104), (130, 130), (142, 108), (154, 121), (166, 109), (178, 119), (188, 110),
+                             (196, 122), (198, 125)]))
+    eld = k.elements(k.prepare(deep_bars)["LONG"], i)
+    pland = k.entry_plan(k.prepare(deep_bars)["LONG"], i, eld, 0.0)
     checks = {
         "đường xu hướng từ 2 điểm trở lên, vừa phá": bool(el["pha_duong"]) and len(el["pha_duong"]["touches"]) >= 2,
         "phá Down 1-2-3 được nhận ra": k.down_fresh(el, i) and el["down"]["l2"][1] > el["down"]["l1"][1],
@@ -572,6 +603,8 @@ def selftest() -> int:
         and abs((elm["down"]["h"][1] + 250) - el["down"]["h"][1]) < 1e-6,
         "không nhìn trước: cắt nến phía sau không đổi kết quả": early["down"] == early_full["down"]
         and [x["b"] for x in [early["pha_duong"]] if x] == [x["b"] for x in [early_full["pha_duong"]] if x],
+        "nhịp hồi 85%: phá Down và phá đường bị bỏ, không thành điểm vào": bool(eld["down"] and eld["down"]["deep"])
+        and not k.down_fresh(eld, i) and pland is None and "phá Down" in [x[0] for x in k.rejected(eld, i)],
     }
     files = os.path.join(os.path.dirname(HERE), "..", "chart-setup-tps", "evals", "eurjpy-tps-from-real-candles", "files")
     if os.path.isfile(os.path.join(files, "m15.csv")):
@@ -682,11 +715,13 @@ def main(argv=None) -> int:
     by_pair = {r["pair"]: r for r in results}
     case_rows = [case_row(x, decimals(bars_of[x["pair"]])) for x in cases]
     survey_rows = [survey_row(r, decimals(bars_of[r["pair"]]), kinds) for r in results]
+    rejected = reject_rows(results)
     drawn = cases if entry_only else sort_cases([x for r in results for x in context_cases(r, kinds)])
     last = max((fr["t_close"] for r in results for fr in r["frames"].values()), default=None)
     note = (f"Nến đã đóng đến {local(last, a.tz) if last else '?'} (UTC+{a.tz:g}), dựng lúc {now:%d/%m/%Y %H:%M}. "
             "Khác TPS: không đòi đủ mọi yếu tố, cột 'Thuận xu hướng' chỉ để bạn cân nhắc (giá cùng phía EMA34/89 ở khung vào, 4h, và 1h khi vào 15m). "
-            "Vào ở giá đóng cửa nến phá, dừng lỗ sau đáy/đỉnh gần nhất, RR đã trừ spread. Chưa backtest, không phải lời khuyên đầu tư.")
+            "Vào ở giá đóng cửa nến phá, dừng lỗ sau đáy/đỉnh gần nhất, RR đã trừ spread. Cú phá sau nhịp hồi từ 80% đợt đi trước thì bỏ: "
+            "Down đó không còn giá trị. Chưa backtest, không phải lời khuyên đầu tư.")
     if failed:
         note += " Lỗi dữ liệu: " + ", ".join(sorted(failed)) + "."
 
@@ -708,18 +743,23 @@ def main(argv=None) -> int:
                             f"{'' if x['aligned'] else ' · không thuận xu hướng'}", data_uri(path)))
 
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(build_page(kinds, note, now.strftime("%Y-%m-%d %H:%M"), case_rows, [not x["aligned"] for x in cases], survey_rows, figures))
+        fh.write(build_page(kinds, note, now.strftime("%Y-%m-%d %H:%M"), case_rows, [not x["aligned"] for x in cases], survey_rows, figures,
+                            rejected))
     md = [f"# Khảo sát kỹ thuật: {', '.join(KINDS[x] for x in kinds)}", "", note, "", f"## Điểm vào ({len(cases)})", "",
-          md_table(CASE_HEAD, case_rows) if case_rows else "Không có cú phá mới.", "", "## Từng cặp", "", md_table(SURVEY_HEAD, survey_rows)]
+          md_table(CASE_HEAD, case_rows) if case_rows else "Không có cú phá mới.", ""]
+    if rejected:
+        md += [f"## {REJECT_TITLE} ({len(rejected)})", "", md_table(REJECT_HEAD, rejected), ""]
+    md += ["## Từng cặp", "", md_table(SURVEY_HEAD, survey_rows)]
     with open(os.path.join(out_dir, "khao-sat.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(md) + "\n")
     with open(os.path.join(out_dir, "khao-sat.json"), "w", encoding="utf-8") as fh:
         json.dump({"version": VERSION, "kinds": kinds, "cases": [dict(zip(CASE_HEAD, r)) for r in case_rows],
-                   "survey": [dict(zip(SURVEY_HEAD, r)) for r in survey_rows], "failed": failed, "downloaded": sorted(fetched)}, fh, ensure_ascii=False,
-                  indent=1)
+                   "survey": [dict(zip(SURVEY_HEAD, r)) for r in survey_rows], "rejected": [dict(zip(REJECT_HEAD, r)) for r in rejected],
+                   "failed": failed, "downloaded": sorted(fetched)}, fh, ensure_ascii=False, indent=1)
     tidy_old_runs(out_dir, [r["pair"] for r in results], a.keep_scans)
     good = sum(x["aligned"] for x in cases)
     print(f"Xong: {len(results)} cặp, {len(cases)} điểm vào ({good} thuận xu hướng), {len(figures)} hình"
+          + (f", bỏ {len(rejected)} cú phá vì nhịp hồi từ 80%" if rejected else "")
           + (f", {len(failed)} cặp lỗi" if failed else ""))
     for r in case_rows[:12]:
         print("  " + " | ".join(str(v) for v in r[:10]))

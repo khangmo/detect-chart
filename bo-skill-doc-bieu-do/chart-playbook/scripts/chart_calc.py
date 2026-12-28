@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chart_calc.py v1.15.1 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
+"""chart_calc.py v1.16.0 - công cụ tính toán thuần Python (không cần thư viện ngoài) cho bộ skill chart-*.
 
 Mục đích: cho agent chạy được mã một cách nhất quán các phần có công thức rõ ràng (EMA, MACD, ATR, điểm xoay
 ZigZag hai thang, C1/C2 theo hướng xu thế, độ hồi, Fibo extension, lọc mục tiêu theo RR, khối lượng, kỳ vọng) và
@@ -50,7 +50,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.15.1"
+VERSION = "1.16.0"
 Pivot = Tuple[int, float, str]  # (chỉ số nến, giá, 'H' hoặc 'L')
 
 # Tham số. "DOC" = tài liệu gốc; "ADD" = bổ sung của người soạn (phải hiệu chỉnh), xem rules-spec.yaml.
@@ -78,6 +78,7 @@ PARAMS: Dict[str, object] = {
     "confluence_fib_max": 0.50,
     "confluence_level_atr": 0.5,            # ADD: cản cũ đã phá nằm cách điểm hồi xa nhất không quá 0.5 ATR khung chính
     "tentative_end_min_bounce_atr": 2.0,    # ADD: đáy/đỉnh tạm thời chỉ làm điểm cuối C1 khi giá đã bật ra >= 2 ATR
+    "dow_max_retrace": 0.80,                # người dùng (28/12/2026): C2 hồi từ mức này trở lên thì Down đó không có giá trị
     "recent_pivots_for_divergence": 4,      # ADD: chỉ báo phân kỳ nếu điểm xoay sau nằm trong 4 điểm xoay gần nhất
     "context_gate": True,                   # ADD: khung bối cảnh ngược hướng khung chính thì BIAS = STAND_ASIDE (False: chỉ cảnh báo như v1.3)
     "cycle_min_run_bars": 10,               # ADD: đợt UP/DOWN ngắn hơn số nến này coi là nhiễu khi tìm đầu chu kỳ
@@ -650,6 +651,16 @@ def classify_depth(depth: float, shallow: float = 0.5, deep: float = 0.764) -> s
     return "REVERSAL_RISK"
 
 
+def down_too_deep(depth: Optional[float]) -> bool:
+    """Người dùng (28/12/2026): C2 hồi từ 80% quãng C1 trở lên thì Down đó không có giá trị (PARAMS dow_max_retrace)."""
+    return depth is not None and depth >= float(PARAMS["dow_max_retrace"]) - 1e-9
+
+
+def deep_reason(depth: float) -> str:
+    return (f"C2 hồi {int(depth * 100 + 1e-6)}% quãng C1 (từ {float(PARAMS['dow_max_retrace']) * 100:.0f}% trở lên): "
+            "Down này không còn giá trị")
+
+
 def fib_retracement_price(start: float, end: float, label: float) -> float:
     """Giá tại nhãn `label` khi kéo từ `start` (nhãn 0) tới `end` (nhãn 1) - kiểu vẽ xuôi chiều xu thế."""
     return start + label * (end - start)
@@ -681,7 +692,8 @@ def cycle_anchors(bars: Dict, raw: Dict, direction: str) -> Dict:
     Chu kỳ bắt đầu sau đợt cùng hướng trước đó (đợt = đoạn bộ lọc EMA của khung này báo UP hoặc DOWN dài từ cycle_min_run_bars nến).
     P0 = đáy thấp nhất (tăng) hoặc đỉnh cao nhất (giảm) kể từ đó; P1 = điểm xoay đã xác nhận đầu tiên sau P0 (cycle_swing_mult × ATR);
     P2 = cực trị của nhịp hồi trước nến đóng cửa đầu tiên vượt P1; có nến đó thì state = CONFIRMED và mới có levels.
-    raw: e34, e89, atr của khung (frame_report). Trạng thái: NO_C1, WAIT_BREAK, CONFIRMED. Chỉ số là chỉ số nến trong bars."""
+    raw: e34, e89, atr của khung (frame_report). Trạng thái: NO_C1, WAIT_BREAK, CONFIRMED, DEEP_C2 (C2 hồi từ 80% C1: không có mức).
+    Chỉ số là chỉ số nến trong bars."""
     H, L, C = bars["high"], bars["low"], bars["close"]
     e34, e89, a = raw["e34"], raw["e89"], raw["atr"]
     lb, fa = int(PARAMS["flat_lookback"]), PARAMS["flat_atr"]
@@ -733,6 +745,10 @@ def cycle_anchors(bars: Dict, raw: Dict, direction: str) -> Dict:
     i2 = min(seg2, key=lambda i: L[i]) if up else max(seg2, key=lambda i: H[i])
     v2 = L[i2] if up else H[i2]
     out.update(p2=(i2, v2), break_index=brk)
+    depth = retracement_depth(p0, v1, v2)
+    if down_too_deep(depth):                  # Down đầu chu kỳ hỏng (người dùng, 28/12/2026): không kéo extension từ nó
+        out.update(state="DEEP_C2", depth=depth)
+        return out
     if brk is not None:
         levels = {lv: pr for lv, pr in fib_extension(p0, v1, v2, PARAMS["ext_levels"]).items() if pr > 0}
         far = max(H[brk:]) if up else min(L[brk:])
@@ -896,8 +912,9 @@ def setup_b_state(legs: Dict, highs: Sequence[float], lows: Sequence[float], clo
     """Máy trạng thái setup B (phá cản rồi test lại) từ kết quả leg_structure."""
     if legs.get("state") != "OK":
         return {"state": legs.get("state", "NO_C1")}
-    if legs["c2_exceeds_c1"]:
-        return {"state": "INVALID_C2_EXCEEDS_C1"}
+    depth = legs.get("depth_max")
+    if legs["c2_exceeds_c1"] or down_too_deep(depth):          # Down hỏng, kể cả khi sau đó giá phá qua điểm cuối C1
+        return {"state": "INVALID", "reason": deep_reason(depth), "deep": depth}
     if not legs["broken_by_close"]:
         return {"state": "WAIT_BREAK"}
     down = legs["direction"] == "DOWN"
@@ -1485,6 +1502,10 @@ def _analyze_core(primary: Dict, entry_frame: Optional[Dict], context: Optional[
         if not sc["swings_in_target"]:
             flags.append(f"Thang {_SCALE_VI[tname]} (khung {pl_}): {sc['swings_per_100']:.1f} điểm xoay/100 nến, ngoài khoảng {lo}-{hi}; "
                          f"cân nhắc chỉnh hệ số ATR.")
+    for tname, sc in prep["scales"].items():
+        d_ = (sc.get("legs") or {}).get("depth_max")
+        if down_too_deep(d_):
+            flags.append(f"Thang {_SCALE_VI[tname]} (khung {pl_}): {deep_reason(d_)}.")
     rob = prep.get("depth_robustness", {})
     if rob.get("robust") is False:
         flags.append("Độ hồi hai thang cho nhãn khác nhau: " + ", ".join(f"{_SCALE_VI[k]}={v}" for k, v in prep["depth_classes"].items())
@@ -1583,6 +1604,8 @@ def _cycle_json(cyc: Optional[Dict], bars: Dict, tz: float) -> Optional[Dict]:
     if not cyc:
         return None
     out = {k: cyc[k] for k in ("state", "direction", "frame", "role", "truncated")}
+    if cyc.get("depth") is not None:
+        out["depth"] = cyc["depth"]
     for k in ("p0", "p1", "p2"):
         out[k] = _pt(bars, tz, *cyc[k]) if cyc[k] else None
     b = cyc["break_index"]
@@ -1727,6 +1750,8 @@ def _legs_lines(legs: Dict, ind: str) -> List[str]:
            + (" (giá đã vượt điểm cuối C1)" if legs["beyond_c1_end_now"] else "")]
     if legs["c2_exceeds_c1"]:
         out.append(f"{ind}C2 vượt cả điểm đầu C1: C2 có thể đã thành C1 mới, không dùng setup B.")
+    elif down_too_deep(legs["depth_max"]):
+        out.append(f"{ind}{deep_reason(legs['depth_max'])}, không dùng setup B.")
     if legs["broken_by_close"]:
         out.append(f"{ind}đã phá điểm cuối C1 bằng nến đóng cửa: {_pt_s(legs['break'])}")
     else:
@@ -1749,6 +1774,8 @@ def _cycle_lines(cyc: Optional[Dict]) -> List[str]:
         L.append("  C1 đầu chu kỳ chưa hoàn tất (giá chưa hồi ngược đủ 3 ATR): chưa kéo extension.")
     elif cyc["state"] == "WAIT_BREAK":
         L.append(f"  Chưa có nến đóng cửa vượt P1 {_p(cyc['p1']['price'])}: chu kỳ chưa tái diễn C1, chưa kéo extension.")
+    elif cyc["state"] == "DEEP_C2":
+        L.append(f"  Đầu chu kỳ: {deep_reason(cyc['depth'])}. Không kéo extension; chốt theo cản.")
     else:
         got = set(cyc.get("reached") or [])
         L.append(f"  đã phá P1 (nến đóng cửa {cyc['break'].get('t') or '#' + str(cyc['break']['i'])}) → extension: "
@@ -1876,6 +1903,9 @@ def format_report(res: Dict) -> str:
         cf_ = sa.get("confluence")
         if cf_ and sa["state"] != "INVALID":
             L.append(f"  {cf_['text']} (điểm cộng, không phải điều kiện vào lệnh)")
+        deep_ = ((res["setups"]["B"].get("detail") or {}).get("status") or {}).get("deep")
+        if deep_ is not None:
+            L.append(f"  lưu ý: {deep_reason(deep_)} (thang chi tiết khung chính): không lấy đỉnh, đáy của Down này làm kế hoạch cho A")
         if sa["state"] == "TRIGGER":
             ent_ = fr.get("entry") or prim
             L.append(f"  thời điểm vào: nến {ent_['label']} đóng cửa lúc {ent_['last_close_time'] or 'không rõ'} là nến kích hoạt (đã đóng); "
@@ -1886,8 +1916,10 @@ def format_report(res: Dict) -> str:
     b_entry = res["setups"]["B"].get("entry")
     if b_entry:
         anc_e = (b_entry.get("plan") or {}).get("anchors") or {}
+        why_e = b_entry["status"].get("reason")
         L.append(f"B (khung vào lệnh {res['frames']['entry']['label']}): {b_entry['status'].get('state')} · P1 {_p(anc_e.get('P1'))} · "
-                 f"P2 {_p(anc_e.get('P2'))} · chỉ vào khi nến đóng cửa cùng phía hai EMA của khung này")
+                 f"P2 {_p(anc_e.get('P2'))} · "
+                 + (why_e if why_e else "chỉ vào khi nến đóng cửa cùng phía hai EMA của khung này"))
     for tname in ("detail", "primary"):
         bo = res["setups"]["B"].get(tname, {})
         head = f"B thang {'chi tiết' if tname == 'detail' else 'chính'}"
@@ -2260,6 +2292,16 @@ def selftest() -> int:
     check("đóng cửa vượt P2 vẫn là INVALID như trước; chiều bán đối xứng",
           "P2" in _b([95.0, 101.5, 89.0])["reason"] and _b([105.0, 98.5, 101.5, 100.5], down=True)["state"] == "INVALID"
           and _b([105.0, 98.5, 100.8, 99.0], down=True)["state"] == "TRIGGER")
+
+    # 16c2. Người dùng (28/12/2026): C2 hồi từ 80% quãng C1 thì Down đó không có giá trị
+    def _deep(depth, broken=True):
+        legs = {"state": "OK", "direction": "UP", "c1": {"start": (0, 0.0), "end": (0, 100.0)}, "c2": {"extreme": (0, 100.0 - 100.0 * depth)},
+                "broken_by_close": broken, "break_index": 1, "c2_exceeds_c1": depth >= 1.0, "depth_max": depth}
+        return setup_b_state(legs, [101.5, 102.5], [100.5, 101.5], [101.0, 102.0], 2.0)
+    check("C2 hồi 79.9% chưa hỏng; từ 80% thì Down INVALID kèm độ hồi, kể cả khi đã phá lại điểm cuối C1",
+          _deep(0.799)["state"] != "INVALID" and _deep(0.80)["state"] == "INVALID" and _deep(0.80)["deep"] == 0.80
+          and "80%" in _deep(0.80)["reason"] and "Down này không còn giá trị" in _deep(1.05)["reason"])
+    check("C2 hồi 85% chưa phá điểm cuối C1 cũng INVALID, không chờ phá", _deep(0.85, broken=False)["state"] == "INVALID")
 
     # 16d. Phí và spread (v1.6.2): RR và khối lượng tính sau phí
     check("RR sau phí: vào 100, dừng 99, đích 101, phí 0.2 => 0.67 thay vì 1.00", _close(risk_reward(100, 99, 101, 0.2), 0.8 / 1.2, 1e-9))

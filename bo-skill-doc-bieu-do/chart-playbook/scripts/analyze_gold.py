@@ -227,8 +227,11 @@ def selftest() -> int:
               and "rộng: KHÔNG đủ cho 0.01 lot" in plan["card_extra"][0] and "sát: 0.01 lot" in text and "banner" not in plan,
               plan["card_extra"][0] if plan else "")
         tg = [(round(t["price"], 2), list(t["rr"])) for t in plan["targets"]]
-        check("hình chỉ vẽ phương án vào được: còn dừng lỗ sát, mục tiêu chính 161.8% 3506.84 rồi 261.8%; kết luận nói chỉ sát đủ lot",
-              [o["name"] for o in plan["stops"]] == ["sát"] and plan["main"] == {"sát": 0} and tg == [(3506.84, ["sát"]), (2317.96, ["sát"])]
+        check("C2 đầu chu kỳ D1 hồi 86% (từ 80%): không kéo extension",
+              res["cycle"]["state"] == "DEEP_C2" and round(res["cycle"]["depth"], 2) == 0.86 and res["cycle"]["levels"] == {},
+              f"{res['cycle']['state']} {res['cycle'].get('depth')}")
+        check("hình chỉ vẽ phương án vào được: còn dừng lỗ sát, mục tiêu là đáy cũ 3433.49; kết luận nói chỉ sát đủ lot",
+              [o["name"] for o in plan["stops"]] == ["sát"] and plan["main"] == {"sát": 0} and tg == [(3433.49, ["sát"])]
               and "chỉ dừng lỗ sát đủ lot 0.01" in row["headline"] and "Hình chỉ vẽ phương án vào được" in plan["card_extra"][0],
               f"{tg} | {row['headline']}")
         import render_chart as rc
@@ -238,9 +241,9 @@ def selftest() -> int:
         out0, _t0 = go(d)
         full = out0["plan"] or {}
         stops = {o["name"]: o["price"] for o in full.get("stops", [])}
-        check("kế hoạch đầy đủ (chưa đặt mức lỗ): vào 3603.14, dừng lỗ sát 3638.45 và rộng 3729.69, mục tiêu 3506.84 và 2317.96",
+        check("kế hoạch đầy đủ (chưa đặt mức lỗ): vào 3603.14, dừng lỗ sát 3638.45 và rộng 3729.69, mục tiêu đáy cũ 3433.49",
               full and abs(full["entry"]["price"] - 3603.14) < 0.01 and abs(stops.get("sát", 0) - 3638.45) < 0.01
-              and abs(stops.get("rộng", 0) - 3729.69) < 0.01 and [round(t["price"], 2) for t in full["targets"]] == [3506.84, 2317.96],
+              and abs(stops.get("rộng", 0) - 3729.69) < 0.01 and [round(t["price"], 2) for t in full["targets"]] == [3433.49],
               f"{stops}")
         out2, text2 = go(d, "--risk", "20")
         check("mức lỗ 20: không dừng lỗ nào đủ cho 0.01 lot -> kết luận và banner nói rõ",

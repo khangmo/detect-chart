@@ -2,7 +2,7 @@
 name: chart-fib-extension
 description: "Đặt mục tiêu chốt lời bằng Fibonacci extension kiểu trend-based, vẽ một lần từ đầu chu kỳ (đầu chu kỳ, cuối C1 đầu tiên, cuối C2 đầu tiên) sau khi giá phá đỉnh hoặc đáy C1. Có cách tìm đầu chu kỳ, công thức giá từng mức 100/161.8/261.8, cách chia chốt lời từng phần, dời dừng lỗ về hòa vốn, kiểm tra RR, và cảnh báo không dùng extension để bắt đảo chiều. Dùng khi người dùng hỏi 'chốt lời ở đâu', 'target', 'mục tiêu giá', 'kéo Fibo mở rộng', 'neo Fibo ở đâu', 'có nên chốt ở 1.618 không', 'đặt TP thế nào', 'mức mở rộng của các cặp', hoặc khi lập kế hoạch lệnh có TP. EN: trend-based Fibonacci extension anchored at the start of the cycle, for profit targets and partial exits; never a reversal call."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1B (tr.10-22) và ví dụ tr.31, 66-67, 70-72"
 ---
@@ -25,6 +25,7 @@ Chốt lời là việc khó nhất; khi giá phá hết các cản cũ thì kh�
 - **Chưa phá = C1 chưa tái diễn = chưa có extension:** không ghi mức, không tính RR, không vẽ đường, kể cả trong kịch bản "nếu phá rồi test lại". Mục tiêu tạm là cản gần nhất (điểm cuối C1, đỉnh hoặc đáy cũ): tài liệu coi chốt theo cản là cách thường dùng, extension dành cho lúc giá phá cản và tiếp tục C1 [DOC tr.10].
 - **Vẽ một lần cho cả chu kỳ, từ đầu chu kỳ**, tại điểm xoay của sóng lớn [DOC tr.16, 22]. Xu thế giảm bắt đầu từ đỉnh cao nhất; kéo riêng trên nhịp rơi gần nhất là cách tài liệu đánh dấu SAI [DOC tr.21]. Không vẽ lại cho từng nhịp nhỏ để có mục tiêu gần hơn.
 - **Kế hoạch cần cả hai lần phá** [ADD, cách ghép]: chu kỳ đã tái diễn C1 (nến khung lớn đóng cửa vượt P1 của chu kỳ) **và** đỉnh hoặc đáy gần của setup đã bị phá. Chu kỳ đã phá nhưng đỉnh, đáy gần chưa: hình khung lớn vẫn có các mức, còn kế hoạch chưa lấy TP từ extension. Đỉnh, đáy gần đã phá nhưng chu kỳ chưa: chốt theo cản.
+- **Down đầu chu kỳ phải còn giá trị:** nhịp hồi đầu tiên (`P1`→`P2`) lấy lại từ 80% quãng `P0`→`P1` thì không kéo extension, chốt theo cản (quy ước của người dùng, 28/12/2026). `analyze` ghi trạng thái `DEEP_C2`, không có mức nào.
 - Điểm neo phải rõ; không rõ thì thử khung khác hoặc chờ [DOC tr.18, 19]. Bỏ qua râu nến cực dài [DOC tr.21].
 
 ## Tìm đầu chu kỳ [ADD]
@@ -35,7 +36,7 @@ Tài liệu bảo vẽ từ đầu chu kỳ nhưng không định nghĩa đầu 
 2. Chu kỳ hiện tại bắt đầu sau khi đợt **cùng hướng** trước đó kết thúc (đợt đứng trước nhịp ngược hướng chen giữa).
 3. `P0` = đáy thấp nhất (tăng) hoặc đỉnh cao nhất (giảm) kể từ mốc đó.
 4. `P1` = điểm xoay đầu tiên sau `P0` theo ngưỡng 3×ATR của khung lớn. `P2` = cực trị của nhịp hồi trước nến đầu tiên đóng cửa vượt `P1`.
-5. Trạng thái: `NO_C1` (chưa hồi ngược đủ 3×ATR nên chưa có `P1`), `WAIT_BREAK` (chưa đóng cửa vượt `P1`), `CONFIRMED` (đã vượt, có mức). Dữ liệu chưa chứa đợt cùng hướng trước đó thì đầu chu kỳ có thể còn sớm hơn (báo cáo và hình ghi cảnh báo): tải thêm nến. FX cần giữ toàn bộ nến 4h (khoảng 3.000, `fetch_fx.py` làm sẵn); crypto thì 600 nến 1d cho cùng kết quả với 1.000 nến trong số đo ngày 18/12/2026. Không có khung lớn thì chưa xác định được chu kỳ, không kéo extension.
+5. Trạng thái: `NO_C1` (chưa hồi ngược đủ 3×ATR nên chưa có `P1`), `WAIT_BREAK` (chưa đóng cửa vượt `P1`), `CONFIRMED` (đã vượt, có mức), `DEEP_C2` (`P2` hồi từ 80%, không có mức). Dữ liệu chưa chứa đợt cùng hướng trước đó thì đầu chu kỳ có thể còn sớm hơn (báo cáo và hình ghi cảnh báo): tải thêm nến. FX cần giữ toàn bộ nến 4h (khoảng 3.000, `fetch_fx.py` làm sẵn); crypto thì 600 nến 1d cho cùng kết quả với 1.000 nến trong số đo ngày 18/12/2026. Không có khung lớn thì chưa xác định được chu kỳ, không kéo extension.
 6. Người dùng chỉ một đầu chu kỳ khác: tính theo ba điểm họ đưa và nói rõ đó là neo của họ.
 
 Ví dụ dữ liệu thật (BTCUSDT 1d, nến đóng đến 15/09/2026): chu kỳ tăng `P0` = 57.800 (1/7) · `P1` = 66.956 (21/7) · `P2` = 62.275 (1/8), nến đóng cửa vượt `P1` ngày 19/8 → 100% = 71.431 · 161.8% = 77.089 · 261.8% = 86.245. Đến 15/9 giá đã qua hai mức đầu.

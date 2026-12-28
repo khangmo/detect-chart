@@ -2,14 +2,14 @@
 name: chart-dow-structure
 description: "Xác định cấu trúc thị trường theo lý thuyết Dow: các điểm xoay (swing), xu thế cấp 1 (C1) và xu thế cấp 2 (C2), đỉnh/đáy cao dần hay thấp dần, phá cấu trúc, và khi nào C2 trở thành C1 mới. Dùng trước khi kéo Fibonacci, trước khi chọn setup, hoặc khi người dùng hỏi 'xu hướng đang là gì', 'điểm xoay ở đâu', 'đỉnh/đáy nào đáng kể', 'sideway hay có trend', 'đã phá đỉnh/đáy chưa', 'nhịp hồi kết thúc chưa', 'phá Down chưa', 'cặp nào vừa phá Down'. Đây là nền tảng của mọi skill chart-* khác. EN: swing/pivot detection and primary vs secondary trend (Dow theory); prerequisite for the Fibonacci and setup skills."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf; phần định nghĩa chi tiết là [BASE]/[ADD]"
 ---
 
 # Cấu trúc Dow: C1, C2 và điểm xoay
 
-> **EN TL;DR.** Find confirmed swing highs/lows at TWO scales (detail 3 x ATR(14) for trade anchors, primary 5 x ATR(14) for the big picture). First fix the trend direction (EMA filter, else the Dow sequence). C1 is the latest COMPLETED leg in that direction; the counter-move after it is C2 (so the latest swing is C2, not C1, when it goes against the trend). A close beyond the C1 end is a structure break; a C2 that retraces almost all of C1 may become the new C1. A still-running extreme counts toward higher/lower sequences only once it has gone beyond the previous swing of its kind. Every Fibonacci tool in this set needs a clean C1 first.
+> **EN TL;DR.** Find confirmed swing highs/lows at TWO scales (detail 3 x ATR(14) for trade anchors, primary 5 x ATR(14) for the big picture). First fix the trend direction (EMA filter, else the Dow sequence). C1 is the latest COMPLETED leg in that direction; the counter-move after it is C2 (so the latest swing is C2, not C1, when it goes against the trend). A close beyond the C1 end is a structure break; a C2 that retraces almost all of C1 may become the new C1. The user's rule: once C2 has retraced 80% or more of C1, that structure is void at every wave size. A still-running extreme counts toward higher/lower sequences only once it has gone beyond the previous swing of its kind. Every Fibonacci tool in this set needs a clean C1 first.
 
 **Nhãn nguồn:** [DOC tr.N] tài liệu gốc · [BASE] kiến thức nền chuẩn · [ADD] bổ sung của người soạn (cần hiệu chỉnh).
 
@@ -27,6 +27,7 @@ Tài liệu gốc nhắc đi nhắc lại "Dow là nền tảng": vẽ Fibo sai 
 - **Sideway:** không có chuỗi đỉnh-đáy rõ; theo tài liệu, giai đoạn sideway đang nằm *trong C2* nên chưa phải lúc kéo Fibo cho một C1 mới [DOC tr.10].
 - **Phá cấu trúc:** nến đóng cửa vượt đỉnh (hoặc đáy) điểm xoay gần nhất. Tính theo giá đóng cửa vì râu nến có thể là nhiễu [ADD; ý bỏ râu bất thường: DOC tr.21, 31].
 - **C2 thành C1:** nếu C2 hồi gần hết hoặc quá điểm đầu C1 thì C2 có thể trở thành xu thế chính mới; lúc đó không ra quyết định, chờ cấu trúc mới [DOC tr.8].
+- **Down hỏng (quy ước của người dùng, 28/12/2026): C2 hồi từ 80% quãng C1 trở lên thì Down đó không còn giá trị.** Không lấy đỉnh, đáy của nó làm điểm vào, dừng lỗ hay mục tiêu, không chờ phá nữa, chờ Down mới; giá đóng cửa qua điểm cuối C1 sau đó cũng không cứu được. Mốc 76.4% của tài liệu vẫn giữ (quá mốc đó thì chưa quyết định), 80% là ngưỡng loại hẳn. Áp cho mọi cỡ sóng: thang chính, thang chi tiết, khung vào lệnh, phá Down 1-2-3 và Down đầu chu kỳ của Fibo extension.
 
 ## Cách làm
 
@@ -52,6 +53,15 @@ Tài liệu gốc nhắc đi nhắc lại "Dow là nền tảng": vẽ Fibo sai 
 Đọc kết quả của hai thang cùng nhau: thang chính và EMA khung chính cùng hướng (`AGREE`) là nền vững; ngược nhau (`CONFLICT`) là xung đột tầng 1, đứng ngoài; một bên chưa rõ (`PARTIAL`) thì nói rõ và thận trọng. Thang chi tiết có thể đã phá điểm cuối C1 của nó trong khi thang chính chưa (kèo nhỏ nằm trong một nhịp hồi lớn): hợp lệ nếu cùng hướng thang chính, nhưng cản của thang chính nằm trên đường tới mục tiêu.
 
 **Bước 5 – Chỉ kéo Fibo khi điểm xoay đã rõ.** Chưa thấy đỉnh/đáy rõ thì chờ; nếu giá đi tiếp thì dời điểm neo theo [DOC tr.9]. Với Fibo extension, chỉ vẽ sau khi giá đã phá đỉnh/đáy C1 [DOC tr.15, 21], và vẽ một lần từ đầu chu kỳ trên khung lớn chứ không kéo lại cho từng nhịp gần [DOC tr.16, 21, 22]; cách tìm đầu chu kỳ ở `chart-fib-extension`.
+
+## Đọc Down ở sóng nhỏ hơn
+
+Người dùng muốn đọc được Down nằm trong sóng nhỏ, không chỉ sóng lớn. Bộ skill đọc ở các mức sau, mức nào cũng áp quy ước 80%:
+
+- **Thang chi tiết (3×ATR)** của khung chính: neo cho điểm vào, vùng test lại, dừng lỗ.
+- **Khung vào lệnh** (crypto 1h, FX 15m, vàng 1h): `analyze` đọc thêm C1, C2 ngay trên khung này (dòng "B (khung vào lệnh)"; người dùng chốt 26/12/2026: vào lệnh ở khung nào thì phá Dow xét ngay trên khung đó).
+- **Down của nhịp hồi theo mẫu 1-2-3** trên 1h và 15m (`quet_ky_thuat.py --loai pha-down`, xem dưới).
+- **TPS:** "hình thành Dow" sau khi giá test lại (`chart-setup-tps`).
 
 ## Đầu ra
 
@@ -102,7 +112,7 @@ Người dùng hỏi "cặp nào vừa phá Down", "phá Down chưa" cho nhiều
 python -B -I THU_MUC_SKILLS/chart-playbook/scripts/quet_ky_thuat.py --loai pha-down [--pairs EUR/USD,GBPJPY] [--frames 1h,15m]
 ```
 
-Máy đọc "Down" của nhịp hồi bằng ba điểm xoay: đáy (1), đỉnh (2), đáy cao hơn (3), rồi một nến đóng cửa vượt đỉnh (2); bán là ảnh gương [ADD: zigzag 1.5 ATR, cùng cách đo với TPS]. Đây là phá Down ở khung vào lệnh, không phải cấu trúc C1, C2 lớn ở trên. Vào ở giá đóng cửa nến phá, dừng lỗ sau đáy (3), mục tiêu là đỉnh cũ, RR đã trừ spread. Không đòi đủ mọi yếu tố: cột *Thuận xu hướng* chỉ để người dùng cân nhắc. Kết quả ở `ky-thuat/<ngày-giờ>/index.html`; xem hình trước khi gửi. Chưa backtest.
+Máy đọc "Down" của nhịp hồi bằng ba điểm xoay: đáy (1), đỉnh (2), đáy cao hơn (3), rồi một nến đóng cửa vượt đỉnh (2); bán là ảnh gương [ADD: zigzag 1.5 ATR, cùng cách đo với TPS]. Đây là phá Down ở khung vào lệnh, không phải cấu trúc C1, C2 lớn ở trên. Vào ở giá đóng cửa nến phá, dừng lỗ sau đáy (3), mục tiêu là đỉnh cũ, RR đã trừ spread. Không đòi đủ mọi yếu tố: cột *Thuận xu hướng* chỉ để người dùng cân nhắc. Riêng nhịp hồi lấy lại từ 80% đợt đi trước thì không phải Down: bị loại khỏi điểm vào và liệt kê ở bảng riêng. Kết quả ở `ky-thuat/<ngày-giờ>/index.html`; xem hình trước khi gửi. Chưa backtest.
 
 ## Liên quan
 

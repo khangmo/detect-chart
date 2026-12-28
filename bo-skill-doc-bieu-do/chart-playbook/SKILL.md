@@ -3,7 +3,7 @@ name: chart-playbook
 description: "Quy trình đọc biểu đồ giá crypto, ngoại hối (FX) và vàng XAUUSD từ trên xuống theo Dow + EMA 34/89 + Fibonacci + phân kỳ MACD + kế hoạch vốn (từ tài liệu 'Jesse Livermore Fibo', 2018). Dùng bất cứ khi nào người dùng nhờ đọc hoặc phân tích biểu đồ, nến OHLCV, xác định xu hướng, tìm điểm và thời điểm vào lệnh, dừng lỗ, chốt lời, lập kế hoạch, tính lot, kiểm tra một ý tưởng trade, hoặc hỏi 'nên mua/bán chưa', 'vàng giờ thế nào', kể cả khi họ không nhắc tên hệ thống. Điều phối các skill chart-*. Mọi nhận định kèm hình (nến, EMA, mũi tên kịch bản). Khung nến: crypto 1d + 4h (vào 1h hoặc 4h), FX 4h + 1h (vào 15m hoặc 1h), XAUUSD 1d + 4h (vào 1h). Không đặt lệnh, không bảo đảm lợi nhuận, không bao phủ mẫu nến. EN: top-down chart reading for crypto, FX and gold (Dow, EMA 34/89, Fibonacci, MACD divergence, risk plan); use for any chart-analysis or trade-planning request."
 compatibility: "Không cần công cụ riêng. Đầu vào: dữ liệu nến OHLCV hoặc ảnh biểu đồ có EMA. Tùy chọn: Python 3 để chạy scripts/chart_calc.py (lệnh analyze chạy trọn quy trình), scripts/fetch_klines.py (nến crypto công khai của Binance, chỉ đọc), scripts/fetch_fx.py (nến FX 15m, 1h, 4h công khai của Yahoo Finance, chỉ đọc; nến 15m chỉ có 60 ngày gần nhất), scripts/fetch_gold.py và scripts/analyze_gold.py (vàng XAUUSD từ giá chỉ số XAUUSDT công khai của Binance, chỉ đọc) và scripts/render_chart.py (vẽ hình minh họa, cần thêm thư viện matplotlib)."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf (76 trang, chat lớp học Telegram 05-06/2018)"
 ---
@@ -127,11 +127,11 @@ Người dùng hỏi riêng một kỹ thuật cho nhiều cặp (kẻ trendline
 python -B -I THU_MUC_SKILLS/chart-playbook/scripts/quet_ky_thuat.py [--loai trendline,pha-trendline,pha-down,fibo-hoi,fibo-mo-rong] [--pairs ...] [--frames 1h,15m]
 ```
 
-Một bộ đo chung (`scripts/ky_thuat.py`) dùng đúng điểm xoay và cách dựng đường của TPS. Kết quả: bảng điểm vào, bảng khảo sát từng cặp và hình trong `ky-thuat/<ngày-giờ>/index.html`. Phân biệt: `chart-tps-scan` đòi đủ mọi yếu tố TPS; `chart-fx-scan` theo setup A, B của bộ skill; lệnh này báo mọi cú phá và chỉ ghi chú thuận hay ngược xu hướng, người dùng tự quyết. Luôn nói: kịch bản có điều kiện, chưa backtest, quét nhiều cặp càng dễ gặp tín hiệu ngẫu nhiên.
+Một bộ đo chung (`scripts/ky_thuat.py`) dùng đúng điểm xoay và cách dựng đường của TPS. Kết quả: bảng điểm vào, bảng khảo sát từng cặp và hình trong `ky-thuat/<ngày-giờ>/index.html`. Phân biệt: `chart-tps-scan` đòi đủ mọi yếu tố TPS; `chart-fx-scan` theo setup A, B của bộ skill; lệnh này báo mọi cú phá và chỉ ghi chú thuận hay ngược xu hướng, người dùng tự quyết; riêng cú phá sau nhịp hồi từ 80% đợt đi trước bị loại và liệt kê riêng. Luôn nói: kịch bản có điều kiện, chưa backtest, quét nhiều cặp càng dễ gặp tín hiệu ngẫu nhiên.
 
 ## Công thức cốt lõi (đủ dùng khi chỉ nạp được file này)
 
-- **Độ hồi C2** = phần trăm quãng C1 đã bị lấy lại = `|C2_extreme − C1_end| / |C1_start − C1_end|`. Phân loại: ≤50% nông · 50–76.4% sâu · >76.4% rủi ro đảo chiều (C2 có thể thành C1 mới) [DOC tr.5–8].
+- **Độ hồi C2** = phần trăm quãng C1 đã bị lấy lại = `|C2_extreme − C1_end| / |C1_start − C1_end|`. Phân loại: ≤50% nông · 50–76.4% sâu · >76.4% rủi ro đảo chiều (C2 có thể thành C1 mới) [DOC tr.5–8]. **Từ 80% thì Down đó không còn giá trị** (quy ước của người dùng, 28/12/2026): bỏ mọi kế hoạch dựng trên đỉnh, đáy của nó, ở mọi cỡ sóng (`chart-dow-structure`).
 - **Giá mức Fibo extension** = `P2 + L × (P1 − P0)`; `P0` đầu chu kỳ (đỉnh cao nhất khi giảm, đáy thấp nhất khi tăng), `P1` cuối C1 đầu tiên, `P2` cuối C2 đầu tiên, `L` ∈ {0.618, 1, 1.618, 2.618}. Chỉ dùng sau khi giá đã đóng cửa vượt `P1` (C1 tái diễn); chưa phá thì không ghi mức hay RR nào từ extension, kể cả trong kịch bản "nếu phá" [DOC tr.10, 15, 21; công thức kiểm chứng với biểu đồ tr.31, 67].
 - **Khối lượng** = `mức_lỗ_tiền / (|vào − dừng_lỗ| / vào + phí_khứ_hồi_%)`; trần mặc định 10% vốn mỗi lệnh [DOC tr.57–59; trần: ADD]. Hồ sơ FX và gold không đặt trần (trần là quy tắc spot, sẽ chặn kế hoạch ký quỹ): khối lượng là giá trị danh nghĩa, đổi ra lot và kiểm ký quỹ theo `references/fx-profile.md` mục 6 [ADD].
 - **Lot vàng XAUUSD** = `mức_lỗ / (|vào − dừng_lỗ| + phí USD/oz) / 100`, làm tròn xuống 0.01 (1 lot = 100 oz, tối thiểu 0.01 = 1 oz). Ra dưới 0.01 thì **không vào được với mức lỗ đó** (lot tối thiểu mất hơn mức đã định) [ADD; `references/fx-profile.md` mục 10].
@@ -169,6 +169,7 @@ Một bộ đo chung (`scripts/ky_thuat.py`) dùng đúng điểm xoay và cách
 | C2 hồi ≤ 50% quãng C1 | Xu thế cũ còn khỏe; ưu tiên A/B cùng hướng C1 | [DOC tr.5–6] |
 | C2 hồi 50–76.4% | Xu thế cũ yếu; giảm khối lượng hoặc đứng ngoài | [DOC tr.6] |
 | C2 hồi quá 76.4% | C2 có thể thành C1; không ra quyết định, chờ cấu trúc Dow mới | [DOC tr.8] |
+| C2 hồi từ 80% quãng C1 | Down đó không còn giá trị: không chờ phá, không vào theo phá Down, không lấy đỉnh đáy của nó; là Down đầu chu kỳ thì không kéo extension; chờ Down mới | [quy ước người dùng 28/12/2026] |
 | Phân kỳ MACD trên khung chính (FX: cả khung bối cảnh H4) sau đợt tăng | Cảnh báo khả năng đảo chiều giảm: không mua mới; siết dừng lỗ hoặc chốt dần | [DOC tr.32–33, 55] |
 | Hội tụ trên H4 mà cấu trúc chưa đổi (chưa có đáy và đỉnh cao dần) | Nói là khả năng đảo chiều tăng, chưa mua; chờ cấu trúc đổi và phá cản (setup C) | [DOC tr.33, 36, 45; cách đọc: ADD] |
 | Hội tụ + ít nhất 2 đáy cao dần + 2 đỉnh cao dần | Đưa vào danh sách theo dõi; mua khi phá một kháng cự (C) | [DOC tr.45, 50] |

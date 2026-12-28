@@ -3,7 +3,7 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.15.1"
+version: "1.16.0"
 language: "vi"
 changes_in_1_12_4: "mọi nhận định về một mã đều kèm hình, kể cả câu hỏi hẹp, theo yêu cầu của người dùng; render_chart.py tự chuyển sang Python có matplotlib; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
@@ -157,6 +157,7 @@ retracement:
   tradingview_default_extra: {value: 78.6, src: "BASE"}
   shallow_max_depth: {value: 0.50, src: "DOC tr.5, 6"}
   deep_max_depth: {value: 0.764, src: "DOC tr.6, 8"}
+  invalid_from_depth: {value: 0.80, src: "người dùng 28/12/2026: C2 hồi từ mức này trở lên thì Down đó không còn giá trị (chart_calc dow_max_retrace): setup B mọi thang kể cả khung vào lệnh, Down đầu chu kỳ của extension (DEEP_C2), phá Down và phá đường của khảo sát, hình vẽ; TPS giữ max_retr 0.618 chặt hơn"}
   class_names: {value: ["SHALLOW", "DEEP", "REVERSAL_RISK"], src: "ADD"}
   one_fibo_per_c1: {value: true, src: "DOC tr.3"}
   need_confirmed_pivot: {value: true, src: "DOC tr.9"}

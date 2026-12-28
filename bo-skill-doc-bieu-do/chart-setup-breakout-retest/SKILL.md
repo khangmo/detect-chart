@@ -2,7 +2,7 @@
 name: chart-setup-breakout-retest
 description: "Setup phá cản theo Dow rồi test lại: sau khi C2 kết thúc và giá đóng cửa vượt đỉnh (hoặc đáy) của C1, hoặc phá trendline ngược xu thế, vào lệnh khi giá quay lại thử ngưỡng vừa phá và giữ được; dừng lỗ dưới đáy C2 hoặc dưới mức vừa phá; chốt lời bằng Fibo extension của chu kỳ, chia phần. Dùng khi người dùng hỏi 'phá cản rồi có đuổi theo không', 'breakout', 'retest', 'test lại', 'phá trendline', 'phá đỉnh cũ', 'vào lệnh sau khi phá', hoặc muốn một kế hoạch trọn bộ gồm vùng mua, dừng lỗ, mục tiêu 1 và 2. EN: breakout and retest entry with extension targets and partial exits."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1B, 2, 4 (tr.10-22, 25, 31, 36-37, 66-67)"
 ---
@@ -35,7 +35,7 @@ Theo tài liệu, điểm vào có thể đến từ vùng giá trị EMA, hành
 | `BROKEN` | nến đóng cửa vượt `P1`, giá chưa quay lại vùng test | lấy mục tiêu từ extension của chu kỳ (`chart-fib-extension`; chu kỳ chưa tái diễn C1 thì chốt theo cản); chọn vào bảo thủ hay chủ động; không đuổi nếu giá đang quá xa EMA |
 | `RETEST_IN_ZONE` | giá quay về vùng `P1 ± 0.5 × ATR(14)` [dung sai: ADD] nhưng nến cuối chưa đóng cửa giữ được | chờ nến đóng cửa giữ phía thuận xu thế (script chỉ xét vùng quanh `P1`; vùng EMA 34/89 xét thêm theo `chart-trend-filter`) |
 | `TRIGGER` | nến cuối chạm vùng test và đóng cửa giữ phía thuận xu thế của `P1` | vào lệnh |
-| `INVALID` | **phá hụt:** sau khi phá, một nến đóng cửa lùi quá vùng test lại (mua: dưới `P1 − 0.5 × ATR`; bán: trên `P1 + 0.5 × ATR`) [ADD]; hoặc đóng cửa vượt `P2` ngược xu thế; `BIAS` của khung chính đổi, hoặc hai khung xu hướng chính thành ngược nhau | hủy. Sau phá hụt, một nến lại đóng cửa vượt `P1` là một lần phá mới (quay về `BROKEN`) |
+| `INVALID` | **phá hụt:** sau khi phá, một nến đóng cửa lùi quá vùng test lại (mua: dưới `P1 − 0.5 × ATR`; bán: trên `P1 + 0.5 × ATR`) [ADD]; hoặc đóng cửa vượt `P2` ngược xu thế; `BIAS` của khung chính đổi, hoặc hai khung xu hướng chính thành ngược nhau; hoặc **C2 đã hồi từ 80% quãng C1** (quy ước của người dùng, 28/12/2026: Down hỏng, không chờ phá, kể cả khi giá đã đóng cửa qua `P1`) | hủy. Sau phá hụt, một nến lại đóng cửa vượt `P1` là một lần phá mới (quay về `BROKEN`) |
 
 Lệnh `chart_calc.py analyze` trả các trạng thái này cho cả hai thang (`B thang chi tiết`, `B thang chính`); điều kiện đổi `BIAS` thì đọc ở dòng `BIAS`.
 

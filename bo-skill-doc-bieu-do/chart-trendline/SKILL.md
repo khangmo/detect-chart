@@ -2,7 +2,7 @@
 name: chart-trendline
 description: "Vẽ và kiểm tra đường xu hướng (trendline) theo cách bộ skill dò được bằng máy: trong xu hướng tăng là đường nối các đỉnh thấp dần của nhịp hồi (trong xu hướng giảm là các đáy cao dần), bắt đầu từ đỉnh neo, từ 2 điểm chạm trong dung sai theo ATR, đủ dốc, không nến nào đóng cửa vượt đường trước khi phá, cắt râu bất thường; khi nào coi là bị phá (nến đóng cửa vượt đường, râu không tính), khi nào đường mất ý nghĩa; quan hệ với setup B và mẫu TPS. Dùng khi người dùng hỏi 'vẽ trendline thế nào', 'đường xu hướng đi qua đâu', 'phá trendline chưa', 'trendline có hợp lệ không', 'phá trend', hoặc trước khi dùng phá trendline làm tín hiệu vào lệnh. Cũng dùng khi người dùng muốn học kẻ tay từng bước, hoặc nhờ 'vẽ trendline H1, H4 cho cặp X' (scripts/trendline.py), hay 'cặp nào vừa phá trendline' (scripts/quet_ky_thuat.py). EN: how the bundle draws and validates a descending or ascending trendline and decides that it is broken."
 metadata:
-  version: "1.15.1"
+  version: "1.16.0"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf tr.17, 25, 31, 37, 67 (phá trendline là một cách vào lệnh, ví dụ REQBTC, ONTBTC, NULSBTC; tài liệu không dạy cách vẽ); cách đo là [ADD]"
 ---
@@ -82,6 +82,7 @@ Chạy từ thư mục làm việc của người dùng; kết quả ở `ky-thu
 
 - **Phá = một nến đóng cửa trên đường cộng 0.05 ATR.** Râu vượt đường không phải phá; nến đang chạy không phải phá (`chart-playbook`: chỉ nến đã đóng) [DOC tr.6, 40].
 - Phá chưa phải điểm vào: theo quy tắc phá cản của bộ skill, vào sau khi giá **quay lại test** mức vừa phá và giữ được (`chart-setup-breakout-retest` [DOC tr.25]); TPS đòi thêm hình thành Dow (`chart-setup-tps`).
+- **Nhịp hồi quá sâu:** phá đường sau nhịp hồi lấy lại từ 80% đợt đi trước không được tính là điểm vào (quy ước của người dùng, 28/12/2026); khảo sát `quet_ky_thuat.py` loại và liệt kê riêng. Đường vẫn vẽ để xem.
 - **Phá hụt:** sau khi phá mà nến đóng cửa quay lại dưới đáy vùng test thì đường hết ý nghĩa; một nến phá mới là một lần phá mới.
 - **Đường không dùng được khi:** có ít hơn 2 điểm chạm, quá thoải, đã bị đóng cửa vượt trước đó, đã quá 24 nến kể từ điểm chạm cuối, hoặc giá đã chạy quá xa (không đuổi, `chart-trend-filter`).
 - Chỉ dùng phá trendline theo hướng mà bộ lọc xu hướng cho phép (phá đường giảm của nhịp hồi khi 4h tăng). Phá theo hướng ngược 4h (phá đường tăng để bán khi 4h đang tăng) là đánh ngược xu thế, nguồn thua lỗ lớn mà tài liệu cảnh báo [DOC tr.40].
