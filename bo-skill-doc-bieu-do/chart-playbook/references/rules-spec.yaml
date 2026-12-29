@@ -3,7 +3,7 @@
 #   "DOC tr.N" = nêu trong tài liệu gốc, trang N
 #   "BASE"     = kiến thức nền chuẩn mà tài liệu giả định người học đã biết
 #   "ADD"      = bổ sung của người soạn bộ skill: giá trị khởi điểm, PHẢI hiệu chỉnh và kiểm chứng trước khi tin
-version: "1.16.0"
+version: "1.16.1"
 language: "vi"
 changes_in_1_12_4: "mọi nhận định về một mã đều kèm hình, kể cả câu hỏi hẹp, theo yêu cầu của người dùng; render_chart.py tự chuyển sang Python có matplotlib; không đổi quy tắc hay tham số vào lệnh"
 changes_in_1_12_3: "lượt quét cũ tự rút về tóm tắt và kế hoạch theo yêu cầu của người dùng (scan_fx.py, scan_tps.py: --keep-scans, mặc định 1); không đổi quy tắc hay tham số vào lệnh"
@@ -315,9 +315,10 @@ illustration:
   hide_far_targets_atr: {value: 20, src: "ADD"}
   big_move_min_pct: {value: "10% hoặc 6 ATR của khung bối cảnh, lấy mức nhỏ hơn (để tài sản biến động nhỏ như FX vẫn có nhịp lớn)", src: "ADD"}
   tested_cluster: {value: "fractal 5 nến mỗi bên nằm trong 6.5% so với cực trị của toàn tệp hoặc trong 3 ATR của khung bối cảnh, lấy mức nhỏ hơn; cần từ 3 lần chạm", src: "ADD"}
-  window_bars: {value: {M15: 120, M30: 110, H1: 100, H2: 96, H4: 84, H6: 80, H12: 90, D1: 200, W1: 100}, src: "ADD"}
+  window_bars: {value: {M15: 120, M30: 110, H1: 100, H2: 96, H4: 84, H6: 80, H12: 90, D1: 200, W1: 100}, src: "ADD; bề rộng bố cục của hình tính bằng số cột này, số nến vẽ xem candle_style"}
+  candle_style: {value: "vẽ số nến gấp đôi bề rộng bố cục (tối đa 300, không lấn vào 89 nến đầu dữ liệu); thân rộng 0.55 khoảng cách hai nến, đổi ra số px lẻ; bấc 1 px nằm chính giữa thân", src: "ADD; người dùng yêu cầu 29/12/2026"}
   window_bars_context: {value: {H1: 168, H2: 130, H4: 150, H6: 120, H12: 120}, src: "ADD; khung bối cảnh nhỏ hơn 1 ngày (FX: H4) nhìn xa hơn: 84 nến H4 chỉ được 14 ngày giao dịch"}
-  intraday_ticks: {value: "khung nhỏ hơn 1 giờ (M15, M30) đánh dấu trục thời gian theo giờ (HH:MM, kèm ngày ở mốc 00:00); khung nhỏ hơn 1 ngày ghi ngày kèm giờ trong thẻ chú thích", src: "ADD"}
+  intraday_ticks: {value: "khung nhỏ hơn 1 giờ (M15, M30) đánh dấu trục thời gian theo giờ (HH:MM, kèm ngày ở nhãn đầu và mỗi khi sang ngày khác); khung nhỏ hơn 1 ngày ghi ngày kèm giờ trong thẻ chú thích", src: "ADD"}
   entry_on_primary_filename: {value: "hình vào lệnh ngay trên khung chính đặt tên MÃ_THỜIĐIỂM_KHUNG_vao-lenh.png để không đè lên hình khung chính", src: "ADD"}
   output_folder: {value: "nhận định/<MÃ>/ trong thư mục làm việc khi không truyền --out", src: "ADD; người dùng yêu cầu 18/12/2026"}
   output_keep_scans: {value: 1, src: "ADD; người dùng chốt ngày 24/12/2026; mỗi cặp chỉ giữ nến và kết quả chi tiết ở lượt quét mới nhất, lượt cũ hơn trong cùng thư mục cha còn quet.*, tps.*, ke-hoach.json, tps-ke-hoach.json; --keep-scans N đổi số, 0 là không dọn; không xóa nến người dùng tự chép vào hay tệp khác"}

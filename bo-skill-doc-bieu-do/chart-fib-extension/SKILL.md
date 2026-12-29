@@ -2,7 +2,7 @@
 name: chart-fib-extension
 description: "Đặt mục tiêu chốt lời bằng Fibonacci extension kiểu trend-based, vẽ một lần từ đầu chu kỳ (đầu chu kỳ, cuối C1 đầu tiên, cuối C2 đầu tiên) sau khi giá phá đỉnh hoặc đáy C1. Có cách tìm đầu chu kỳ, công thức giá từng mức 100/161.8/261.8, cách chia chốt lời từng phần, dời dừng lỗ về hòa vốn, kiểm tra RR, và cảnh báo không dùng extension để bắt đảo chiều. Dùng khi người dùng hỏi 'chốt lời ở đâu', 'target', 'mục tiêu giá', 'kéo Fibo mở rộng', 'neo Fibo ở đâu', 'có nên chốt ở 1.618 không', 'đặt TP thế nào', 'mức mở rộng của các cặp', hoặc khi lập kế hoạch lệnh có TP. EN: trend-based Fibonacci extension anchored at the start of the cycle, for profit targets and partial exits; never a reversal call."
 metadata:
-  version: "1.16.0"
+  version: "1.16.1"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1B (tr.10-22) và ví dụ tr.31, 66-67, 70-72"
 ---

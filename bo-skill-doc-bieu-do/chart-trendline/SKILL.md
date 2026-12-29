@@ -2,7 +2,7 @@
 name: chart-trendline
 description: "Vẽ và kiểm tra đường xu hướng (trendline) theo cách bộ skill dò được bằng máy: trong xu hướng tăng là đường nối các đỉnh thấp dần của nhịp hồi (trong xu hướng giảm là các đáy cao dần), bắt đầu từ đỉnh neo, từ 2 điểm chạm trong dung sai theo ATR, đủ dốc, không nến nào đóng cửa vượt đường trước khi phá, cắt râu bất thường; khi nào coi là bị phá (nến đóng cửa vượt đường, râu không tính), khi nào đường mất ý nghĩa; quan hệ với setup B và mẫu TPS. Dùng khi người dùng hỏi 'vẽ trendline thế nào', 'đường xu hướng đi qua đâu', 'phá trendline chưa', 'trendline có hợp lệ không', 'phá trend', hoặc trước khi dùng phá trendline làm tín hiệu vào lệnh. Cũng dùng khi người dùng muốn học kẻ tay từng bước, hoặc nhờ 'vẽ trendline H1, H4 cho cặp X' (scripts/trendline.py), hay 'cặp nào vừa phá trendline' (scripts/quet_ky_thuat.py). EN: how the bundle draws and validates a descending or ascending trendline and decides that it is broken."
 metadata:
-  version: "1.16.0"
+  version: "1.16.1"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf tr.17, 25, 31, 37, 67 (phá trendline là một cách vào lệnh, ví dụ REQBTC, ONTBTC, NULSBTC; tài liệu không dạy cách vẽ); cách đo là [ADD]"
 ---

@@ -2,7 +2,7 @@
 name: chart-divergence-accumulation
 description: "Nhận diện phân kỳ/hội tụ MACD (12,26,9, tốt nhất ở H4) và cấu trúc gom hàng/xả hàng (đáy-đỉnh cao dần so với thấp dần) để làm đèn cảnh báo; kèm setup C: mua sau khi gom hàng đã xác nhận, hoặc bán sau khi xả hàng đã xác nhận với forex, vàng và hợp đồng (bản an toàn và bản sớm), cùng quy tắc không bình quân giá xuống. Dùng khi người dùng hỏi 'có phân kỳ không', 'hội tụ chưa', 'sắp đảo chiều chưa', 'đang gom hay đang xả', 'đáy chưa', 'có nên bắt đáy', 'cá mập gom hàng', 'nên giữ hay cắt', hoặc trước khi mua thêm hay giữ lệnh sau một đợt tăng dài. EN: MACD divergence/convergence and accumulation/distribution structure as warning lights, plus a confirmed-accumulation entry."
 metadata:
-  version: "1.16.0"
+  version: "1.16.1"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 3 và 6 (tr.32-36, 43-55, 61, 70)"
 ---

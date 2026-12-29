@@ -2,7 +2,7 @@
 name: chart-fib-retracement
 description: "Đo độ hồi của xu thế cấp 2 (C2) so với xu thế cấp 1 (C1) bằng Fibonacci retracement để đánh giá sức mạnh phe mua/bán: hồi nông (từ 50% trở xuống) thì xu thế cũ còn khỏe, hồi sâu thì yếu, hồi quá 76.4% thì C2 có thể thành C1 mới. Gồm cách chọn điểm neo, bảng quy đổi nhãn Fibo sang độ hồi %, và vì sao mức Fibo không phải điểm mua tự động. Dùng khi người dùng hỏi về nhịp hồi, 'hồi tới 61.8 có mua được không', 'kéo Fibo thế nào', 'đà giảm/tăng còn mạnh không', 'phe mua/bán yếu hay mạnh', 'cặp nào đang hồi về 50 hay 61.8'. EN: retracement depth as a trend-strength gauge, not an entry trigger."
 metadata:
-  version: "1.16.0"
+  version: "1.16.1"
   language: "vi, kèm tóm tắt EN"
   source: "Jesse Livermore Fibo.pdf, Bài 1A (tr.2-9)"
 ---

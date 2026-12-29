@@ -19,7 +19,7 @@ if HERE not in sys.path:
 import chart_calc as c  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.16.0"
+VERSION = "1.16.1"
 P = tps.PARAMS
 FRESH = 8               # một cú phá còn "mới" trong chừng này nến
 FAIL_ATR = 0.5          # sau khi phá đường, đóng cửa lùi quá đường chừng này ATR là phá hụt

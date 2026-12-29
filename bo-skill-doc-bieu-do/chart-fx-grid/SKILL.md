@@ -2,7 +2,7 @@
 name: chart-fx-grid
 description: "Vẽ biểu đồ cho TẤT CẢ các cặp FOREX và vàng XAUUSD rồi gói thành một file HTML dạng lưới: mỗi dòng một cặp, bốn ảnh 1d, 4h, 1h, 15m, bấm vào ảnh để xem toàn màn hình. Hình vẽ theo đúng kiểu của bộ skill chart-* (nến, EMA 34/89, MACD, thẻ nhận định, mũi tên). Dùng khi người dùng nói 'vẽ chart tất cả các cặp forex', 'vẽ biểu đồ cho tất cả cặp', 'bảng chart forex', 'trang html chart forex', 'xem chart các cặp dạng lưới', hoặc muốn xem nhiều khung của nhiều cặp trong một trang. Không dùng khi người dùng chỉ hỏi cặp nào vào lệnh được (dùng chart-fx-scan), tìm TPS (chart-tps-scan), hay một cặp riêng lẻ (chart-playbook). Không đặt lệnh. EN: render all FX pairs as an HTML chart grid."
 metadata:
-  version: "1.16.0"
+  version: "1.16.1"
   language: "vi"
   source: "Bộ skill chart-*; bố cục lưới do người dùng yêu cầu ngày 2026-12-25"
 ---

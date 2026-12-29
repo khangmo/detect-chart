@@ -36,7 +36,7 @@ import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.16.0"
+VERSION = "1.16.1"
 KINDS = {"trendline": "Kẻ trendline", "pha-trendline": "Phá trendline", "pha-down": "Phá Down", "fibo-hoi": "Fibo hồi",
          "fibo-mo-rong": "Fibo mở rộng"}
 ENTRY_KINDS = {"pha-trendline": "duong", "pha-down": "down"}
@@ -299,13 +299,13 @@ def sort_cases(cases):
 # ---------------------------------------------------------------- hình
 
 def draw(case, res, bars, path, tz, dec):
-    plt, Rect = rc.plt, rc.Rectangle
+    plt = rc.plt
     frame = case["frame"]
     data = bars["h4" if frame == "4h" else ("h1" if frame == "1h" else "m15")]
     n = len(data["close"])
     o, h, l, cl, tm = data["open"], data["high"], data["low"], data["close"], data["time"]
     side, sg, el = case["side"], k.SIGN[case["side"]], case["el"]
-    lo = max(0, n - 120)
+    lo = max(0, n - max(120, min(120 * rc.DENSE, n - rc.EMA_WARMUP)))       # nến mảnh nên vẽ được xa hơn
     anchors = []
     if el:
         for ln in (el["pha_duong"], el["duong"]):
@@ -314,7 +314,7 @@ def draw(case, res, bars, path, tz, dec):
         if el["hoi"]:
             anchors.append(el["hoi"]["leg_i"])
     if anchors:
-        lo = max(0, min(lo, max(min(anchors) - 5, n - 200)))
+        lo = max(0, min(lo, max(min(anchors) - 5, n - rc.MAX_BARS)))
     cy = res.get("cycle") or {}
     points = []                                                  # ba điểm neo chu kỳ (chỉ khi vẽ hình mở rộng)
     if case["kind"] == "mo-rong":
@@ -326,12 +326,6 @@ def draw(case, res, bars, path, tz, dec):
         if points:
             lo = max(0, min(min(i for i, _, _ in points) - 16, lo))
     fig, ax = plt.subplots(figsize=(13, 7.2), dpi=120)
-    tiny = (max(h[lo:]) - min(l[lo:])) * 0.0008
-    for i in range(lo, n):
-        col = rc.UP if cl[i] >= o[i] else rc.DOWN
-        ax.vlines(i - lo, l[i], h[i], color=col, lw=0.9, zorder=3)
-        a, b = sorted((o[i], cl[i]))
-        ax.add_patch(Rect((i - lo - 0.31, a), 0.62, max(b - a, tiny), fc=col, ec=col, lw=0.4, zorder=3))
     for series, col in ((c.ema(cl, 34), rc.C34), (c.ema(cl, 89), rc.C89)):
         ax.plot(range(n - lo), [math.nan if v is None else v for v in series[lo:]], color=col, lw=1.2, zorder=2)
     right = n - lo + 2
@@ -427,7 +421,9 @@ def draw(case, res, bars, path, tz, dec):
     fig.text(0.01, 0.01, "Tím: đường xu hướng · xanh đậm: Down (1-2-3) · chấm xám: Fibo hồi · tím đứt: Fibo mở rộng (chu kỳ khung lớn) · "
              "cam: EMA34, xanh: EMA89 · Kịch bản có điều kiện, không phải lời khuyên đầu tư", fontsize=7.5, color=rc.MUTED)
     fig.tight_layout(rect=(0, 0.025, 1, 1))
-    fig.savefig(path)
+    rc.draw_candles(ax, range(n - lo), [(o[i], h[i], l[i], cl[i]) for i in range(lo, n)],
+                    [rc.UP if cl[i] >= o[i] else rc.DOWN for i in range(lo, n)], 1)       # sau khi bố cục đã chốt
+    fig.savefig(path, dpi=fig.dpi)
     plt.close(fig)
 
 

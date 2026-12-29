@@ -69,9 +69,12 @@ try:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
+    from matplotlib.collections import PolyCollection
+    from matplotlib.colors import to_rgba
     from matplotlib.gridspec import GridSpec
     from matplotlib.patches import Rectangle, FancyBboxPatch
     from matplotlib.ticker import FuncFormatter, MaxNLocator, MultipleLocator
+    from matplotlib.transforms import IdentityTransform
     HAVE_MPL = True
 except ImportError:
     HAVE_MPL = False
@@ -393,6 +396,9 @@ def vol_fmt(v, p):
 
 
 CYCLE_WINDOW_MAX = 500     # khung chu kỳ: cửa sổ nới tối đa chừng này nến để thấy đầu chu kỳ
+DENSE, MAX_BARS = 2, 300   # vẽ gấp DENSE lần số nến của bố cục (không quá MAX_BARS) để nến mảnh, nhìn được xa hơn
+EMA_WARMUP = 89            # vẽ thêm nến cũng không lấn vào đoạn đầu dữ liệu, nơi EMA 89 chưa ổn định
+BODY = 0.55                # bề ngang thân nến so với khoảng cách hai nến (đổi ra số px lẻ), phần còn lại là khe
 
 
 def cycle_on(ctx, role):
@@ -401,7 +407,8 @@ def cycle_on(ctx, role):
     return cyc if (role == "context" and cyc and cyc.get("role") == "context" and cyc.get("p0")) else None
 
 
-def window_size(ctx, role):
+def layout_size(ctx, role):
+    """Bề rộng bố cục tính bằng cột trên trục x: độ lệch của nhãn, mũi tên và vùng tô đều đo theo đơn vị này."""
     label = ctx.fr[role]["label"]
     base = WINDOW_CTX.get(label, WINDOW.get(label, 100)) if role == "context" else WINDOW.get(label, 100)
     cyc = cycle_on(ctx, role)
@@ -410,13 +417,44 @@ def window_size(ctx, role):
     return min(base, len(ctx.frames[role]["bars"]) - 1)
 
 
+def window_size(ctx, role):
+    """Số nến được vẽ: nhiều hơn bề rộng bố cục để nến mảnh và nhìn được xa hơn."""
+    base = layout_size(ctx, role)
+    return max(base, min(base * DENSE, MAX_BARS, len(ctx.frames[role]["bars"]) - EMA_WARMUP))
+
+
+def draw_candles(ax, xs, ohlc, colors, unit):
+    """Nến đúng theo điểm ảnh: thân rộng số px lẻ, bấc 1 px nằm chính giữa. xs: cột của từng nến; ohlc: (mở, cao, thấp, đóng);
+    unit: khoảng cách hai nến trên trục x. Chỉ gọi khi bố cục và giới hạn trục đã chốt. Không để matplotlib tự làm tròn: nó làm
+    tròn nét và khối theo hai cách khác nhau nên bấc bị lệch sang mép thân."""
+    px = ax.transData.transform
+    slot = px((unit, 0))[0] - px((0, 0))[0]                             # khoảng cách hai nến, px
+    half = max(1, int(slot * BODY / 2)) if slot >= 3 else 0             # thân rộng 2 * half + 1 px; dày quá mức thì chỉ còn vạch
+    shapes, faces = [], []
+    for x, (o, h, l, c), color in zip(xs, ohlc, colors):
+        mid = math.floor(px((x, 0))[0])                                 # cột điểm ảnh ở giữa nến
+        for low, high, side in ((l, h, 0), (min(o, c), max(o, c), half)):
+            y0 = round(px((x, low))[1])
+            y1 = max(y0 + 1, round(px((x, high))[1]))                   # ít nhất 1 px, để nến doji không biến mất
+            shapes.append([(mid - side, y0), (mid + side + 1, y0), (mid + side + 1, y1), (mid - side, y1)])
+            faces.append(color)
+    ax.add_collection(PolyCollection(shapes, facecolors=faces, linewidths=0, transform=IdentityTransform(), snap=False, zorder=3),
+                      autolim=False)
+
+
 def make_base(ctx, role, n_future, ylim, panels=True):
     """Nền chung của các hình: nến, EMA 34/89 và (panels=True) ô khối lượng, ô MACD. panels=False (hình kế hoạch) chỉ có trục giá."""
     F = ctx.frames[role]
     bars, ind = F["bars"], F["ind"]
     n_show = window_size(ctx, role)
+    n = layout_size(ctx, role)
+    unit = n / n_show                                    # mỗi nến chiếm bấy nhiêu cột (bằng 1 khi dữ liệu quá ngắn để vẽ thêm)
     lo = len(bars) - n_show
     win = bars[lo:]
+
+    def at(j):
+        """Cột trên trục x của nến thứ j trong cửa sổ; nến cuối luôn ở cột n - 1."""
+        return n - 1 - (n_show - 1 - j) * unit
     fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=150, facecolor="white")
     if panels:
         gs = GridSpec(3, 1, figure=fig, height_ratios=[7, 1.1, 1.9], hspace=0.04, left=AX_LEFT, right=AX_RIGHT,
@@ -430,28 +468,26 @@ def make_base(ctx, role, n_future, ylim, panels=True):
         ax = fig.add_subplot(gs[0])
         axv = axm = None
         style_axes(ax)
-    tiny = (ylim[1] - ylim[0]) * 0.0008
     has_vol = any(b["v"] > 0 for b in win)          # FX và vài nguồn khác không có khối lượng: ghi chú thay vì vẽ cột 0
-    for x, b in enumerate(win):
+    ohlc, colors = [], []                            # nến vẽ sau cùng trong save(), theo điểm ảnh
+    for j, b in enumerate(win):
         col = UP if b["c"] >= b["o"] else DOWN
-        al = 1.0 if b["closed"] else 0.5
-        ax.vlines(x, b["l"], b["h"], color=col, lw=1.1, alpha=al, zorder=3)
-        lo_, hi_ = sorted((b["o"], b["c"]))
-        ax.add_patch(Rectangle((x - 0.31, lo_), 0.62, max(hi_ - lo_, tiny), fc=col, ec=col, lw=0.5, alpha=al, zorder=3))
+        ohlc.append((b["o"], b["h"], b["l"], b["c"]))
+        colors.append(to_rgba(col, 1.0 if b["closed"] else 0.5))
         if has_vol and axv is not None:
-            axv.bar(x, b["v"], width=0.66, color=col, alpha=0.55 * (1.0 if b["closed"] else 0.55), linewidth=0)
+            axv.bar(at(j), b["v"], width=0.66 * unit, color=col, alpha=0.55 * (1.0 if b["closed"] else 0.55), linewidth=0)
     nc = ind["n_closed"]
     idx = list(range(max(lo, 0), nc))
-    ex = [i - lo for i in idx]
+    ex = [at(i - lo) for i in idx]
     ax.plot(ex, [ind["e34"][i] for i in idx], color=C34, lw=1.7, zorder=4)
     ax.plot(ex, [ind["e89"][i] for i in idx], color=C89, lw=2.1, zorder=4)
     if axm is not None:
         hs = [ind["hist"][i] for i in idx]
-        axm.bar(ex, hs, width=0.66, color=[UP if v >= 0 else DOWN for v in hs], alpha=0.55, linewidth=0)
+        axm.bar(ex, hs, width=0.66 * unit, color=[UP if v >= 0 else DOWN for v in hs], alpha=0.55, linewidth=0)
         axm.plot(ex, [ind["macd"][i] for i in idx], color=C89, lw=1.2, zorder=3)
         axm.plot(ex, [ind["sig"][i] for i in idx], color=C34, lw=1.2, zorder=3)
         axm.axhline(0, color=MUTED, lw=0.7)
-    xr = n_show + n_future
+    xr = n + n_future
     month_mode = ctx.fr[role]["label"] in ("D1", "W1")
     intraday = frame_secs(ctx, role) < 3600                    # M15, M30: cửa sổ chỉ dài 1-2 ngày nên đánh dấu theo giờ, không theo ngày
     ticks, prev = [], None
@@ -464,14 +500,14 @@ def make_base(ctx, role, n_future, ylim, panels=True):
                 d = local(b, ctx.tz)
                 key = (d.year, d.month, d.day, d.hour)
                 if d.hour % hstep == 0 and d.minute < first_min and key != prev:
-                    ticks.append((x, d.strftime("%d/%m %H:%M") if (d.hour == 0 or not ticks) else d.strftime("%H:%M")))
+                    ticks.append((at(x), d))
                     prev = key
         else:
             for x, b in enumerate(win):
                 d = local(b, ctx.tz)
                 key = (d.year, d.month) if month_mode else (d.year, d.month, d.day)
                 if key != prev:
-                    ticks.append((x, d.strftime("%m/%Y") if month_mode else d.strftime("%d/%m")))
+                    ticks.append((at(x), d.strftime("%m/%Y") if month_mode else d.strftime("%d/%m")))
                     prev = key
         cols_per_in = (xr + 1.5) / (FIG_W * (AX_RIGHT - AX_LEFT))
         min_gap = (0.78 if month_mode else (0.9 if intraday else 0.62)) * cols_per_in
@@ -480,6 +516,9 @@ def make_base(ctx, role, n_future, ylim, panels=True):
             if not kept or kept[-1][0] - t[0] >= min_gap:
                 kept.append(t)
         ticks = list(reversed(kept))
+        if intraday:                    # ghi ngày ở nhãn đầu và mỗi khi sang ngày khác, kể cả sau kỳ nghỉ không có nến 00:00
+            ticks = [(x, d.strftime("%d/%m %H:%M" if i == 0 or d.date() != ticks[i - 1][1].date() else "%H:%M"))
+                     for i, (x, d) in enumerate(ticks)]
     ax.set_xticks([t[0] for t in ticks])
     if axm is not None:
         axm.set_xticklabels([t[1] for t in ticks])
@@ -505,8 +544,9 @@ def make_base(ctx, role, n_future, ylim, panels=True):
     if axm is not None:
         axm.yaxis.set_major_locator(MaxNLocator(3))
         axm.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:.{max(2, min(ctx.dec, 4))}f}"))
-    return dict(fig=fig, ax=ax, axv=axv, axm=axm, win=win, lo=lo, n=n_show, xr=xr, ind=ind, bars=bars, role=role,
-                dec=ctx.dec, pl=Placer(ax), has_vol=has_vol)
+    return dict(fig=fig, ax=ax, axv=axv, axm=axm, win=win, lo=lo, n=n, nbar=n_show, at=at, unit=unit, xr=xr, ind=ind,
+                bars=bars, role=role, dec=ctx.dec, pl=Placer(ax), has_vol=has_vol,
+                candles=([at(j) for j in range(n_show)], ohlc, colors, unit))
 
 
 def pick_ylim(ctx, role, prices, side, cap_atr=9.0, cap=True, ext=0.30):
@@ -517,6 +557,7 @@ def pick_ylim(ctx, role, prices, side, cap_atr=9.0, cap=True, ext=0.30):
     atr = ctx.fr[role]["atr14"]
     hi, lo = max(b["h"] for b in win), min(b["l"] for b in win)
     if cap:
+        cap_atr *= n_show / layout_size(ctx, role)          # vẽ thêm nến thì nới mức cắt theo, kẻo nến cũ bị xén
         hi, lo = min(hi, ctx.cur + cap_atr * atr), max(lo, ctx.cur - cap_atr * atr)
     for p in prices:
         hi, lo = max(hi, p), min(lo, p)
@@ -678,6 +719,7 @@ def param_note(a):
 
 def save(B, path):
     B["pl"].flush_tags()
+    draw_candles(B["ax"], *B["candles"])
     B["fig"].savefig(path, dpi=150, facecolor="white")
     plt.close(B["fig"])
 
@@ -930,7 +972,7 @@ def draw_primary(ctx, outdir):
     cards, verdictA = [], None
     legs = detail_legs(ctx)
     if legs:
-        xs = [legs[k]["i"] - lo for k in ("start", "end", "extreme")]
+        xs = [B["at"](legs[k]["i"] - lo) for k in ("start", "end", "extreme")]
         ys = [legs[k]["price"] for k in ("start", "end", "extreme")]
         ax.plot(xs, ys, color=MUTED, lw=1.3, ls=(0, (4, 3)), zorder=5, marker="o", ms=5, mfc="white", mec=MUTED)
     hline(ax, cur, n - 1, xr, INK, ":", 1.2)
@@ -1241,7 +1283,8 @@ def draw_entry(ctx, outdir):
         extra += f" · giá đổi phía so với 2 EMA {flips} lần trong 13 nến"
     legend_row(B, extra)
     cards = []
-    x_trig = ctx.frames["entry"]["ind"]["n_closed"] - 1 - lo
+    i_trig = ctx.frames["entry"]["ind"]["n_closed"] - 1 - lo          # chỉ số trong cửa sổ; x_trig là cột của nó
+    x_trig = B["at"](i_trig)
     state_vi = {"WAIT_PULLBACK": "CHỜ NHỊP HỒI", "PULLED_BACK": "ĐANG HỒI — CHỜ NẾN ĐÓNG CỬA LẠI", "TRIGGER": "ĐÃ KÍCH HOẠT",
                 "INVALID": "VÔ HIỆU"}.get(state, "KHÔNG ÁP DỤNG")
     side_w = W["act"].upper()
@@ -1291,9 +1334,9 @@ def draw_entry(ctx, outdir):
             if P1 is not None and c1_basis:         # P1 chỉ có RR khi còn nằm phía trước giá vào; đã vượt thì nó không phải mục tiêu
                 pl.text(xr - 0.4, P1 + sgn * 0.12 * atr_e, f"{W['p1']} {fmt(ctx, P1)} · RR {rr['rr_t'][-1]:.2f} / {rr['rr_w'][-1]:.2f}",
                         NAVY, ha="right", va=va_up, prio=2)
-            bar = win[x_trig]
+            bar = win[i_trig]
             span = ylim[1] - ylim[0]
-            seg = win[max(0, x_trig - 26):x_trig + 1]
+            seg = win[max(0, i_trig - round(26 / B["unit"])):i_trig + 1]     # các nến nằm dưới khung chữ (rộng 26 cột)
             by = (min(b["l"] for b in seg) - 0.07 * span) if f < 0 else (max(b["h"] for b in seg) + 0.07 * span)
             ax.annotate(f"Setup A kích hoạt: nến {tfe} đóng cửa {fmt(ctx, rr['entry'])}\n{W['cond']} cả hai EMA {tfe}",
                         xy=(x_trig, (bar["l"] - 0.004 * span) if f < 0 else (bar["h"] + 0.004 * span)), xytext=(x_trig - 2, by),
@@ -1443,7 +1486,10 @@ def draw_context(ctx, outdir):
     atr_c = fr.get("atr14")
     atr_pct_c = fr.get("atr_pct")
     min_pct = min(0.10, 6.0 * atr_pct_c / 100.0) if atr_pct_c else 0.10      # 10% hoặc 6 ATR, lấy mức nhỏ hơn [ADD]
-    bm = None if len(cyc_pts) >= 2 else big_move(bars[-n_show_c:], up_tr, min_pct)
+    n_old = layout_size(ctx, "context")             # nhịp đi lớn tính trên cửa sổ như trước, để con số không đổi theo cách vẽ
+    bm = None if len(cyc_pts) >= 2 else big_move(bars[-n_old:], up_tr, min_pct)
+    if bm:
+        bm = (bm[0] + n_show_c - n_old, bm[1] + n_show_c - n_old) + bm[2:]
     corner = free_corner(bars[-n_show_c:], ylim0,                 # thẻ đặt ở góc ít nến che hơn, tránh hai đầu mũi tên lớn
                          avoid=[(d["i"] - len(bars) + n_show_c, d["price"]) for d in cyc_pts] or ([(bm[0], bm[2]), (bm[1], bm[3])] if bm else ()))
     ylim = pick_ylim(ctx, "context", prices_c, 1 if corner == "top" else -1, cap=False, ext=0.34)
@@ -1468,6 +1514,7 @@ def draw_context(ctx, outdir):
                 else (ylim[0], max(ylim[1], max(v0) + 0.13 * sp0)))
     B = make_base(ctx, "context", 36, ylim)
     ax, pl, n, xr, win, lo = B["ax"], B["pl"], B["n"], B["xr"], B["win"], B["lo"]
+    at = B["at"]
     span = ylim[1] - ylim[0]
     d = fr["distance"]
     legend_row(B, f"nến đã đóng · EMA 89 {slope_word(fr['trend'])}")
@@ -1475,24 +1522,25 @@ def draw_context(ctx, outdir):
     pl.tag(cur, fmt(ctx, cur), DOWN, 3)
     if cyc:
         up_c = cyc["direction"] == "UP"
-        xs = [p_["i"] - lo for p_ in cyc_pts]
+        js = [p_["i"] - lo for p_ in cyc_pts]
+        xs = [at(j_) for j_ in js]
         ys = [p_["price"] for p_ in cyc_pts]
         if len(cyc_pts) >= 2 or not bm:
             ax.plot(xs, ys, color=NAVY, lw=2.2, marker="o", ms=7.5, mfc="white", mec=NAVY, mew=2.0, zorder=8)
             pl.block_path(list(zip(xs, ys)), pad=6)
-        for j, (y, x) in enumerate(zip(ys, xs)):
-            if not 0 <= x < len(win):
+        for j, (y, x, i_) in enumerate(zip(ys, xs, js)):
+            if not 0 <= i_ < len(win):
                 continue
             low_pt = (j != 1) == up_c               # tăng: P0, P2 là đáy, P1 là đỉnh; giảm thì ngược lại
             name = ("P0 đầu chu kỳ", "P1 cuối C1", "P2 cuối C2")[j]
             sg, va0 = (-1, "top") if low_pt else (1, "bottom")
             # sóng nhỏ hoặc điểm sát mép trái thì ba nhãn dễ chồng nhau: thử lệch phải, rồi phía bên kia điểm neo
-            pl.text(x, y + sg * 0.02 * span, f"{name} {fmt(ctx, y)} ({dfun(local(win[x], ctx.tz))})", NAVY, ha="center", va=va0,
+            pl.text(x, y + sg * 0.02 * span, f"{name} {fmt(ctx, y)} ({dfun(local(win[i_], ctx.tz))})", NAVY, ha="center", va=va0,
                     size=9, bold=True, prio=2,
-                    alts=[(x, y + sg * 0.02 * span, "left", va0), (x + 0.012 * len(win), y, "left", "center"),
-                          (x, y + sg * 0.07 * span, "left", "center"), (x + 0.012 * len(win), y - sg * 0.06 * span, "left", "center")])
+                    alts=[(x, y + sg * 0.02 * span, "left", va0), (x + 0.012 * n, y, "left", "center"),
+                          (x, y + sg * 0.07 * span, "left", "center"), (x + 0.012 * n, y - sg * 0.06 * span, "left", "center")])
         if cyc["state"] == "CONFIRMED":
-            x_break = cyc["break"]["i"] - lo
+            x_break = at(cyc["break"]["i"] - lo)
             for k, v in cyc_levels:
                 done = k in cyc["reached"]
                 col = MUTED if done else NAVY
@@ -1509,7 +1557,7 @@ def draw_context(ctx, outdir):
     if bm:
         ip, il, a_p, b_p, pct = bm
         off = (0.012 if not up_tr else -0.012) * span
-        path_arrow(B, [(ip, a_p + off), (il, b_p + off)], NAVY, lw=2.4)
+        path_arrow(B, [(at(ip), a_p + off), (at(il), b_p + off)], NAVY, lw=2.4)
         t0, t1 = win[ip]["t"], win[il]["t"]
         days = (t1 - t0).days if (t0 and t1) else None
         if days is not None and not daily and (t1 - t0).total_seconds() < 48 * 3600:
@@ -1517,7 +1565,7 @@ def draw_context(ctx, outdir):
         else:
             dur = (f"{days / 30.44:.1f} tháng" if days >= 45 else f"{days} ngày") if days is not None else f"{il - ip} nến"
         pct_txt = f"{pct * 100:+.0f}%" if abs(pct) >= 0.1 else f"{pct * 100:+.1f}%"      # biến động nhỏ (FX) thì ghi một số lẻ
-        pl.text((ip + il) / 2 + 3, (a_p + b_p) / 2 + (0.06 if not up_tr else -0.06) * span,
+        pl.text((at(ip) + at(il)) / 2 + 3, (a_p + b_p) / 2 + (0.06 if not up_tr else -0.06) * span,
                 f"{pct_txt} trong {dur}:\n{fmt(ctx, a_p)} ({dfun(local(win[ip], ctx.tz))}) → {fmt(ctx, b_p)} ({dfun(local(win[il], ctx.tz))})",
                 NAVY, ha="left", va="center", size=10, bold=True, prio=2)
     # mức vừa thủng hoặc còn giữ: điểm cuối C1 của thang chính
@@ -1548,7 +1596,7 @@ def draw_context(ctx, outdir):
             when_s = dfun(local(win[bx], ctx.tz)) if 0 <= bx < len(win) else (brk.get("t") or "?")
             if 0 <= bx < len(win):
                 t = ax.annotate(f"{when_s}: đóng cửa {fmt(ctx, brk['price'])},\n{word} điểm cuối C1 ({fmt(ctx, key_level)})",
-                                xy=(bx, brk["price"]), xytext=(n + 1.5, ylim[0] + 0.55 * span), fontsize=9.5, fontweight="bold",
+                                xy=(at(bx), brk["price"]), xytext=(n + 1.5, ylim[0] + 0.55 * span), fontsize=9.5, fontweight="bold",
                                 color=RED, ha="left", va="center", arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.8),
                                 bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=RED, lw=1.4), zorder=11)
                 pl.register(t, pad=3)
@@ -1714,7 +1762,8 @@ def tps_shapes(B, ctx, role, tps):
     ax, pl, n, xr = B["ax"], B["pl"], B["n"], B["xr"]
     win = B["win"]
     cols = tps_cols(ctx, role)
-    now = cols.get(tps.get("now_t"), n - 1)
+    now = cols.get(tps.get("now_t"), B["nbar"] - 1)       # xa, xb, ... là số thứ tự nến; at() đổi ra cột khi vẽ
+    at = B["at"]
     long_ = tps["side"] == "LONG"
     off = 0.09 * ctx.fr[role]["atr14"]
     labels = []
@@ -1731,41 +1780,42 @@ def tps_shapes(B, ctx, role, tps):
 
         def y_of(x):
             return float(anc["price"]) + slope * (x - xa)
-        ax.plot([x0, x_end], [y_of(x0), y_of(x_end)], color=RED, lw=1.9, zorder=5, solid_capstyle="round")
-        pl.block_path([(x0, y_of(x0)), (x_end, y_of(x_end))], pad=5)
+        ax.plot([at(x0), at(x_end)], [y_of(x0), y_of(x_end)], color=RED, lw=1.9, zorder=5, solid_capstyle="round")
+        pl.block_path([(at(x0), y_of(x0)), (at(x_end), y_of(x_end))], pad=5)
         pts = [(tps_col(cols, now, t), float(t["price"])) for t in (ln.get("touches") or [])]
         pts = [(x, p) for x, p in pts if x is not None and x >= -0.5]
         if pts:
-            ax.scatter([x for x, _ in pts], [p for _, p in pts], s=34, color=RED, zorder=6, edgecolors="white", linewidths=0.8)
+            ax.scatter([at(x) for x, _ in pts], [p for _, p in pts], s=34, color=RED, zorder=6, edgecolors="white", linewidths=0.8)
         xm = (max(xa, 0.0) + (xb if xb is not None else now)) / 2
         word = "đường xu hướng giảm" if long_ else "đường xu hướng tăng"
-        labels.append((xm, y_of(xm) + (off if long_ else -off), f"{word} ({len(ln.get('touches') or [])} điểm chạm)", RED,
+        labels.append((at(xm), y_of(xm) + (off if long_ else -off), f"{word} ({len(ln.get('touches') or [])} điểm chạm)", RED,
                        "center", "bottom" if long_ else "top"))
     if brk and xb is not None:
-        ax.scatter([xb], [float(brk["price"])], marker="^" if long_ else "v", s=80, color=GREEN if long_ else RED, zorder=7,
+        ax.scatter([at(xb)], [float(brk["price"])], marker="^" if long_ else "v", s=80, color=GREEN if long_ else RED, zorder=7,
                    edgecolors="white", linewidths=0.9)
         bb = bar_at(xb)
         if bb:
-            labels.append((xb, (bb["l"] - 2.2 * off) if long_ else (bb["h"] + 2.2 * off), "phá đường + EMA34", INK, "center",
+            labels.append((at(xb), (bb["l"] - 2.2 * off) if long_ else (bb["h"] + 2.2 * off), "phá đường + EMA34", INK, "center",
                            "top" if long_ else "bottom"))
     if tps.get("box") and xb is not None:
         x1 = (xg if xg is not None else now) + 0.5
         top, bot = float(tps["box"]["top"]), float(tps["box"]["bottom"])
-        ax.add_patch(Rectangle((xb - 0.5, bot), max(x1 - xb + 0.5, 1.0), top - bot, fc="#607d8b", alpha=0.16, ec="#607d8b", lw=0.8, zorder=1))
-        labels.append((xb - 0.4, (top + off * 0.6) if long_ else (bot - off * 0.6), "hộp test lại (vùng giá trị)", MUTED, "left",
+        ax.add_patch(Rectangle((at(xb - 0.5), bot), max(at(x1) - at(xb - 0.5), B["unit"]), top - bot, fc="#607d8b", alpha=0.16,
+                               ec="#607d8b", lw=0.8, zorder=1))
+        labels.append((at(xb - 0.4), (top + off * 0.6) if long_ else (bot - off * 0.6), "hộp test lại (vùng giá trị)", MUTED, "left",
                        "bottom" if long_ else "top"))
     if tst and xt is not None:
-        ax.scatter([xt], [float(tst["price"])], marker="o", s=52, color=NAVY, zorder=7, edgecolors="white", linewidths=0.9)
-        labels.append((xt, float(tst["price"]) + (-1.6 * off if long_ else 1.6 * off), "test lại", NAVY, "center", "top" if long_ else "bottom"))
+        ax.scatter([at(xt)], [float(tst["price"])], marker="o", s=52, color=NAVY, zorder=7, edgecolors="white", linewidths=0.9)
+        labels.append((at(xt), float(tst["price"]) + (-1.6 * off if long_ else 1.6 * off), "test lại", NAVY, "center", "top" if long_ else "bottom"))
     if tps.get("dow_level") is not None:
         lv = float(tps["dow_level"])
-        hline(ax, lv, xb if xb is not None else max(now - 12, 0), xr, PURPLE, "--", 1.2)
+        hline(ax, lv, at(xb if xb is not None else max(now - 12, 0)), xr, PURPLE, "--", 1.2)
         word = "vượt" if long_ else "thủng"
         labels.append((xr - 0.4, lv + (off if long_ else -off),
                        (f"đã đóng cửa {word} mức Dow {fmt(ctx, lv)}" if trg else f"mức Dow {fmt(ctx, lv)}: nến đóng cửa {word} = hình thành Dow"),
                        PURPLE, "right", "bottom" if long_ else "top"))
     if trg and xg is not None:
-        ax.scatter([xg], [float(trg["price"])], marker="*", s=130, color=PURPLE, zorder=8, edgecolors="white", linewidths=0.6)
+        ax.scatter([at(xg)], [float(trg["price"])], marker="*", s=130, color=PURPLE, zorder=8, edgecolors="white", linewidths=0.6)
     return labels
 
 
@@ -1833,16 +1883,17 @@ def draw_plan(ctx, spec, outdir):
     ax.add_patch(Rectangle((x_e, min(ep, sprice)), xr - x_e, abs(sprice - ep), fc=RED, alpha=0.07, ec="none", zorder=1))
     if tg and not far(t1p):
         ax.add_patch(Rectangle((x_e, min(ep, t1p)), xr - x_e, abs(t1p - ep), fc=GREEN, alpha=0.07, ec="none", zorder=1))
-    trig_x = n - 1                                            # cột của nến kích hoạt: nến cuối; TPS cho phép nến kích hoạt cách nến cuối vài nến
+    i_trig = B["nbar"] - 1                                    # nến kích hoạt: nến cuối; TPS cho phép nó cách nến cuối vài nến
     tps_pending = []
     if tps:
         cols_ = tps_cols(ctx, role)
-        tx = tps_col(cols_, cols_.get(tps.get("now_t"), n - 1), tps.get("trigger"))
-        if tx is not None and 0 <= tx <= n - 1:
-            trig_x = int(round(tx))
+        tx = tps_col(cols_, cols_.get(tps.get("now_t"), B["nbar"] - 1), tps.get("trigger"))
+        if tx is not None and 0 <= tx <= B["nbar"] - 1:
+            i_trig = int(round(tx))
         tps_pending = tps_shapes(B, ctx, role, tps)
+    trig_x = B["at"](i_trig)                                  # cột của nến kích hoạt trên trục x
     if not wait:                                              # nến kích hoạt là nến đã đóng cửa vừa kích hoạt (thường là nến cuối)
-        ax.axvspan(trig_x - 0.5, trig_x + 0.5, color=PURPLE, alpha=0.10, zorder=0)
+        ax.axvspan(trig_x - 0.5 * B["unit"], trig_x + 0.5 * B["unit"], color=PURPLE, alpha=0.10, zorder=0)
     if zone:
         ax.add_patch(Rectangle((n - 18, zone[0]), xr - (n - 18), zone[1] - zone[0], fc=NAVY, alpha=0.08, ec="none", zorder=1))
     hline(ax, ctx.cur, n - 1, xr, INK, ":", 1.1)
@@ -1920,7 +1971,7 @@ def draw_plan(ctx, spec, outdir):
                 prio=1, alts=[(n - 1, ctx.cur + (1 if above else -1) * off * 1.6, "right", "bottom" if above else "top"),
                               (mx, my + (-1 if above else 1) * off * 1.6, "center", "top" if above else "bottom")])
     if not wait:
-        bar = B["win"][trig_x]
+        bar = B["win"][i_trig]
         pl.text(trig_x - 0.8, (bar["l"] - off) if short else (bar["h"] + off), "nến kích hoạt", PURPLE, ha="right",
                 va="top" if short else "bottom", size=8.5, bold=False, prio=1)
     tps_labels(B, tps_pending)

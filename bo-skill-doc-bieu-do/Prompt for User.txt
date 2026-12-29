@@ -1,5 +1,5 @@
 BỘ PROMPT CHO BỘ SKILL CHART
-Cập nhật 28/12/2026, bộ skill v1.16.0
+Cập nhật 29/12/2026, bộ skill v1.16.1
 
 CÁCH DÙNG
 - Mỗi prompt có một dòng tên, câu cần chép nằm ngay dưới. Thay chỗ trong [ngoặc vuông].

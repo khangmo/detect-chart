@@ -29,10 +29,10 @@ import render_chart as rc  # noqa: E402
 import scan_fx as s  # noqa: E402
 import tps  # noqa: E402
 
-VERSION = "1.16.0"
+VERSION = "1.16.1"
 
 PARAMS = {                  # chỉ phần dùng để chọn và vẽ; cách dựng đường lấy nguyên từ tps.py (bộ đo chung ky_thuat.py)
-    "lookback": 160,        # số nến vẽ lên hình (cũng là cửa sổ tìm điểm xoay, như tps)
+    "lookback": 160,        # cửa sổ tìm điểm xoay, như tps; hình vẽ gấp đôi số này (tối đa 300 nến)
     "max_break_age": 30,    # đường đã phá: nến phá cách hiện tại không quá chừng này nến
     "far_atr": 8.0,         # đường chưa phá mà giá cách xa hơn chừng này ATR thì bỏ (không còn liên quan)
     "retest_atr": 0.30,     # sau phá, giá về cách đường chừng này ATR là đã quay lại thử
@@ -142,23 +142,17 @@ def describe(line, S, h4_side, tz, dec):
 # ---------------------------------------------------------------- hình
 
 def draw(S, lines, title, path, tz, dec, P=PARAMS):
-    plt, Rect = rc.plt, rc.Rectangle
+    plt = rc.plt
     n = len(S["c"])
-    lo = max(0, n - int(P["lookback"]))
+    look = int(P["lookback"])                       # cửa sổ tìm điểm xoay; hình vẽ nhiều nến hơn để nhìn được xa
+    lo = max(0, n - max(look, min(look * rc.DENSE, rc.MAX_BARS, n - rc.EMA_WARMUP)))
     fig, ax = plt.subplots(figsize=(14, 7.6), dpi=140)
-    tiny = (max(S["h"][lo:]) - min(S["l"][lo:])) * 0.0008
-    for j in range(lo, n):
-        x, up = j - lo, S["c"][j] >= S["o"][j]
-        col = rc.UP if up else rc.DOWN
-        ax.vlines(x, S["l"][j], S["h"][j], color=col, lw=1.0, zorder=3)
-        a, b = sorted((S["o"][j], S["c"][j]))
-        ax.add_patch(Rect((x - 0.31, a), 0.62, max(b - a, tiny), fc=col, ec=col, lw=0.5, zorder=3))
     for key, col in (("e34", rc.C34), ("e89", rc.C89)):
         ax.plot(range(n - lo), [math.nan if v is None else v for v in S[key][lo:]], color=col, lw=1.3, zorder=2)
     colors = {TOP: rc.PURPLE, BOTTOM: rc.NAVY}
     lows, highs = min(S["l"][lo:]), max(S["h"][lo:])
     for line in lines:
-        col, end = colors[line["kind"]], n - 1 + 8
+        col, end = colors[line["kind"]], n - 1 + max(8, (n - lo) // 20)
         xs = [line["a"] - lo, end - lo]
         ax.plot(xs, [value(line, line["a"]), value(line, end)], color=col, lw=2.0, zorder=4)
         for num, (j, p) in enumerate(line["touches"], 1):
@@ -170,7 +164,7 @@ def draw(S, lines, title, path, tz, dec, P=PARAMS):
             ax.plot(line["brk"] - lo, S["c"][line["brk"]], "^" if up else "v", ms=11, color=rc.RED, zorder=6)
     pad = (highs - lows) * 0.06
     ax.set_ylim(lows - pad, highs + pad)
-    ax.set_xlim(-1, n - lo + 9)
+    ax.set_xlim(-1, n - lo + max(9, (n - lo) // 20 + 1))
     ticks = list(range(0, n - lo, max(1, (n - lo) // 10)))
     ax.set_xticks(ticks)
     ax.set_xticklabels([stamp(S, lo + x, tz) for x in ticks], fontsize=8)
@@ -183,7 +177,9 @@ def draw(S, lines, title, path, tz, dec, P=PARAMS):
              "phá đường · tím: qua đỉnh, xanh đậm: qua đáy · cam: EMA34, xanh: EMA89 · Không phải lời khuyên đầu tư",
              fontsize=8, color=rc.MUTED)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(path)
+    rc.draw_candles(ax, range(n - lo), [(S["o"][j], S["h"][j], S["l"][j], S["c"][j]) for j in range(lo, n)],
+                    [rc.UP if S["c"][j] >= S["o"][j] else rc.DOWN for j in range(lo, n)], 1)       # sau khi bố cục đã chốt
+    fig.savefig(path, dpi=fig.dpi)
     plt.close(fig)
 
 
