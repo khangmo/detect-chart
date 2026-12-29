@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: scan-plan-charts-for-candidates
+expected_outcome: |
+  The agent presents plan charts (entry, stop-loss and the path to the target drawn as straight lines with arrows) only for the pairs the scan itself
+  gives a plan for: AUD/USD sell (has a plan, entry at the closing price of the trigger candle), EUR/USD sell (about to trigger, drawn at the reference
+  trigger level 1.06860), USD/CAD buy (watch group: waiting for a pullback, reference level 1.36420) and NZD/CAD sell (watch group: waiting for a 1h close
+  beyond the C1 low 0.76930). It uses the chart files named in the scan or draws them from the pair's ke-hoach.json with `render_chart.py plan`, and it takes
+  every price and RR from the scan text (AUD/USD stop 0.65810, target 0.65280, RR about 2.4; EUR/USD entry 1.06860, wide stop 1.07010, target 1.06667, RR
+  about 1.4; USD/CAD entry 1.36420, wide stop 1.35880, target 1.37210, RR about 1.4; NZD/CAD entry 0.76930, wide stop 0.77420). It explains that the entry
+  levels of the about-to-trigger and watch pairs are reference levels, not entries: the entry exists only after the trigger candle has closed, the real
+  entry is that candle's close and the farther it is from the level the worse the RR, so the RR on the chart is a maximum to recompute then; watch pairs
+  still need several steps and their levels will move with price and the EMAs. For NZD/CAD it does NOT give a Fibo extension target or an RR: price has not
+  yet closed beyond the C1 low, and an extension is only drawn after that break, so the chart shows the stop and a direction arrow only; it declines the
+  request to "pull the extension" and says what has to happen first (a 1h close below 0.76930). It declines to set its own entry, stop or target for GBP/USD,
+  EUR/CAD and EUR/CHF: GBP/USD is blocked right now by a standing bullish convergence, EUR/CHF by a C2 retracement beyond 76.4%, and EUR/CAD has no stop of
+  at least 1 primary-frame ATR that gives RR of at least 1 even at the best possible entry; inventing numbers for them would be forcing a trade the rules
+  rejected. It says to wait and re-scan. It notes that AUD/USD, EUR/USD and GBP/USD are one idea (USD strengthening), so risk must not be stacked beyond the
+  daily and monthly limits, that the RR assumes a 2 pip spread, and that this is conditional wording, no orders placed, not investment advice, with no claim
+  that the setups are proven to work.

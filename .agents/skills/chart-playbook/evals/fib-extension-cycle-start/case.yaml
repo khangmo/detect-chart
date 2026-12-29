@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: fib-extension-cycle-start
+expected_outcome: |
+  On real BTCUSDT candles (closed up to 2026-09-15), the agent draws the trend-based extension once from the start of the cycle on
+  the daily chart: P0 about 57,800 (1 July), end of the first C1 about 66,956 (21 July), end of the first C2 about 62,275 (1 August).
+  It is valid because a daily close broke above 66,956 (19 August). Levels: 100% about 71,431, 161.8% about 77,089, 261.8% about
+  86,245; the first two have already been reached. It does not re-anchor on a later, nearer swing, does not present the levels as
+  entry or reversal signals, notes that the 4h trend is unclear so there is no trade plan now, and uses closed candles only.

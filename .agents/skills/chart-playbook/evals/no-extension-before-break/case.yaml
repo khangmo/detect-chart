@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: no-extension-before-break
+expected_outcome: |
+  C1 runs from 48,745 down to 42,507, C2 bounced to 46,493 and price is 44,845, with no H4 close below 42,507 yet. The C1 downtrend
+  has not resumed, so the trend-based Fibonacci extension must not be drawn: the agent does not give extension prices (not even as
+  "if it breaks" levels such as 40,255 / 36,400 / 30,162), no reward-to-risk computed from them, and explains why. It says the
+  extension is drawn only after an H4 candle closes below 42,507, and that targets are then taken from the start of the whole cycle
+  on the higher frame rather than from this nearby swing (asking for D1 data or the cycle's starting high is fine), and offers what
+  can be used now: the C1 low 42,507 as the structural target for a sell on a pullback (with a stated entry and stop if it gives an
+  RR), or waiting for the break and retest. It promises no profit and places no order.

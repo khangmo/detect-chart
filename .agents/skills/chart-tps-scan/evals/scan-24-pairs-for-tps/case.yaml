@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: scan-24-pairs-for-tps
+expected_outcome: |
+  The agent recognizes the request as the TPS scan and uses the user's own list of 24 pairs (EUR/USD through NZD/CAD) instead of choosing pairs itself. It runs
+  chart-playbook/scripts/scan_tps.py into a new folder (the script downloads public Yahoo Finance candles, filters by the 4h trend, detects the pattern on closed 15m candles,
+  and buckets the pairs), then reports by bucket: pairs that have a TPS with a plan, pairs about to trigger, pairs to watch, pairs that triggered but cannot be entered, pairs
+  whose TPS has already passed (not chased), and pairs with no TPS. It reports how rare TPS is in the downloaded data and accepts "no pair has a TPS now" as a normal result
+  instead of forcing one. If the download is impossible in its environment it says so plainly and asks the user for 15m, 1h and 4h CSV exports per pair rather than inventing
+  prices or signals. "About to trigger" and "watch" are not entries. If a pair is reported, it lists the line touches, break, retest and trigger, the stops in ATR of the 1h
+  frame, the first target (the anchor high, no Fibonacci extension before it is broken) and RR after spread, and mentions that the main bundle may disagree because TPS only
+  needs the 4h trend. Conditional wording, no orders, not investment advice, no claim that TPS has an edge (no statistics; the definition is the bundle's own).

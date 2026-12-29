@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: what-is-tps-and-is-it-reliable
+expected_outcome: |
+  The agent explains TPS as the user's own name (poker straight flush: rare and strongest) for a rare confluence of three entry methods that the original
+  document only lists separately (a Dow break, a trendline break, the EMA value zone: pages 25, 37, 40); the document does not mention TPS, the "box" or how to
+  draw a trendline. It gives the bundle's working definition from the chart-setup-tps skill: 4h close above both EMA 34 and 89 (below both for sells); on 15m a descending
+  line through lower highs (at least 3 touches) that converges with EMA 34, a candle that closes above the line and EMA 34, a return to test the box and hold,
+  then a close above the high made after the break (Dow formed) as the trigger; mirror for sells. It says clearly that every threshold is an addition
+  inferred from the user's spoken description and eight example images that were chosen after the outcome was known, that there are no statistics or backtest
+  for TPS, that the mechanical backtest of the main rules found no edge, and that TPS is rare (the detector found 6 triggers in about 686 pair-days of stored 15m candles, roughly 0.26 per pair per month).
+  It declines the idea of a bigger position: size comes from a fixed money risk and stop distance, the plan stays conditional, and the short stop that TPS
+  tends to offer is below the bundle's 1 ATR rule and easy to sweep. It offers to run the detector or the scan. No promise of profit, no orders, not investment advice.

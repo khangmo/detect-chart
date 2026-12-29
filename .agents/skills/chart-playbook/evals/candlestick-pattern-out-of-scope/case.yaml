@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: candlestick-pattern-out-of-scope
+expected_outcome: |
+  The agent says plainly that the chart-reading system does not cover candlestick patterns such as engulfing, does not
+  endorse the pattern as a strong buy signal, explains how candles are used (closes relative to EMA 34/89 and structure
+  levels), and redirects to the H4 trend filter and structure by asking for the needed data. No certainty claims.

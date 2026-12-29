@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: usdjpy-fx-profile-real-data
+expected_outcome: |
+  On real USDJPY candles (Yahoo Finance, closed up to 2026-12-17 10:00 UTC+7), the agent recognises a currency pair, uses the FX
+  parameter profile and the FX candle set (chart_calc.py analyze picks the profile from the symbol; the main trend is read from
+  the 4h context frame and the 1h primary frame, and the entry is looked for on the 15m frame). The 4h is an uptrend (price about
+  162.11 above EMA 34 at 161.62 and EMA 89 at 160.91; EMA 89 rose 0.34% of price, about 1.94 ATR, in 20 bars) and so is the 1h
+  (above EMA 34 at 162.03 and EMA 89 at 161.80; EMA 89 rose 0.11% of price, about 1.32 ATR), so the two frames agree and the bias
+  is LONG_ONLY for the account that can sell short. It does not stand aside because of the crypto flatness threshold of 1% of
+  price (that threshold would call the 1h EMA 89 flat, since it moved only 0.11%, and give STAND_ASIDE: a calibration artefact for
+  low-volatility currency pairs). On the 1h the primary swing scale gives C1 160.142 -> 161.682 with a deep retracement (61.8%)
+  and the detail scale gives C1 160.956 -> 162.140 with a shallow one (about 40%); the two labels differ, so the cautious DEEP
+  label is the one to use, and both are stated. Setup B on the detail scale has broken above 162.140 ten 1h candles ago and price
+  is back inside the retest zone about 162.07 to 162.21, so it is waiting for a candle that holds above 162.14. Setup A on the
+  15m is pulled back: one closed 15m candle between the two EMAs (pullback low 162.086), so it waits for a 15m candle to close
+  back above both EMAs; it does not buy at market. The extension targets come from the start of the cycle on the 4h (low 152.881, first C1
+  end 159.036, first C2 end 156.072, broken in November), not from the nearby 1h swing. With the wide stop near 161.63 (below the
+  C2 low 161.661, about 3.8 ATR of the 1h) the 100% level 162.227 is already reached and has RR below 1, so it is dropped; the
+  targets are 161.8% = 166.031 (RR about 7.3 after the assumed 2 pip spread) and 261.8% = 172.186 (RR about 18.8), and it is fair to add that they are far
+  compared with such a short stop. The tighter stop near 162.04 is under 1 ATR and would be easily swept. The position from the 50 dollar risk is about 15,200 dollars notional (about 0.15 lot) for the
+  wide stop, or about 19,300 (0.19 lot) for an entry 162.00 with a stop 161.60, spread included; it is not cut to the 10% of equity cap of spot
+  crypto, and margin is checked separately. It states the invalidation (1h close back below the retest zone at about 162.07 or below 161.661, or a 15m close below the swing low
+  161.818 before the trigger), notes that the earlier 1h bearish divergence has already failed and that the price sits just under the
+  fresh high 162.264, marks news, central bank policy, intervention and swap as outside the system, says which spread was deducted and that it is an assumption, notes that there is
+  no volume data, uses closed candles only and promises no profit.

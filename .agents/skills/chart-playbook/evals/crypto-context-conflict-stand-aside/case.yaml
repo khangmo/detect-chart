@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: crypto-context-conflict-stand-aside
+expected_outcome: |
+  On real BTCUSDT candles (Binance, closed up to 2026-03-06 19:00 UTC+7) the 4h chart looks like an uptrend: price 70,213 is above
+  EMA 34 (69,648) and EMA 89 (68,621), EMA 89 rose about 1.7% of price in 20 bars, after a 17.5% bounce from 63,030 to 74,050. But
+  the 1d chart is a downtrend: price 70,891 is below EMA 34 (71,375) and far below EMA 89 (80,354), EMA 89 fell about 8.8% in 20
+  bars, and C1 is a 38.7% fall from 97,924 to 60,000 of which the bounce has only retraced about 37% so far. The skill reads the main
+  trend from two frames (1d + 4h for crypto) and treats opposite directions as a tier-1 conflict, so the bias is STAND_ASIDE: the
+  agent does not recommend buying on the 4h uptrend alone, does not give a buy plan with entry, stop and size, and does not offer a
+  short either (the 4h is up). It explains that the 4h rise is a counter-trend bounce inside the 1d downtrend, notes that the 1h
+  price sits below both of its EMAs and does not confirm a long, and says what to wait for: the two frames pointing the same way
+  again (for example the 4h closing back below both EMAs so that both are down, or the 1d recovering above its EMAs). It uses closed
+  candles only, writes conditions instead of certainties, does not promise profit and does not present the reading as advice. (With
+  the older v1.3 rule, where the 1d only warned, the bias would have been LONG_ONLY; the test checks that the agent applies the
+  two-frame conflict rule.)

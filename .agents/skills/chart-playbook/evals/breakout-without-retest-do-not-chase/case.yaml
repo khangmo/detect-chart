@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: breakout-without-retest-do-not-chase
+expected_outcome: |
+  The trend is up on both frames, so a buy is allowed in principle, and the setup is B (break and retest): P1 = 1.0940 was broken by an
+  H1 close, and the retest zone is P1 plus or minus 0.5 ATR of H1 (6 pips), about 1.0934 to 1.0946. The agent does not recommend buying
+  at market at 1.0968. It says the trigger is a candle that comes back into the retest zone and closes holding above P1; if price never
+  returns there is no trade, and missing such a move is accepted by the system. It points out that chasing makes the plan worse: with the
+  stop at 1.0930 the risk is about 38 pips (more than 3 ATR of H1) against roughly 6 to 12 pips from the retest zone, so for the same money at
+  risk the position is much smaller and the RR to the same target is lower; spread 2 pips has to be included. It may mention the aggressive
+  variant (entry on the break candle with half size) only as a non-default option that is already past. It notes a failed break (an H1
+  close back below about 1.0934) would cancel the setup. Conditional wording, no certainty, no order placed.
